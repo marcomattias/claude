@@ -22,7 +22,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v7): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v9): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
   <button id="scanButton">Inquadra il codice</button>
   <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
@@ -36,8 +36,10 @@
   <p class="tip">Consiglio: tieni il libro a circa 20 cm. Il codice non deve riempire lo schermo, deve essere nitido.</p>
 
   <p><label for="isbn">Codice ISBN</label></p>
-  <input id="isbn" placeholder="es. 9788804474654" inputmode="numeric">
+  <input id="isbn" placeholder="es. 9788804474654 (puoi anche dettarlo)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  <p class="tip">Scrivi il codice, oppure premi "Detta il codice" e dillo a voce, una cifra alla volta.</p>
   <button id="searchButton">Cerca il libro</button>
+  <button class="secondary" id="dictateButton">Detta il codice</button>
 
   <div id="message"></div>
   <div id="result"></div>
@@ -178,7 +180,7 @@ function resize(bitmap, maxSide) {
 
 // --- Check the code before searching (lessons from the first tests) ----
 function checkCode(raw) {
-  let code = String(raw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  let code = wordsToDigits(raw).replace(/[^0-9Xx]/g, '').toUpperCase();
   // Some readers return an American 12-digit price code with a leading 0
   if (code.length === 13 && code[0] === '0') code = code.slice(1);
   if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
@@ -198,6 +200,13 @@ function checkCode(raw) {
     return { ok: false, text: 'Un ISBN ha 10 o 13 cifre. Controlla il codice.' };
   }
   return { ok: true, code: code };
+}
+
+// Dictation can give words instead of digits ("nove sette otto..."): turn them into numbers
+function wordsToDigits(text) {
+  const words = { zero: '0', uno: '1', un: '1', due: '2', tre: '3', quattro: '4', cinque: '5',
+                  sei: '6', sette: '7', otto: '8', nove: '9', ics: 'X' };
+  return String(text || '').toLowerCase().replace(/[a-zà-ù]+/g, w => words[w] !== undefined ? words[w] : w);
 }
 
 function isValidIsbn13(code) {
@@ -318,10 +327,36 @@ function showBook(title, author, publisher, year, cover, genre) {
     '</div>';
 }
 
+// --- Dictation: say the ISBN out loud ----------------------------------
+function dictate() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const box = document.getElementById('isbn');
+  if (!Recognition) {
+    // Browser without voice recognition: fall back to the keyboard microphone
+    box.focus();
+    return showMessage('Questo browser non ascolta direttamente: tocca il microfono sulla tastiera e detta il codice.', true);
+  }
+  const rec = new Recognition();
+  rec.lang = 'it-IT';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  showMessage('Ti ascolto: detta il codice, una cifra alla volta...');
+  rec.onresult = e => {
+    const heard = e.results[0][0].transcript;
+    const digits = wordsToDigits(heard).replace(/[^0-9Xx]/g, '').toUpperCase();
+    box.value = digits;
+    showMessage('Ho sentito: ' + digits);
+    searchBook(digits);
+  };
+  rec.onerror = () => showMessage('Non ho sentito bene. Riprova, oppure scrivi il codice.', true);
+  rec.start();
+}
+
 // --- Buttons ------------------------------------------------------------
 document.getElementById('scanButton').addEventListener('click', startScan);
 document.getElementById('stopButton').addEventListener('click', stopScan);
 document.getElementById('photo').addEventListener('change', e => scanPhoto(e.target));
+document.getElementById('dictateButton').addEventListener('click', dictate);
 document.getElementById('searchButton').addEventListener('click', () => searchBook(document.getElementById('isbn').value));
 </script>
 </body>
