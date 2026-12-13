@@ -22,7 +22,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v4): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v5): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
   <button id="scanButton">Inquadra il codice</button>
   <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
@@ -45,6 +45,9 @@
 <script type="module">
 // Barcode reader that works the same on iPhone and Android (ZXing-C++ compiled to WebAssembly)
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
+
+// Google Books key: restricted to marcomattias.github.io/claude/* and to the Books API only
+const GOOGLE_KEY = 'AIzaSyCy2iNSlFdx0auEHorBtraXHyaJU4Bxi4o';
 
 const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
 const video = document.getElementById('video');
@@ -165,12 +168,12 @@ async function searchBook(raw) {
   const report = [];   // what each source answered: shown when nothing is found
   try {
     // 1) Google Books (country=IT helps with Italian editions)
-    const g = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=isbn:' + isbn);
+    const g = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=isbn:' + isbn + '&key=' + GOOGLE_KEY);
     report.push('Google: ' + describe(g, g.data && g.data.totalItems));
     let v = g.data && g.data.items && g.data.items[0] && g.data.items[0].volumeInfo;
     // 1b) Same search without the "isbn:" keyword (sometimes finds more)
     if (!v && g.ok) {
-      const g2 = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=' + isbn);
+      const g2 = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=' + isbn + '&key=' + GOOGLE_KEY);
       report.push('Google (ricerca libera): ' + describe(g2, g2.data && g2.data.totalItems));
       v = g2.data && g2.data.items && g2.data.items[0] && g2.data.items[0].volumeInfo;
     }
