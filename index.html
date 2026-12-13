@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ribello – Scan a book</title>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
   h1 { color: #c2410c; margin-bottom: 4px; }
   input { font-size: 18px; padding: 10px; width: 100%; box-sizing: border-box; }
-  button { font-size: 18px; padding: 12px 18px; margin: 10px 8px 0 0; background: #c2410c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
-  button.secondary { background: #555; }
-  #reader { margin-top: 16px; }
+  button, .photo-button { display: inline-block; font-size: 18px; padding: 12px 18px; margin: 10px 8px 0 0; background: #c2410c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  button.secondary, .photo-button { background: #555; }
+  #camera { position: relative; margin-top: 16px; display: none; }
+  #camera video { width: 100%; border-radius: 8px; background: #000; }
+  #camera .guide { position: absolute; left: 8%; right: 8%; top: 35%; height: 30%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
+  .tip { font-size: 14px; color: #555; }
   #message { margin-top: 16px; padding: 10px; border-radius: 6px; }
   #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
   #result { margin-top: 16px; display: flex; gap: 16px; }
@@ -20,94 +22,125 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v2): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v3): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
-  <button id="scanButton" onclick="startScan()">Inquadra il codice</button>
-  <button class="secondary" id="stopButton" onclick="stopScan()" style="display:none">Ferma la fotocamera</button>
-  <p style="margin:12px 0 0">Non legge? <label for="photo" style="color:#c2410c;text-decoration:underline;cursor:pointer">Scatta una foto del codice</label></p>
-  <input type="file" id="photo" accept="image/*" capture="environment" onchange="scanPhoto(this)" style="display:none">
-  <div id="reader"></div>
+  <button id="scanButton">Inquadra il codice</button>
+  <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
+  <label class="photo-button" for="photo">Scatta una foto del codice</label>
+  <input type="file" id="photo" accept="image/*" capture="environment" style="display:none">
+
+  <div id="camera">
+    <video id="video" playsinline muted></video>
+    <div class="guide"></div>
+  </div>
+  <p class="tip">Consiglio: tieni il libro a circa 20 cm. Il codice non deve riempire lo schermo, deve essere nitido.</p>
 
   <p><label for="isbn">Codice ISBN</label></p>
   <input id="isbn" placeholder="es. 9788804474654" inputmode="numeric">
-  <button onclick="searchBook(document.getElementById('isbn').value)">Cerca il libro</button>
+  <button id="searchButton">Cerca il libro</button>
 
   <div id="message"></div>
   <div id="result"></div>
 
-<script>
-let scanner = null;
+<script type="module">
+// Barcode reader that works the same on iPhone and Android (ZXing-C++ compiled to WebAssembly)
+import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
-// --- Camera -----------------------------------------------------------
-function startScan() {
-  scanner = new Html5Qrcode('reader', {
-    formatsToSupport: [
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.UPC_A
-    ],
-    // Use the phone's built-in barcode reader when it has one (faster, more reliable)
-    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-  });
-  scanner.start(
-    { facingMode: 'environment' },          // back camera on phones
-    {
-      fps: 15,
-      // A wide, short box: barcodes are long and thin
-      qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(h * 0.4) }),
-      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }
-    },
-    onCodeFound
-  ).then(() => toggleButtons(true))
-   .catch(() => showMessage('Non riesco ad aprire la fotocamera. Hai dato il permesso? Prova con "Scatta una foto del codice" o scrivi il codice a mano.', true));
+const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+const video = document.getElementById('video');
+let stream = null;
+let scanning = false;
+
+// --- Live camera --------------------------------------------------------
+async function startScan() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
+      audio: false
+    });
+  } catch (e) {
+    return showMessage('Non riesco ad aprire la fotocamera. Hai dato il permesso? Prova con "Scatta una foto del codice" o scrivi il codice a mano.', true);
+  }
+  video.srcObject = stream;
+  await video.play();
+  document.getElementById('camera').style.display = 'block';
+  toggleButtons(true);
+  showMessage('Cerco il codice a barre...');
+  scanning = true;
+  scanLoop();
 }
 
-// Plan B: take a normal photo of the barcode and read it from the picture
-function scanPhoto(input) {
-  const file = input.files && input.files[0];
-  if (!file) return;
-  showMessage('Leggo il codice dalla foto...');
-  const photoReader = new Html5Qrcode('reader', {
-    formatsToSupport: [
-      Html5QrcodeSupportedFormats.EAN_13,
-      Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.UPC_A
-    ],
-    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-  });
-  photoReader.scanFile(file, false)
-    .then(code => { document.getElementById('isbn').value = code; searchBook(code); })
-    .catch(() => showMessage('Non trovo un codice a barre nella foto. Riprova più vicino, con buona luce e il codice dritto, oppure scrivi il codice a mano.', true))
-    .finally(() => { input.value = ''; });
+async function scanLoop() {
+  if (!scanning) return;
+  try {
+    const found = await detector.detect(video);
+    if (found.length) return onCodeFound(found[0].rawValue);
+  } catch (e) { /* frame not ready yet: try again */ }
+  setTimeout(scanLoop, 150);
 }
 
 function stopScan() {
-  if (scanner) scanner.stop().catch(() => {}).finally(() => { scanner.clear(); toggleButtons(false); });
+  scanning = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  document.getElementById('camera').style.display = 'none';
+  toggleButtons(false);
 }
 
 function onCodeFound(code) {
   stopScan();
+  if (navigator.vibrate) navigator.vibrate(100);
   document.getElementById('isbn').value = code;
   searchBook(code);
 }
 
-function toggleButtons(scanning) {
-  document.getElementById('scanButton').style.display = scanning ? 'none' : 'inline-block';
-  document.getElementById('stopButton').style.display = scanning ? 'inline-block' : 'none';
+function toggleButtons(isScanning) {
+  document.getElementById('scanButton').style.display = isScanning ? 'none' : 'inline-block';
+  document.getElementById('stopButton').style.display = isScanning ? 'inline-block' : 'none';
+}
+
+// --- Plan B: read the code from a normal photo --------------------------
+async function scanPhoto(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  showMessage('Leggo il codice dalla foto...');
+  try {
+    const bitmap = await createImageBitmap(file);
+    // Try a resized copy first (faster), then the full photo
+    let found = await detector.detect(resize(bitmap, 2000));
+    if (!found.length) found = await detector.detect(bitmap);
+    if (found.length) return onCodeFound(found[0].rawValue);
+    showMessage('Non trovo un codice a barre nella foto. Riprova da circa 20 cm, con buona luce e il codice nitido, oppure scrivi il codice a mano.', true);
+  } catch (e) {
+    showMessage('Non riesco a leggere questa foto. Riprova, oppure scrivi il codice a mano.', true);
+  } finally {
+    input.value = '';
+  }
+}
+
+function resize(bitmap, maxSide) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
 // --- Check the code before searching (lessons from the first tests) ----
 function checkCode(raw) {
-  const code = String(raw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  let code = String(raw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  // Some readers return an American 12-digit price code with a leading 0
+  if (code.length === 13 && code[0] === '0') code = code.slice(1);
   if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
   if (code.length === 12) {
-    return { ok: false, text: 'Questo è un codice prezzo a 12 cifre (tipico dei tascabili americani), non un ISBN. Scrivi a mano l\'ISBN stampato sopra il codice a barre.' };
+    return { ok: false, text: 'Letto il codice ' + code + ': è un codice prezzo a 12 cifre (tipico dei tascabili americani), non un ISBN. Scrivi a mano l\'ISBN stampato sopra il codice a barre.' };
   }
   if (code.length === 13 && !/^97[89]/.test(code)) {
-    return { ok: false, text: 'Questo codice non è un ISBN (succede per esempio con le edizioni Mondolibri). Per ora non possiamo riconoscerlo: la ricerca per titolo e autore arriva nel prossimo passo.' };
+    return { ok: false, text: 'Letto il codice ' + code + ': non è un ISBN (succede per esempio con le edizioni Mondolibri). La ricerca per titolo e autore arriva nel prossimo passo.' };
   }
   if (code.length === 13 && !isValidIsbn13(code)) {
-    return { ok: false, text: 'Il codice sembra letto male (una cifra non torna). Riprova a inquadrarlo o controlla le cifre.' };
+    return { ok: false, text: 'Il codice ' + code + ' sembra letto male (una cifra non torna). Riprova o controlla le cifre.' };
   }
   if (code.length !== 13 && code.length !== 10) {
     return { ok: false, text: 'Un ISBN ha 10 o 13 cifre. Controlla il codice.' };
@@ -134,18 +167,18 @@ async function searchBook(raw) {
     const g = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn).then(r => r.json());
     if (g.items && g.items.length) {
       const v = g.items[0].volumeInfo;
-      showMessage('');
+      showMessage('Trovato con il codice ' + isbn);
       return showBook(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail);
     }
     // 2) Open Library as a fallback
     const o = await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data').then(r => r.json());
     const b = o['ISBN:' + isbn];
     if (b) {
-      showMessage('');
+      showMessage('Trovato con il codice ' + isbn);
       return showBook(b.title, (b.authors || []).map(a => a.name).join(', '),
         b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium);
     }
-    showMessage('Libro non trovato nelle banche dati. Prova a scrivere il codice a mano, o prendi nota del titolo per il prossimo passo.', true);
+    showMessage('Codice ' + isbn + ' letto, ma il libro non è nelle banche dati. Prendi nota del titolo per il prossimo passo.', true);
   } catch (e) {
     showMessage('Errore di connessione. Sei collegato a internet?', true);
   }
@@ -169,6 +202,12 @@ function showBook(title, author, publisher, year, cover) {
     '<p>' + (clean(author) || 'Autore sconosciuto') + '</p>' +
     '<p style="color:#555">' + [clean(publisher), clean(year)].filter(Boolean).join(' · ') + '</p></div>';
 }
+
+// --- Buttons ------------------------------------------------------------
+document.getElementById('scanButton').addEventListener('click', startScan);
+document.getElementById('stopButton').addEventListener('click', stopScan);
+document.getElementById('photo').addEventListener('change', e => scanPhoto(e.target));
+document.getElementById('searchButton').addEventListener('click', () => searchBook(document.getElementById('isbn').value));
 </script>
 </body>
 </html>
