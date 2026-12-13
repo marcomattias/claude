@@ -22,7 +22,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v6): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v7): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
   <button id="scanButton">Inquadra il codice</button>
   <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
@@ -109,16 +109,62 @@ async function scanPhoto(input) {
   showMessage('Leggo il codice dalla foto...');
   try {
     const bitmap = await createImageBitmap(file);
-    // Try a resized copy first (faster), then the full photo
-    let found = await detector.detect(resize(bitmap, 2000));
+    const small = resize(bitmap, 2000);
+    // 1) Try the barcode (resized copy first, then the full photo)
+    let found = await detector.detect(small);
     if (!found.length) found = await detector.detect(bitmap);
-    if (found.length) return onCodeFound(found[0].rawValue);
-    showMessage('Non trovo un codice a barre nella foto. Riprova da circa 20 cm, con buona luce e il codice nitido, oppure scrivi il codice a mano.', true);
+    const barcode = found.length ? found[0].rawValue : '';
+    if (barcode && checkCode(barcode).ok) return onCodeFound(barcode);
+
+    // 2) No usable barcode (none, a price code, a Mondolibri code...): read the printed "ISBN ..." text
+    showMessage('Leggo il numero ISBN stampato (qualche secondo)...');
+    const isbn = await readIsbnText(resize(bitmap, 1600));
+    if (isbn) return onCodeFound(isbn);
+
+    if (barcode) return searchBook(barcode);   // shows the right explanation for that code
+    showMessage('Non trovo né un codice a barre né un ISBN nella foto. Riprova da circa 20 cm, con buona luce e la scritta nitida, oppure scrivi il codice a mano.', true);
   } catch (e) {
     showMessage('Non riesco a leggere questa foto. Riprova, oppure scrivi il codice a mano.', true);
   } finally {
     input.value = '';
   }
+}
+
+// --- OCR: read the digits of the printed ISBN --------------------------
+let ocrWorker = null;
+async function readIsbnText(image) {
+  if (!ocrWorker) {
+    // Loaded only the first time it's needed (a few MB)
+    const Tesseract = await import('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js');
+    ocrWorker = await Tesseract.createWorker('eng');
+    await ocrWorker.setParameters({ tessedit_char_whitelist: '0123456789-XISBN: ' });
+  }
+  const { data } = await ocrWorker.recognize(image);
+  return findIsbn(data.text);
+}
+
+// Find a valid ISBN-13 or ISBN-10 inside a piece of text
+function findIsbn(text) {
+  // Join groups split by spaces or hyphens: look at each line with separators removed
+  const candidates = [];
+  for (const line of String(text || '').toUpperCase().split('\n')) {
+    const compact = line.replace(/[^0-9X]/g, '');
+    const m13 = compact.match(/97[89]\d{10}/g);
+    if (m13) candidates.push(...m13);
+    const m10 = compact.match(/\d{9}[\dX]/g);
+    if (m10) candidates.push(...m10);
+  }
+  for (const c of candidates) {
+    if (c.length === 13 && isValidIsbn13(c)) return c;
+    if (c.length === 10 && isValidIsbn10(c)) return c;
+  }
+  return '';
+}
+
+function isValidIsbn10(code) {
+  let sum = 0;
+  for (let i = 0; i < 10; i++) sum += (code[i] === 'X' ? 10 : Number(code[i])) * (10 - i);
+  return sum % 11 === 0;
 }
 
 function resize(bitmap, maxSide) {
@@ -137,13 +183,16 @@ function checkCode(raw) {
   if (code.length === 13 && code[0] === '0') code = code.slice(1);
   if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
   if (code.length === 12) {
-    return { ok: false, text: 'Letto il codice ' + code + ': è un codice prezzo a 12 cifre (tipico dei tascabili americani), non un ISBN. Scrivi a mano l\'ISBN stampato sopra il codice a barre.' };
+    return { ok: false, text: 'Letto il codice ' + code + ': è un codice prezzo a 12 cifre (tipico dei tascabili americani), non un ISBN. Usa "Scatta una foto del codice": leggo da solo l\'ISBN stampato sopra. Oppure scrivilo a mano.' };
   }
   if (code.length === 13 && !/^97[89]/.test(code)) {
     return { ok: false, text: 'Letto il codice ' + code + ': non è un ISBN (succede per esempio con le edizioni Mondolibri). La ricerca per titolo e autore arriva nel prossimo passo.' };
   }
   if (code.length === 13 && !isValidIsbn13(code)) {
     return { ok: false, text: 'Il codice ' + code + ' sembra letto male (una cifra non torna). Riprova o controlla le cifre.' };
+  }
+  if (code.length === 10 && !isValidIsbn10(code)) {
+    return { ok: false, text: 'Il codice ' + code + ' sembra scritto o letto male (una cifra non torna). Controlla le cifre.' };
   }
   if (code.length !== 13 && code.length !== 10) {
     return { ok: false, text: 'Un ISBN ha 10 o 13 cifre. Controlla il codice.' };
