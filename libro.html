@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ribello – Passo 1: trova un libro dal codice</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { color: #c2410c; margin-bottom: 4px; }
+  input { font-size: 18px; padding: 10px; width: 100%; box-sizing: border-box; }
+  button { font-size: 18px; padding: 10px 18px; margin-top: 10px; background: #c2410c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  #risultato { margin-top: 24px; display: flex; gap: 16px; }
+  #risultato img { width: 100px; }
+</style>
+</head>
+<body>
+  <h1>Ribello</h1>
+  <p>Passo 1: scrivi il codice ISBN di un libro (lo trovi sul retro, sotto il codice a barre).</p>
+
+  <label for="isbn">Codice ISBN</label>
+  <input id="isbn" placeholder="es. 9788807900068">
+  <button onclick="cercaLibro()">Cerca il libro</button>
+
+  <div id="risultato"></div>
+
+<script>
+async function cercaLibro() {
+  const isbn = document.getElementById('isbn').value.replace(/[^0-9Xx]/g, '');
+  const box = document.getElementById('risultato');
+  if (!isbn) { box.textContent = 'Scrivi prima un codice.'; return; }
+  box.textContent = 'Cerco...';
+
+  try {
+    // 1) Proviamo con Google Libri
+    const g = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn).then(r => r.json());
+    if (g.items && g.items.length) {
+      const v = g.items[0].volumeInfo;
+      return mostra(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail);
+    }
+    // 2) Se non lo trova, proviamo con Open Library
+    const o = await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data').then(r => r.json());
+    const b = o['ISBN:' + isbn];
+    if (b) {
+      return mostra(b.title, (b.authors || []).map(a => a.name).join(', '),
+        b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium);
+    }
+    box.textContent = 'Libro non trovato. Controlla il codice o prova con un altro libro.';
+  } catch (e) {
+    box.textContent = 'Errore di connessione. Sei collegato a internet?';
+  }
+}
+
+function pulisci(t) {
+  return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function mostra(titolo, autore, editore, anno, copertina) {
+  titolo = pulisci(titolo); autore = pulisci(autore); editore = pulisci(editore); anno = pulisci(anno); copertina = pulisci(copertina);
+  document.getElementById('risultato').innerHTML =
+    (copertina ? '<img src="' + copertina.replace('http:', 'https:') + '" alt="Copertina">' : '') +
+    '<div><h2 style="margin:0">' + (titolo || 'Senza titolo') + '</h2>' +
+    '<p>' + (autore || 'Autore sconosciuto') + '</p>' +
+    '<p style="color:#555">' + [editore, anno].filter(Boolean).join(' · ') + '</p></div>';
+}
+</script>
+</body>
+</html>
