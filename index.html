@@ -22,7 +22,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v5): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v6): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
   <button id="scanButton">Inquadra il codice</button>
   <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
@@ -179,7 +179,7 @@ async function searchBook(raw) {
     }
     if (v) {
       showMessage('Trovato con il codice ' + isbn);
-      return showBook(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail);
+      return showBook(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail, toGenre(v.categories));
     }
     // 2) Open Library as a fallback
     const o = await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
@@ -188,7 +188,8 @@ async function searchBook(raw) {
     if (b) {
       showMessage('Trovato con il codice ' + isbn);
       return showBook(b.title, (b.authors || []).map(a => a.name).join(', '),
-        b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium);
+        b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium,
+        toGenre((b.subjects || []).map(x => x.name)));
     }
     showMessage('Codice ' + isbn + ' letto, ma il libro non è stato trovato. Dettagli: ' + report.join(' · '), true);
   } catch (e) {
@@ -213,6 +214,40 @@ function describe(res, count) {
   return (count || 0) + ' risultati';
 }
 
+
+// --- Genre: take what the databases say and put it in Italian ------------
+// Sub-genres first (more precise), then the main categories
+const GENRES = {
+  'science fiction': 'Fantascienza', 'thrillers': 'Thriller', 'thriller': 'Thriller',
+  'mystery & detective': 'Giallo', 'mystery': 'Giallo', 'detective': 'Giallo', 'crime': 'Giallo',
+  'fantasy': 'Fantasy', 'romance': 'Rosa', 'horror': 'Horror', 'historical': 'Romanzo storico',
+  'juvenile fiction': 'Narrativa per ragazzi', 'young adult fiction': 'Narrativa per ragazzi',
+  'juvenile nonfiction': 'Saggistica per ragazzi', 'fiction': 'Narrativa',
+  'history': 'Storia', 'biography & autobiography': 'Biografie', 'poetry': 'Poesia', 'drama': 'Teatro',
+  'philosophy': 'Filosofia', 'religion': 'Religione', 'science': 'Scienze', 'mathematics': 'Matematica',
+  'cooking': 'Cucina', 'art': 'Arte', 'music': 'Musica', 'travel': 'Viaggi', 'psychology': 'Psicologia',
+  'social science': 'Scienze sociali', 'political science': 'Politica', 'business & economics': 'Economia',
+  'education': 'Scuola e istruzione', 'study aids': 'Scuola e istruzione', 'literary criticism': 'Critica letteraria',
+  'literary collections': 'Antologie', 'comics & graphic novels': 'Fumetti', 'health & fitness': 'Salute',
+  'medical': 'Medicina', 'law': 'Diritto', 'computers': 'Informatica', 'technology & engineering': 'Tecnologia',
+  'nature': 'Natura', 'sports & recreation': 'Sport', 'foreign language study': 'Lingue straniere',
+  'language arts & disciplines': 'Linguistica', 'humor': 'Umorismo', 'self-help': 'Crescita personale',
+  'family & relationships': 'Famiglia', 'body, mind & spirit': 'Spiritualità', 'architecture': 'Architettura',
+  'photography': 'Fotografia', 'games & activities': 'Giochi', 'crafts & hobbies': 'Hobby', 'house & home': 'Casa',
+  'gardening': 'Giardinaggio', 'pets': 'Animali', 'transportation': 'Trasporti', 'true crime': 'Cronaca nera',
+  'reference': 'Consultazione'
+};
+
+function toGenre(categories) {
+  if (!categories || !categories.length) return '';
+  // "Fiction / Thrillers / General" -> look at each part, the most specific first
+  for (const cat of categories.slice(0, 5)) {
+    const parts = String(cat).toLowerCase().split('/').map(x => x.trim()).reverse();
+    for (const part of parts) if (GENRES[part]) return GENRES[part];
+  }
+  return '';   // nothing we recognise: leave it empty rather than show a messy label
+}
+
 // --- Display --------------------------------------------------------------
 function showMessage(text, warning) {
   const box = document.getElementById('message');
@@ -224,12 +259,14 @@ function clean(t) {
   return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-function showBook(title, author, publisher, year, cover) {
+function showBook(title, author, publisher, year, cover, genre) {
   document.getElementById('result').innerHTML =
     (cover ? '<img src="' + clean(cover.replace('http:', 'https:')) + '" alt="Copertina">' : '') +
     '<div><h2 style="margin:0">' + (clean(title) || 'Senza titolo') + '</h2>' +
     '<p>' + (clean(author) || 'Autore sconosciuto') + '</p>' +
-    '<p style="color:#555">' + [clean(publisher), clean(year)].filter(Boolean).join(' · ') + '</p></div>';
+    '<p style="color:#555">' + [clean(publisher), clean(year)].filter(Boolean).join(' · ') + '</p>' +
+    (genre ? '<p><span style="background:#fff4ee;border:1px solid #c2410c;border-radius:12px;padding:2px 10px">' + clean(genre) + '</span></p>' : '') +
+    '</div>';
 }
 
 // --- Buttons ------------------------------------------------------------
