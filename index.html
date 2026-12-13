@@ -22,7 +22,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v3): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v4): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
   <button id="scanButton">Inquadra il codice</button>
   <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
@@ -162,26 +162,52 @@ async function searchBook(raw) {
   const isbn = check.code;
   showMessage('Cerco ' + isbn + '...');
 
+  const report = [];   // what each source answered: shown when nothing is found
   try {
-    // 1) Google Books
-    const g = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn).then(r => r.json());
-    if (g.items && g.items.length) {
-      const v = g.items[0].volumeInfo;
+    // 1) Google Books (country=IT helps with Italian editions)
+    const g = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=isbn:' + isbn);
+    report.push('Google: ' + describe(g, g.data && g.data.totalItems));
+    let v = g.data && g.data.items && g.data.items[0] && g.data.items[0].volumeInfo;
+    // 1b) Same search without the "isbn:" keyword (sometimes finds more)
+    if (!v && g.ok) {
+      const g2 = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=' + isbn);
+      report.push('Google (ricerca libera): ' + describe(g2, g2.data && g2.data.totalItems));
+      v = g2.data && g2.data.items && g2.data.items[0] && g2.data.items[0].volumeInfo;
+    }
+    if (v) {
       showMessage('Trovato con il codice ' + isbn);
       return showBook(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail);
     }
     // 2) Open Library as a fallback
-    const o = await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data').then(r => r.json());
-    const b = o['ISBN:' + isbn];
+    const o = await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
+    const b = o.data && o.data['ISBN:' + isbn];
+    report.push('Open Library: ' + describe(o, b ? 1 : 0));
     if (b) {
       showMessage('Trovato con il codice ' + isbn);
       return showBook(b.title, (b.authors || []).map(a => a.name).join(', '),
         b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium);
     }
-    showMessage('Codice ' + isbn + ' letto, ma il libro non è nelle banche dati. Prendi nota del titolo per il prossimo passo.', true);
+    showMessage('Codice ' + isbn + ' letto, ma il libro non è stato trovato. Dettagli: ' + report.join(' · '), true);
   } catch (e) {
-    showMessage('Errore di connessione. Sei collegato a internet?', true);
+    showMessage('Errore di connessione. Sei collegato a internet? Dettagli: ' + report.join(' · '), true);
   }
+}
+
+// Fetch JSON and keep the HTTP status, so we can tell "not found" from "service refused"
+async function getJson(url) {
+  try {
+    const r = await fetch(url);
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    return { ok: r.ok, status: r.status, data: data };
+  } catch (e) {
+    return { ok: false, status: 'rete', data: null };
+  }
+}
+
+function describe(res, count) {
+  if (!res.ok) return 'errore ' + res.status + (res.status === 429 ? ' (troppe richieste)' : '');
+  return (count || 0) + ' risultati';
 }
 
 // --- Display --------------------------------------------------------------
