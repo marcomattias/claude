@@ -3,140 +3,360 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ribello – Scan a book</title>
+<title>Ribello – Load inventory</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
-  h1 { color: #c2410c; margin-bottom: 4px; }
-  input { font-size: 18px; padding: 10px; width: 100%; box-sizing: border-box; }
-  button, .photo-button { display: inline-block; font-size: 18px; padding: 12px 18px; margin: 10px 8px 0 0; background: #c2410c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
-  button.secondary, .photo-button { background: #555; }
-  #camera { position: relative; margin-top: 16px; display: none; }
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 16px auto; padding: 0 16px 40px; color: #1a1a1a; }
+  h1 { color: #c2410c; margin: 0 0 4px; }
+  h2 { margin: 16px 0 8px; font-size: 22px; }
+  label { display: block; margin-top: 12px; font-weight: 600; }
+  input, select { font-size: 18px; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 4px; }
+  button, .big { display: inline-block; font-size: 18px; padding: 12px 18px; margin: 12px 8px 0 0; background: #c2410c; color: #fff; border: 0; border-radius: 8px; cursor: pointer; text-align: center; }
+  .big { display: block; padding: 28px 18px; font-size: 22px; margin-right: 0; }
+  button.secondary { background: #555; }
+  button.link { background: none; color: #c2410c; text-decoration: underline; padding: 8px 0; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .step { color: #555; font-size: 15px; }
+  .thumbs { display: flex; gap: 8px; margin-top: 8px; }
+  .thumbs img { width: 80px; height: 110px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; display: flex; gap: 12px; }
+  .card img { width: 70px; }
+  .tag { background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 14px; }
+  #message { margin-top: 12px; padding: 10px; border-radius: 6px; }
+  #message:empty { display: none; }
+  #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
+  #camera { position: relative; margin-top: 12px; display: none; }
   #camera video { width: 100%; border-radius: 8px; background: #000; }
   #camera .guide { position: absolute; left: 8%; right: 8%; top: 35%; height: 30%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
-  .tip { font-size: 14px; color: #555; }
-  #message { margin-top: 16px; padding: 10px; border-radius: 6px; }
-  #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
-  #result { margin-top: 16px; display: flex; gap: 16px; }
-  #result img { width: 100px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; vertical-align: top; }
+  td img { width: 40px; }
+  .hidden { display: none; }
 </style>
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2 (v9): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p class="step">Passo 3 (v10): carica inventario, percorso guidato</p>
 
-  <button id="scanButton">Inquadra il codice</button>
-  <button class="secondary" id="stopButton" style="display:none">Ferma la fotocamera</button>
-  <label class="photo-button" for="photo">Scatta una foto del codice</label>
-  <input type="file" id="photo" accept="image/*" capture="environment" style="display:none">
+  <!-- 1. Start: box and base price, chosen once -->
+  <section id="screenStart" class="screen active">
+    <h2>Carica inventario</h2>
+    <label for="box">Numero della scatola</label>
+    <input id="box" inputmode="numeric" placeholder="es. 1">
+    <label for="basePrice">Prezzo base per libro, in euro (facoltativo)</label>
+    <input id="basePrice" inputmode="decimal" placeholder="es. 2">
+    <button id="startButton">Inizia</button>
+    <button class="secondary" id="openListButton">La mia lista (<span id="count">0</span>)</button>
+  </section>
 
-  <div id="camera">
-    <video id="video" playsinline muted></video>
-    <div class="guide"></div>
-  </div>
-  <p class="tip">Consiglio: tieni il libro a circa 20 cm. Il codice non deve riempire lo schermo, deve essere nitido.</p>
+  <!-- 2. Photo 1: cover -->
+  <section id="screenCover" class="screen">
+    <p class="step"><span class="bookLabel"></span> · Foto 1 di 2</p>
+    <h2>Fotografa la copertina</h2>
+    <label class="big" for="coverInput">Scatta la copertina</label>
+    <input type="file" id="coverInput" accept="image/*" capture="environment" class="hidden">
+    <button class="link" id="endButton1">Ho finito questa scatola</button>
+  </section>
 
-  <p><label for="isbn">Codice ISBN</label></p>
-  <input id="isbn" placeholder="es. 9788804474654 (puoi anche dettarlo)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-  <p class="tip">Scrivi il codice, oppure premi "Detta il codice" e dillo a voce, una cifra alla volta.</p>
-  <button id="searchButton">Cerca il libro</button>
-  <button class="secondary" id="dictateButton">Detta il codice</button>
+  <!-- 3. Photo 2: back (used to recognise the book) -->
+  <section id="screenBack" class="screen">
+    <p class="step"><span class="bookLabel"></span> · Foto 2 di 2</p>
+    <h2>Fotografa il retro, con il codice a barre</h2>
+    <div class="thumbs"><img id="coverPreview1" alt="Copertina"></div>
+    <label class="big" for="backInput">Scatta il retro</label>
+    <input type="file" id="backInput" accept="image/*" capture="environment" class="hidden">
+  </section>
+
+  <!-- 4. Check and save -->
+  <section id="screenDetails" class="screen">
+    <p class="step"><span class="bookLabel"></span> · Controlla e salva</p>
+    <div class="thumbs"><img id="coverPreview2" alt="Copertina"><img id="backPreview" alt="Retro"><img id="defectPreview" alt="Difetto" class="hidden"></div>
+
+    <div id="foundCard"></div>
+
+    <!-- Shown only when the book was not recognised -->
+    <div id="fallback" class="hidden">
+      <label for="isbn">ISBN (scrivilo o dettalo)</label>
+      <input id="isbn" placeholder="es. 9788804474654" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button id="searchButton">Cerca</button>
+      <button class="secondary" id="dictateButton">Detta il codice</button>
+      <button class="secondary" id="liveButton">Inquadra dal vivo</button>
+      <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div></div>
+    </div>
+
+    <label for="title">Titolo</label>
+    <input id="title">
+    <label for="author">Autore</label>
+    <input id="author">
+    <label for="condition">Condizioni</label>
+    <select id="condition">
+      <option>Come nuovo</option>
+      <option selected>Buono</option>
+      <option>Usurato</option>
+      <option>Con difetti</option>
+    </select>
+    <label class="secondary" for="defectInput" style="font-weight:400;color:#c2410c;text-decoration:underline;cursor:pointer">+ Foto di un difetto (facoltativa)</label>
+    <input type="file" id="defectInput" accept="image/*" capture="environment" class="hidden">
+    <label for="price">Prezzo in euro</label>
+    <input id="price" inputmode="decimal">
+
+    <button id="saveButton">Salva e passa al prossimo libro</button>
+    <button class="secondary" id="skipButton">Scarta questo libro</button>
+  </section>
+
+  <!-- 5. List -->
+  <section id="screenList" class="screen">
+    <h2>La mia lista</h2>
+    <p id="listSummary"></p>
+    <button id="csvButton">Scarica l'elenco (per Excel)</button>
+    <button class="secondary" id="backToStartButton">Torna all'inizio</button>
+    <table>
+      <thead><tr><th></th><th>Libro</th><th>Scatola</th><th>Prezzo</th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table>
+    <button class="link" id="clearButton">Cancella tutta la lista</button>
+  </section>
 
   <div id="message"></div>
-  <div id="result"></div>
 
 <script type="module">
-// Barcode reader that works the same on iPhone and Android (ZXing-C++ compiled to WebAssembly)
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
-// Google Books key: restricted to marcomattias.github.io/claude/* and to the Books API only
+// Google Books key: restricted to marcomattias.github.io and to the Books API only
 const GOOGLE_KEY = 'AIzaSyCy2iNSlFdx0auEHorBtraXHyaJU4Bxi4o';
-
+const STORAGE_KEY = 'ribello.inventory';
 const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
-const video = document.getElementById('video');
-let stream = null;
-let scanning = false;
+const $ = id => document.getElementById(id);
 
-// --- Live camera --------------------------------------------------------
+let session = { box: '', basePrice: '' };
+let current = null;   // the book being loaded right now
+
+// --- Screens --------------------------------------------------------------
+function show(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId));
+  document.querySelectorAll('.bookLabel').forEach(el => el.textContent = 'Scatola ' + session.box + ' · Libro ' + (countInBox(session.box) + 1));
+  showMessage('');
+  window.scrollTo(0, 0);
+}
+
+function newBook() {
+  current = { isbn: '', book: null, cover: '', back: '', defect: '' };
+  ['coverPreview1', 'coverPreview2', 'backPreview', 'defectPreview'].forEach(id => $(id).removeAttribute('src'));
+  $('defectPreview').classList.add('hidden');
+  $('foundCard').innerHTML = '';
+  $('fallback').classList.add('hidden');
+  ['isbn', 'title', 'author'].forEach(id => $(id).value = '');
+  $('condition').value = 'Buono';
+  $('price').value = session.basePrice;
+  show('screenCover');
+}
+
+// --- Start ------------------------------------------------------------------
+$('startButton').addEventListener('click', () => {
+  const box = $('box').value.trim();
+  if (!box) return showMessage('Scrivi il numero della scatola: ti servirà per ritrovare i libri.', true);
+  session = { box: box, basePrice: $('basePrice').value.trim().replace(',', '.') };
+  newBook();
+});
+$('openListButton').addEventListener('click', openList);
+$('endButton1').addEventListener('click', () => { refreshCount(); show('screenStart'); });
+
+// --- Photo 1: cover -----------------------------------------------------------
+$('coverInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  current.coverFile = file;
+  current.cover = await thumbnail(file);
+  $('coverPreview1').src = current.cover;
+  $('coverPreview2').src = current.cover;
+  show('screenBack');
+});
+
+// --- Photo 2: back, then recognise --------------------------------------------
+$('backInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  current.back = await thumbnail(file);
+  $('backPreview').src = current.back;
+  show('screenDetails');
+  showMessage('Riconosco il libro dal retro...');
+  const isbn = await isbnFromPhoto(file);
+  if (isbn) return lookupAndFill(isbn);
+  showMessage('Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi titolo e autore.', true);
+  $('fallback').classList.remove('hidden');
+});
+
+// Barcode first; if it is not a usable ISBN, read the printed "ISBN ..." text
+async function isbnFromPhoto(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    let found = await detector.detect(resize(bitmap, 2000));
+    if (!found.length) found = await detector.detect(bitmap);
+    const barcode = found.length ? found[0].rawValue : '';
+    if (barcode && checkCode(barcode).ok) return checkCode(barcode).code;
+    showMessage('Leggo il numero ISBN stampato (qualche secondo)...');
+    return await readIsbnText(resize(bitmap, 1600));
+  } catch (e) {
+    return '';
+  }
+}
+
+async function lookupAndFill(raw) {
+  const check = checkCode(raw);
+  if (!check.ok) { $('fallback').classList.remove('hidden'); return showMessage(check.text, true); }
+  current.isbn = check.code;
+  $('isbn').value = check.code;
+  showMessage('Cerco ' + check.code + '...');
+  const res = await lookupBook(check.code);
+  if (!res.book) {
+    $('fallback').classList.remove('hidden');
+    return showMessage('Codice ' + check.code + ' letto, ma il libro non è nelle banche dati. Scrivi tu titolo e autore. Dettagli: ' + res.report.join(' · '), true);
+  }
+  current.book = res.book;
+  $('fallback').classList.add('hidden');
+  $('title').value = res.book.title || '';
+  $('author').value = res.book.author || '';
+  $('foundCard').innerHTML =
+    '<div class="card">' + (res.book.coverUrl ? '<img src="' + clean(res.book.coverUrl) + '" alt="">' : '') +
+    '<div><strong>' + clean(res.book.title) + '</strong><br>' + clean(res.book.author) +
+    '<br><span style="color:#555">' + [clean(res.book.publisher), clean(res.book.year)].filter(Boolean).join(' · ') + '</span>' +
+    (res.book.genre ? '<br><span class="tag">' + clean(res.book.genre) + '</span>' : '') + '</div></div>';
+  showMessage('Trovato. Controlla e salva.');
+}
+
+// --- Fallbacks: type, dictate, live camera -------------------------------------
+$('searchButton').addEventListener('click', () => lookupAndFill($('isbn').value));
+$('dictateButton').addEventListener('click', dictate);
+$('liveButton').addEventListener('click', startScan);
+
+function dictate() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) { $('isbn').focus(); return showMessage('Tocca il microfono sulla tastiera e detta il codice.', true); }
+  const rec = new Recognition();
+  rec.lang = 'it-IT';
+  showMessage('Ti ascolto: detta il codice, una cifra alla volta...');
+  rec.onresult = e => {
+    const digits = wordsToDigits(e.results[0][0].transcript).replace(/[^0-9Xx]/g, '').toUpperCase();
+    $('isbn').value = digits;
+    lookupAndFill(digits);
+  };
+  rec.onerror = () => showMessage('Non ho sentito bene. Riprova, oppure scrivi il codice.', true);
+  rec.start();
+}
+
+let stream = null, scanning = false;
 async function startScan() {
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
-      audio: false
-    });
-  } catch (e) {
-    return showMessage('Non riesco ad aprire la fotocamera. Hai dato il permesso? Prova con "Scatta una foto del codice" o scrivi il codice a mano.', true);
-  }
-  video.srcObject = stream;
-  await video.play();
-  document.getElementById('camera').style.display = 'block';
-  toggleButtons(true);
-  showMessage('Cerco il codice a barre...');
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch (e) { return showMessage('Non riesco ad aprire la fotocamera.', true); }
+  $('video').srcObject = stream;
+  await $('video').play();
+  $('camera').style.display = 'block';
+  showMessage('Inquadra il codice a barre, a circa 20 cm...');
   scanning = true;
   scanLoop();
 }
-
 async function scanLoop() {
   if (!scanning) return;
   try {
-    const found = await detector.detect(video);
-    if (found.length) return onCodeFound(found[0].rawValue);
-  } catch (e) { /* frame not ready yet: try again */ }
+    const found = await detector.detect($('video'));
+    if (found.length) { stopScan(); return lookupAndFill(found[0].rawValue); }
+  } catch (e) {}
   setTimeout(scanLoop, 150);
 }
-
 function stopScan() {
   scanning = false;
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null;
-  document.getElementById('camera').style.display = 'none';
-  toggleButtons(false);
+  $('camera').style.display = 'none';
 }
 
-function onCodeFound(code) {
-  stopScan();
-  if (navigator.vibrate) navigator.vibrate(100);
-  document.getElementById('isbn').value = code;
-  searchBook(code);
-}
-
-function toggleButtons(isScanning) {
-  document.getElementById('scanButton').style.display = isScanning ? 'none' : 'inline-block';
-  document.getElementById('stopButton').style.display = isScanning ? 'inline-block' : 'none';
-}
-
-// --- Plan B: read the code from a normal photo --------------------------
-async function scanPhoto(input) {
-  const file = input.files && input.files[0];
+// --- Optional defect photo ---------------------------------------------------
+$('defectInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
-  showMessage('Leggo il codice dalla foto...');
-  try {
-    const bitmap = await createImageBitmap(file);
-    const small = resize(bitmap, 2000);
-    // 1) Try the barcode (resized copy first, then the full photo)
-    let found = await detector.detect(small);
-    if (!found.length) found = await detector.detect(bitmap);
-    const barcode = found.length ? found[0].rawValue : '';
-    if (barcode && checkCode(barcode).ok) return onCodeFound(barcode);
+  current.defect = await thumbnail(file);
+  $('defectPreview').src = current.defect;
+  $('defectPreview').classList.remove('hidden');
+  $('condition').value = 'Con difetti';
+});
 
-    // 2) No usable barcode (none, a price code, a Mondolibri code...): read the printed "ISBN ..." text
-    showMessage('Leggo il numero ISBN stampato (qualche secondo)...');
-    const isbn = await readIsbnText(resize(bitmap, 1600));
-    if (isbn) return onCodeFound(isbn);
+// --- Save / skip -------------------------------------------------------------
+$('saveButton').addEventListener('click', () => {
+  const title = $('title').value.trim();
+  if (!title) return showMessage('Manca il titolo: scrivilo tu, oppure cerca il libro con l\'ISBN.', true);
+  stopScan();
+  const b = current.book || {};
+  const item = {
+    id: Date.now(), date: new Date().toISOString().slice(0, 10), box: session.box,
+    isbn: current.isbn, title: title, author: $('author').value.trim(),
+    publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
+    condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
+    cover: current.cover, back: current.back, defect: current.defect
+  };
+  const list = loadList();
+  list.push(item);
+  if (!saveList(list)) return showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true);
+  newBook();
+  showMessage('Salvato: ' + title + '. Ora il prossimo libro.');
+});
+$('skipButton').addEventListener('click', () => { stopScan(); newBook(); });
 
-    if (barcode) return searchBook(barcode);   // shows the right explanation for that code
-    showMessage('Non trovo né un codice a barre né un ISBN nella foto. Riprova da circa 20 cm, con buona luce e la scritta nitida, oppure scrivi il codice a mano.', true);
-  } catch (e) {
-    showMessage('Non riesco a leggere questa foto. Riprova, oppure scrivi il codice a mano.', true);
-  } finally {
-    input.value = '';
-  }
+// --- List ----------------------------------------------------------------------
+function openList() {
+  const list = loadList();
+  const total = list.reduce((sum, x) => sum + (parseFloat(x.price) || 0), 0);
+  const boxes = new Set(list.map(x => x.box)).size;
+  $('listSummary').textContent = list.length + (list.length === 1 ? ' libro' : ' libri') + ' in ' + boxes + (boxes === 1 ? ' scatola' : ' scatole') + ' · valore totale ' + total.toFixed(2).replace('.', ',') + ' €';
+  $('listBody').innerHTML = list.slice().reverse().map(x =>
+    '<tr><td>' + (x.cover ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
+    '<td><strong>' + clean(x.title) + '</strong><br>' + clean(x.author) + '<br><span style="color:#555">' + clean(x.condition) + (x.genre ? ' · ' + clean(x.genre) : '') + '</span></td>' +
+    '<td>' + clean(x.box) + '</td><td>' + (x.price ? clean(x.price.replace('.', ',')) + ' €' : '') + '</td></tr>').join('');
+  show('screenList');
+}
+$('backToStartButton').addEventListener('click', () => { refreshCount(); show('screenStart'); });
+$('clearButton').addEventListener('click', () => {
+  if (confirm('Cancellare tutti i libri della lista? Scarica prima l\'elenco se ti serve.')) { saveList([]); openList(); }
+});
+$('csvButton').addEventListener('click', () => {
+  const rows = [['Scatola', 'ISBN', 'Titolo', 'Autore', 'Editore', 'Anno', 'Genere', 'Condizioni', 'Prezzo', 'Data']];
+  loadList().forEach(x => rows.push([x.box, x.isbn, x.title, x.author, x.publisher, x.year, x.genre, x.condition, (x.price || '').replace('.', ','), x.date]));
+  const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v || '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'ribello-inventario.csv';
+  a.click();
+});
+
+// --- Storage on the phone (works without internet) -------------------------
+function loadList() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { return []; }
+}
+function saveList(list) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+}
+function countInBox(box) { return loadList().filter(x => x.box === box).length; }
+function refreshCount() { $('count').textContent = loadList().length; }
+refreshCount();
+
+// Small copy of a photo, so hundreds of books fit in the phone's memory
+async function thumbnail(file) {
+  const bitmap = await createImageBitmap(file);
+  return resize(bitmap, 240).toDataURL('image/jpeg', 0.7);
+}
+function resize(bitmap, maxSide) {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas;
 }
 
-// --- OCR: read the digits of the printed ISBN --------------------------
+// --- OCR: read the digits of the printed ISBN -------------------------------
 let ocrWorker = null;
 async function readIsbnText(image) {
   if (!ocrWorker) {
-    // Loaded only the first time it's needed (a few MB)
     const Tesseract = await import('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.esm.min.js');
     ocrWorker = await Tesseract.createWorker('eng');
     await ocrWorker.setParameters({ tessedit_char_whitelist: '0123456789-XISBN: ' });
@@ -144,10 +364,7 @@ async function readIsbnText(image) {
   const { data } = await ocrWorker.recognize(image);
   return findIsbn(data.text);
 }
-
-// Find a valid ISBN-13 or ISBN-10 inside a piece of text
 function findIsbn(text) {
-  // Join groups split by spaces or hyphens: look at each line with separators removed
   const candidates = [];
   for (const line of String(text || '').toUpperCase().split('\n')) {
     const compact = line.replace(/[^0-9X]/g, '');
@@ -163,118 +380,68 @@ function findIsbn(text) {
   return '';
 }
 
+// --- Check the code (lessons from the first tests) ---------------------------
+function checkCode(raw) {
+  let code = wordsToDigits(raw).replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (code.length === 13 && code[0] === '0') code = code.slice(1);
+  if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
+  if (code.length === 12) return { ok: false, text: 'Il codice ' + code + ' è un codice prezzo americano, non un ISBN. Scrivi o detta l\'ISBN stampato sopra il codice a barre.' };
+  if (code.length === 13 && !/^97[89]/.test(code)) return { ok: false, text: 'Il codice ' + code + ' non è un ISBN (succede con le edizioni Mondolibri). Scrivi tu titolo e autore.' };
+  if (code.length === 13 && !isValidIsbn13(code)) return { ok: false, text: 'Il codice ' + code + ' sembra letto male. Riprova o controlla le cifre.' };
+  if (code.length === 10 && !isValidIsbn10(code)) return { ok: false, text: 'Il codice ' + code + ' sembra scritto male. Controlla le cifre.' };
+  if (code.length !== 13 && code.length !== 10) return { ok: false, text: 'Un ISBN ha 10 o 13 cifre. Controlla il codice.' };
+  return { ok: true, code: code };
+}
+function wordsToDigits(text) {
+  const words = { zero: '0', uno: '1', un: '1', due: '2', tre: '3', quattro: '4', cinque: '5', sei: '6', sette: '7', otto: '8', nove: '9', ics: 'X' };
+  return String(text || '').toLowerCase().replace(/[a-zà-ù]+/g, w => words[w] !== undefined ? words[w] : w);
+}
+function isValidIsbn13(code) {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(code[i]) * (i % 2 === 0 ? 1 : 3);
+  return (10 - (sum % 10)) % 10 === Number(code[12]);
+}
 function isValidIsbn10(code) {
   let sum = 0;
   for (let i = 0; i < 10; i++) sum += (code[i] === 'X' ? 10 : Number(code[i])) * (10 - i);
   return sum % 11 === 0;
 }
 
-function resize(bitmap, maxSide) {
-  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  return canvas;
+// --- Look the book up -----------------------------------------------------------
+async function lookupBook(isbn) {
+  const report = [];
+  const g = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=isbn:' + isbn + '&key=' + GOOGLE_KEY);
+  report.push('Google: ' + describe(g, g.data && g.data.totalItems));
+  let v = g.data && g.data.items && g.data.items[0] && g.data.items[0].volumeInfo;
+  if (!v && g.ok) {
+    const g2 = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=' + isbn + '&key=' + GOOGLE_KEY);
+    report.push('Google (ricerca libera): ' + describe(g2, g2.data && g2.data.totalItems));
+    v = g2.data && g2.data.items && g2.data.items[0] && g2.data.items[0].volumeInfo;
+  }
+  if (v) return { report, book: { title: v.title, author: (v.authors || []).join(', '), publisher: v.publisher, year: v.publishedDate,
+    coverUrl: v.imageLinks && v.imageLinks.thumbnail && v.imageLinks.thumbnail.replace('http:', 'https:'), genre: toGenre(v.categories) } };
+  const o = await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
+  const b = o.data && o.data['ISBN:' + isbn];
+  report.push('Open Library: ' + describe(o, b ? 1 : 0));
+  if (b) return { report, book: { title: b.title, author: (b.authors || []).map(a => a.name).join(', '),
+    publisher: b.publishers && b.publishers[0] && b.publishers[0].name, year: b.publish_date,
+    coverUrl: b.cover && b.cover.medium, genre: toGenre((b.subjects || []).map(x => x.name)) } };
+  return { report, book: null };
 }
-
-// --- Check the code before searching (lessons from the first tests) ----
-function checkCode(raw) {
-  let code = wordsToDigits(raw).replace(/[^0-9Xx]/g, '').toUpperCase();
-  // Some readers return an American 12-digit price code with a leading 0
-  if (code.length === 13 && code[0] === '0') code = code.slice(1);
-  if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
-  if (code.length === 12) {
-    return { ok: false, text: 'Letto il codice ' + code + ': è un codice prezzo a 12 cifre (tipico dei tascabili americani), non un ISBN. Usa "Scatta una foto del codice": leggo da solo l\'ISBN stampato sopra. Oppure scrivilo a mano.' };
-  }
-  if (code.length === 13 && !/^97[89]/.test(code)) {
-    return { ok: false, text: 'Letto il codice ' + code + ': non è un ISBN (succede per esempio con le edizioni Mondolibri). La ricerca per titolo e autore arriva nel prossimo passo.' };
-  }
-  if (code.length === 13 && !isValidIsbn13(code)) {
-    return { ok: false, text: 'Il codice ' + code + ' sembra letto male (una cifra non torna). Riprova o controlla le cifre.' };
-  }
-  if (code.length === 10 && !isValidIsbn10(code)) {
-    return { ok: false, text: 'Il codice ' + code + ' sembra scritto o letto male (una cifra non torna). Controlla le cifre.' };
-  }
-  if (code.length !== 13 && code.length !== 10) {
-    return { ok: false, text: 'Un ISBN ha 10 o 13 cifre. Controlla il codice.' };
-  }
-  return { ok: true, code: code };
-}
-
-// Dictation can give words instead of digits ("nove sette otto..."): turn them into numbers
-function wordsToDigits(text) {
-  const words = { zero: '0', uno: '1', un: '1', due: '2', tre: '3', quattro: '4', cinque: '5',
-                  sei: '6', sette: '7', otto: '8', nove: '9', ics: 'X' };
-  return String(text || '').toLowerCase().replace(/[a-zà-ù]+/g, w => words[w] !== undefined ? words[w] : w);
-}
-
-function isValidIsbn13(code) {
-  let sum = 0;
-  for (let i = 0; i < 12; i++) sum += Number(code[i]) * (i % 2 === 0 ? 1 : 3);
-  return (10 - (sum % 10)) % 10 === Number(code[12]);
-}
-
-// --- Search -------------------------------------------------------------
-async function searchBook(raw) {
-  document.getElementById('result').innerHTML = '';
-  const check = checkCode(raw);
-  if (!check.ok) return showMessage(check.text, true);
-  const isbn = check.code;
-  showMessage('Cerco ' + isbn + '...');
-
-  const report = [];   // what each source answered: shown when nothing is found
-  try {
-    // 1) Google Books (country=IT helps with Italian editions)
-    const g = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=isbn:' + isbn + '&key=' + GOOGLE_KEY);
-    report.push('Google: ' + describe(g, g.data && g.data.totalItems));
-    let v = g.data && g.data.items && g.data.items[0] && g.data.items[0].volumeInfo;
-    // 1b) Same search without the "isbn:" keyword (sometimes finds more)
-    if (!v && g.ok) {
-      const g2 = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&q=' + isbn + '&key=' + GOOGLE_KEY);
-      report.push('Google (ricerca libera): ' + describe(g2, g2.data && g2.data.totalItems));
-      v = g2.data && g2.data.items && g2.data.items[0] && g2.data.items[0].volumeInfo;
-    }
-    if (v) {
-      showMessage('Trovato con il codice ' + isbn);
-      return showBook(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail, toGenre(v.categories));
-    }
-    // 2) Open Library as a fallback
-    const o = await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
-    const b = o.data && o.data['ISBN:' + isbn];
-    report.push('Open Library: ' + describe(o, b ? 1 : 0));
-    if (b) {
-      showMessage('Trovato con il codice ' + isbn);
-      return showBook(b.title, (b.authors || []).map(a => a.name).join(', '),
-        b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium,
-        toGenre((b.subjects || []).map(x => x.name)));
-    }
-    showMessage('Codice ' + isbn + ' letto, ma il libro non è stato trovato. Dettagli: ' + report.join(' · '), true);
-  } catch (e) {
-    showMessage('Errore di connessione. Sei collegato a internet? Dettagli: ' + report.join(' · '), true);
-  }
-}
-
-// Fetch JSON and keep the HTTP status, so we can tell "not found" from "service refused"
 async function getJson(url) {
   try {
     const r = await fetch(url);
     let data = null;
     try { data = await r.json(); } catch (e) {}
     return { ok: r.ok, status: r.status, data: data };
-  } catch (e) {
-    return { ok: false, status: 'rete', data: null };
-  }
+  } catch (e) { return { ok: false, status: 'rete', data: null }; }
 }
-
 function describe(res, count) {
   if (!res.ok) return 'errore ' + res.status + (res.status === 429 ? ' (troppe richieste)' : '');
   return (count || 0) + ' risultati';
 }
 
-
-// --- Genre: take what the databases say and put it in Italian ------------
-// Sub-genres first (more precise), then the main categories
+// --- Genre in Italian -----------------------------------------------------------
 const GENRES = {
   'science fiction': 'Fantascienza', 'thrillers': 'Thriller', 'thriller': 'Thriller',
   'mystery & detective': 'Giallo', 'mystery': 'Giallo', 'detective': 'Giallo', 'crime': 'Giallo',
@@ -295,69 +462,23 @@ const GENRES = {
   'gardening': 'Giardinaggio', 'pets': 'Animali', 'transportation': 'Trasporti', 'true crime': 'Cronaca nera',
   'reference': 'Consultazione'
 };
-
 function toGenre(categories) {
   if (!categories || !categories.length) return '';
-  // "Fiction / Thrillers / General" -> look at each part, the most specific first
   for (const cat of categories.slice(0, 5)) {
     const parts = String(cat).toLowerCase().split('/').map(x => x.trim()).reverse();
     for (const part of parts) if (GENRES[part]) return GENRES[part];
   }
-  return '';   // nothing we recognise: leave it empty rather than show a messy label
+  return '';
 }
 
-// --- Display --------------------------------------------------------------
+// --- Messages -------------------------------------------------------------------
 function showMessage(text, warning) {
-  const box = document.getElementById('message');
-  box.textContent = text;
-  box.className = warning ? 'warning' : '';
+  $('message').textContent = text;
+  $('message').className = warning ? 'warning' : '';
 }
-
 function clean(t) {
   return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
-
-function showBook(title, author, publisher, year, cover, genre) {
-  document.getElementById('result').innerHTML =
-    (cover ? '<img src="' + clean(cover.replace('http:', 'https:')) + '" alt="Copertina">' : '') +
-    '<div><h2 style="margin:0">' + (clean(title) || 'Senza titolo') + '</h2>' +
-    '<p>' + (clean(author) || 'Autore sconosciuto') + '</p>' +
-    '<p style="color:#555">' + [clean(publisher), clean(year)].filter(Boolean).join(' · ') + '</p>' +
-    (genre ? '<p><span style="background:#fff4ee;border:1px solid #c2410c;border-radius:12px;padding:2px 10px">' + clean(genre) + '</span></p>' : '') +
-    '</div>';
-}
-
-// --- Dictation: say the ISBN out loud ----------------------------------
-function dictate() {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const box = document.getElementById('isbn');
-  if (!Recognition) {
-    // Browser without voice recognition: fall back to the keyboard microphone
-    box.focus();
-    return showMessage('Questo browser non ascolta direttamente: tocca il microfono sulla tastiera e detta il codice.', true);
-  }
-  const rec = new Recognition();
-  rec.lang = 'it-IT';
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
-  showMessage('Ti ascolto: detta il codice, una cifra alla volta...');
-  rec.onresult = e => {
-    const heard = e.results[0][0].transcript;
-    const digits = wordsToDigits(heard).replace(/[^0-9Xx]/g, '').toUpperCase();
-    box.value = digits;
-    showMessage('Ho sentito: ' + digits);
-    searchBook(digits);
-  };
-  rec.onerror = () => showMessage('Non ho sentito bene. Riprova, oppure scrivi il codice.', true);
-  rec.start();
-}
-
-// --- Buttons ------------------------------------------------------------
-document.getElementById('scanButton').addEventListener('click', startScan);
-document.getElementById('stopButton').addEventListener('click', stopScan);
-document.getElementById('photo').addEventListener('change', e => scanPhoto(e.target));
-document.getElementById('dictateButton').addEventListener('click', dictate);
-document.getElementById('searchButton').addEventListener('click', () => searchBook(document.getElementById('isbn').value));
 </script>
 </body>
 </html>
