@@ -20,10 +20,12 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p>Passo 2: inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+  <p>Passo 2 (v2): inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
 
   <button id="scanButton" onclick="startScan()">Inquadra il codice</button>
   <button class="secondary" id="stopButton" onclick="stopScan()" style="display:none">Ferma la fotocamera</button>
+  <p style="margin:12px 0 0">Non legge? <label for="photo" style="color:#c2410c;text-decoration:underline;cursor:pointer">Scatta una foto del codice</label></p>
+  <input type="file" id="photo" accept="image/*" capture="environment" onchange="scanPhoto(this)" style="display:none">
   <div id="reader"></div>
 
   <p><label for="isbn">Codice ISBN</label></p>
@@ -43,14 +45,40 @@ function startScan() {
       Html5QrcodeSupportedFormats.EAN_13,
       Html5QrcodeSupportedFormats.EAN_8,
       Html5QrcodeSupportedFormats.UPC_A
-    ]
+    ],
+    // Use the phone's built-in barcode reader when it has one (faster, more reliable)
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
   });
   scanner.start(
     { facingMode: 'environment' },          // back camera on phones
-    { fps: 10, qrbox: { width: 280, height: 140 } },
+    {
+      fps: 15,
+      // A wide, short box: barcodes are long and thin
+      qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(h * 0.4) }),
+      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: 'continuous' }] }
+    },
     onCodeFound
   ).then(() => toggleButtons(true))
-   .catch(() => showMessage('Non riesco ad aprire la fotocamera. Hai dato il permesso? Puoi sempre scrivere il codice a mano.', true));
+   .catch(() => showMessage('Non riesco ad aprire la fotocamera. Hai dato il permesso? Prova con "Scatta una foto del codice" o scrivi il codice a mano.', true));
+}
+
+// Plan B: take a normal photo of the barcode and read it from the picture
+function scanPhoto(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  showMessage('Leggo il codice dalla foto...');
+  const photoReader = new Html5Qrcode('reader', {
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A
+    ],
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+  });
+  photoReader.scanFile(file, false)
+    .then(code => { document.getElementById('isbn').value = code; searchBook(code); })
+    .catch(() => showMessage('Non trovo un codice a barre nella foto. Riprova più vicino, con buona luce e il codice dritto, oppure scrivi il codice a mano.', true))
+    .finally(() => { input.value = ''; });
 }
 
 function stopScan() {
