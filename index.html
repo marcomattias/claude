@@ -36,7 +36,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v10): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v16): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -69,25 +69,25 @@
 
   <!-- 4. Check and save -->
   <section id="screenDetails" class="screen">
-    <p class="step"><span class="bookLabel"></span> · Controlla e salva</p>
+    <p class="step"><span class="bookLabel"></span> · Controlla e salva <span style="font-size:13px">(tocca una foto storta per girarla)</span></p>
     <div class="thumbs"><img id="coverPreview2" alt="Copertina"><img id="backPreview" alt="Retro"><img id="defectPreview" alt="Difetto" class="hidden"></div>
 
     <div id="foundCard"></div>
 
     <!-- Shown only when the book was not recognised -->
     <div id="fallback" class="hidden">
-      <label for="isbn">ISBN (scrivilo o dettalo)</label>
-      <input id="isbn" placeholder="es. 9788804474654" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <label for="isbn">ISBN</label>
+      <p class="step" style="margin:2px 0">Tocca la casella: puoi scriverlo, oppure usare il microfono della tastiera per dettarlo.</p>
+      <input id="isbn" placeholder="Scrivi o detta l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button id="searchButton">Cerca</button>
-      <button class="secondary" id="dictateButton">Detta il codice</button>
       <button class="secondary" id="liveButton">Inquadra dal vivo</button>
       <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div></div>
     </div>
 
     <label for="title">Titolo</label>
-    <input id="title">
+    <input id="title" placeholder="Scrivi o detta il titolo">
     <label for="author">Autore</label>
-    <input id="author">
+    <input id="author" placeholder="Scrivi o detta l'autore">
     <label for="condition">Condizioni</label>
     <select id="condition">
       <option>Come nuovo</option>
@@ -110,11 +110,44 @@
     <p id="listSummary"></p>
     <button id="csvButton">Scarica l'elenco (per Excel)</button>
     <button class="secondary" id="backToStartButton">Torna all'inizio</button>
+
+    <h2>Cambia il prezzo di una scatola intera</h2>
+    <label for="priceBox">Scatola</label>
+    <select id="priceBox"></select>
+    <label for="boxPrice">Nuovo prezzo per ogni libro, in euro</label>
+    <input id="boxPrice" inputmode="decimal" placeholder="es. 1">
+    <button id="applyBoxPriceButton">Applica a tutta la scatola</button>
+
     <table>
-      <thead><tr><th></th><th>Libro</th><th>Scatola</th><th>Prezzo</th></tr></thead>
+      <thead><tr><th></th><th>Libro (tocca per modificare)</th><th>Scatola</th><th>Prezzo</th></tr></thead>
       <tbody id="listBody"></tbody>
     </table>
     <button class="link" id="clearButton">Cancella tutta la lista</button>
+  </section>
+
+  <!-- 6. Edit one saved book -->
+  <section id="screenEdit" class="screen">
+    <h2>Modifica libro</h2>
+    <p class="step">Tocca la foto per girarla.</p>
+    <div class="thumbs"><img id="editCover" alt="Copertina"></div>
+    <label for="editTitle">Titolo</label>
+    <input id="editTitle" placeholder="Scrivi o detta il titolo">
+    <label for="editAuthor">Autore</label>
+    <input id="editAuthor" placeholder="Scrivi o detta l'autore">
+    <label for="editBox">Scatola</label>
+    <input id="editBox" inputmode="numeric">
+    <label for="editCondition">Condizioni</label>
+    <select id="editCondition">
+      <option>Come nuovo</option>
+      <option>Buono</option>
+      <option>Usurato</option>
+      <option>Con difetti</option>
+    </select>
+    <label for="editPrice">Prezzo in euro</label>
+    <input id="editPrice" inputmode="decimal">
+    <button id="editSaveButton">Salva le modifiche</button>
+    <button class="secondary" id="editCancelButton">Annulla</button>
+    <button class="link" id="editDeleteButton">Elimina questo libro</button>
   </section>
 
   <div id="message"></div>
@@ -180,25 +213,62 @@ $('backInput').addEventListener('change', async e => {
   $('backPreview').src = current.back;
   show('screenDetails');
   showMessage('Riconosco il libro dal retro...');
-  const isbn = await isbnFromPhoto(file);
-  if (isbn) return lookupAndFill(isbn);
+  const result = await isbnFromPhoto(file);
+  if (result.rotation) {
+    // The phone saved the photo turned: straighten the back, and the cover too (taken the same way)
+    current.back = await rotateImage(current.back, -result.rotation);
+    current.cover = await rotateImage(current.cover, -result.rotation);
+    $('backPreview').src = current.back;
+    $('coverPreview2').src = current.cover;
+  }
+  if (result.isbn) return lookupAndFill(result.isbn);
   showMessage('Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi titolo e autore.', true);
   $('fallback').classList.remove('hidden');
 });
 
-// Barcode first; if it is not a usable ISBN, read the printed "ISBN ..." text
+// Barcode first; if it is not a usable ISBN, read the printed "ISBN ..." text.
+// Also tells how much the photo is rotated, using the barcode direction.
 async function isbnFromPhoto(file) {
   try {
     const bitmap = await createImageBitmap(file);
     let found = await detector.detect(resize(bitmap, 2000));
     if (!found.length) found = await detector.detect(bitmap);
+    const rotation = found.length ? barcodeRotation(found[0].cornerPoints) : 0;
     const barcode = found.length ? found[0].rawValue : '';
-    if (barcode && checkCode(barcode).ok) return checkCode(barcode).code;
+    if (barcode && checkCode(barcode).ok) return { isbn: checkCode(barcode).code, rotation };
     showMessage('Leggo il numero ISBN stampato (qualche secondo)...');
-    return await readIsbnText(resize(bitmap, 1600));
+    return { isbn: await readIsbnText(resize(bitmap, 1600)), rotation };
   } catch (e) {
-    return '';
+    return { isbn: '', rotation: 0 };
   }
+}
+
+// 0, 90, 180 or 270: how far the barcode is turned from "upright"
+function barcodeRotation(points) {
+  if (!points || points.length < 2) return 0;
+  const angle = Math.atan2(points[1].y - points[0].y, points[1].x - points[0].x) * 180 / Math.PI;
+  return ((Math.round(angle / 90) * 90) % 360 + 360) % 360;
+}
+
+// Turn a small photo by 90, 180 or 270 degrees (counter-clockwise when negative)
+function rotateImage(dataUrl, degrees) {
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const turn = ((degrees % 360) + 360) % 360;
+      const canvas = document.createElement('canvas');
+      const sideways = turn === 90 || turn === 270;
+      canvas.width = sideways ? img.height : img.width;
+      canvas.height = sideways ? img.width : img.height;
+      const ctx = canvas.getContext('2d');
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(turn * Math.PI / 180);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
 }
 
 async function lookupAndFill(raw) {
@@ -224,25 +294,9 @@ async function lookupAndFill(raw) {
   showMessage('Trovato. Controlla e salva.');
 }
 
-// --- Fallbacks: type, dictate, live camera -------------------------------------
+// --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
 $('searchButton').addEventListener('click', () => lookupAndFill($('isbn').value));
-$('dictateButton').addEventListener('click', dictate);
 $('liveButton').addEventListener('click', startScan);
-
-function dictate() {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Recognition) { $('isbn').focus(); return showMessage('Tocca il microfono sulla tastiera e detta il codice.', true); }
-  const rec = new Recognition();
-  rec.lang = 'it-IT';
-  showMessage('Ti ascolto: detta il codice, una cifra alla volta...');
-  rec.onresult = e => {
-    const digits = wordsToDigits(e.results[0][0].transcript).replace(/[^0-9Xx]/g, '').toUpperCase();
-    $('isbn').value = digits;
-    lookupAndFill(digits);
-  };
-  rec.onerror = () => showMessage('Non ho sentito bene. Riprova, oppure scrivi il codice.', true);
-  rec.start();
-}
 
 let stream = null, scanning = false;
 async function startScan() {
@@ -309,11 +363,29 @@ function openList() {
   const boxes = new Set(list.map(x => x.box)).size;
   $('listSummary').textContent = list.length + (list.length === 1 ? ' libro' : ' libri') + ' in ' + boxes + (boxes === 1 ? ' scatola' : ' scatole') + ' · valore totale ' + total.toFixed(2).replace('.', ',') + ' €';
   $('listBody').innerHTML = list.slice().reverse().map(x =>
-    '<tr><td>' + (x.cover ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
+    '<tr data-id="' + x.id + '" style="cursor:pointer"><td>' + (x.cover ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
     '<td><strong>' + clean(x.title) + '</strong><br>' + clean(x.author) + '<br><span style="color:#555">' + clean(x.condition) + (x.genre ? ' · ' + clean(x.genre) : '') + '</span></td>' +
     '<td>' + clean(x.box) + '</td><td>' + (x.price ? clean(x.price.replace('.', ',')) + ' €' : '') + '</td></tr>').join('');
+  // Boxes for the "change price" menu
+  const boxList = [...new Set(list.map(x => x.box))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
+  $('priceBox').innerHTML = boxList.map(b => { const n = list.filter(x => x.box === b).length;
+    return '<option value="' + clean(b) + '">Scatola ' + clean(b) + ' (' + n + (n === 1 ? ' libro' : ' libri') + ')</option>'; }).join('');
   show('screenList');
 }
+
+$('applyBoxPriceButton').addEventListener('click', () => {
+  const box = $('priceBox').value;
+  const price = $('boxPrice').value.trim().replace(',', '.');
+  if (!box) return showMessage('Non ci sono ancora scatole nella lista.', true);
+  if (price === '' || isNaN(Number(price))) return showMessage('Scrivi un prezzo valido, per esempio 1 oppure 1,50.', true);
+  const list = loadList();
+  let changed = 0;
+  list.forEach(x => { if (x.box === box) { x.price = price; changed++; } });
+  saveList(list);
+  $('boxPrice').value = '';
+  openList();
+  showMessage('Fatto: ' + changed + ' libri della scatola ' + box + ' ora costano ' + price.replace('.', ',') + ' € ciascuno.');
+});
 $('backToStartButton').addEventListener('click', () => { refreshCount(); show('screenStart'); });
 $('clearButton').addEventListener('click', () => {
   if (confirm('Cancellare tutti i libri della lista? Scarica prima l\'elenco se ti serve.')) { saveList([]); openList(); }
@@ -326,6 +398,79 @@ $('csvButton').addEventListener('click', () => {
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = 'ribello-inventario.csv';
   a.click();
+});
+
+// --- Edit one book --------------------------------------------------------------
+let editingId = null;
+$('listBody').addEventListener('click', e => {
+  const row = e.target.closest('tr');
+  if (!row) return;
+  const item = loadList().find(x => String(x.id) === row.dataset.id);
+  if (!item) return;
+  editingId = item.id;
+  if (item.cover) $('editCover').src = item.cover; else $('editCover').removeAttribute('src');
+  $('editTitle').value = item.title || '';
+  $('editAuthor').value = item.author || '';
+  $('editBox').value = item.box || '';
+  $('editCondition').value = item.condition || 'Buono';
+  $('editPrice').value = (item.price || '').replace('.', ',');
+  show('screenEdit');
+});
+$('editSaveButton').addEventListener('click', () => {
+  const title = $('editTitle').value.trim();
+  const price = $('editPrice').value.trim().replace(',', '.');
+  if (!title) return showMessage('Il titolo non può essere vuoto.', true);
+  if (price !== '' && isNaN(Number(price))) return showMessage('Scrivi un prezzo valido, per esempio 1 oppure 1,50.', true);
+  const list = loadList();
+  const item = list.find(x => x.id === editingId);
+  if (!item) return openList();
+  Object.assign(item, { title: title, author: $('editAuthor').value.trim(), box: $('editBox').value.trim() || item.box,
+                        condition: $('editCondition').value, price: price });
+  saveList(list);
+  openList();
+  showMessage('Modifiche salvate: ' + title);
+});
+$('editCancelButton').addEventListener('click', openList);
+$('editDeleteButton').addEventListener('click', () => {
+  if (!confirm('Eliminare questo libro dalla lista?')) return;
+  saveList(loadList().filter(x => x.id !== editingId));
+  openList();
+  showMessage('Libro eliminato.');
+});
+
+// --- Tap a photo to turn it by 90 degrees (when the automatic fix gets it wrong) ---
+[['coverPreview2', 'cover'], ['backPreview', 'back'], ['defectPreview', 'defect']].forEach(([id, key]) => {
+  $(id).addEventListener('click', async () => {
+    if (!current || !current[key]) return;
+    current[key] = await rotateImage(current[key], 90);
+    $(id).src = current[key];
+  });
+});
+$('editCover').addEventListener('click', async () => {
+  const list = loadList();
+  const item = list.find(x => x.id === editingId);
+  if (!item || !item.cover) return;
+  item.cover = await rotateImage(item.cover, 90);
+  saveList(list);
+  $('editCover').src = item.cover;
+});
+
+// --- Microphone icon on the fields you can dictate --------------------------
+// Tapping it opens the keyboard; then the keyboard's own microphone does the dictation
+const MIC_SVG = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><line x1="12" y1="18" x2="12" y2="21"></line></svg>';
+['isbn', 'title', 'author', 'editTitle', 'editAuthor'].forEach(id => {
+  const input = $(id);
+  const wrap = document.createElement('div');
+  wrap.style.position = 'relative';
+  input.parentNode.insertBefore(wrap, input);
+  wrap.appendChild(input);
+  input.style.paddingRight = '48px';
+  const mic = document.createElement('label');
+  mic.htmlFor = id;
+  mic.setAttribute('aria-label', 'Detta con il microfono della tastiera');
+  mic.style.cssText = 'position:absolute;right:10px;top:50%;transform:translateY(-35%);cursor:pointer;color:#c2410c;margin:0';
+  mic.innerHTML = MIC_SVG;
+  wrap.appendChild(mic);
 });
 
 // --- Storage on the phone (works without internet) -------------------------
@@ -385,7 +530,9 @@ function checkCode(raw) {
   let code = wordsToDigits(raw).replace(/[^0-9Xx]/g, '').toUpperCase();
   if (code.length === 13 && code[0] === '0') code = code.slice(1);
   if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
+  if (code.length > 13 && /^977/.test(code)) return { ok: false, text: 'Il codice ' + code + ' è di un periodico da edicola (Harmony, fumetti...), non un ISBN. Scrivi o detta titolo e autore.' };
   if (code.length === 12) return { ok: false, text: 'Il codice ' + code + ' è un codice prezzo americano, non un ISBN. Scrivi o detta l\'ISBN stampato sopra il codice a barre.' };
+  if (code.length === 13 && /^977/.test(code)) return { ok: false, text: 'Il codice ' + code + ' è di un periodico da edicola (Harmony, fumetti...), non un ISBN. Scrivi o detta titolo e autore.' };
   if (code.length === 13 && !/^97[89]/.test(code)) return { ok: false, text: 'Il codice ' + code + ' non è un ISBN (succede con le edizioni Mondolibri). Scrivi tu titolo e autore.' };
   if (code.length === 13 && !isValidIsbn13(code)) return { ok: false, text: 'Il codice ' + code + ' sembra letto male. Riprova o controlla le cifre.' };
   if (code.length === 10 && !isValidIsbn10(code)) return { ok: false, text: 'Il codice ' + code + ' sembra scritto male. Controlla le cifre.' };
