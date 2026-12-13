@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ribello – Scan a book</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 520px; margin: 24px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { color: #c2410c; margin-bottom: 4px; }
+  input { font-size: 18px; padding: 10px; width: 100%; box-sizing: border-box; }
+  button { font-size: 18px; padding: 12px 18px; margin: 10px 8px 0 0; background: #c2410c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+  button.secondary { background: #555; }
+  #reader { margin-top: 16px; }
+  #message { margin-top: 16px; padding: 10px; border-radius: 6px; }
+  #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
+  #result { margin-top: 16px; display: flex; gap: 16px; }
+  #result img { width: 100px; }
+</style>
+</head>
+<body>
+  <h1>Ribello</h1>
+  <p>Passo 2: inquadra il codice a barre sul retro del libro, oppure scrivi l'ISBN.</p>
+
+  <button id="scanButton" onclick="startScan()">Inquadra il codice</button>
+  <button class="secondary" id="stopButton" onclick="stopScan()" style="display:none">Ferma la fotocamera</button>
+  <div id="reader"></div>
+
+  <p><label for="isbn">Codice ISBN</label></p>
+  <input id="isbn" placeholder="es. 9788804474654" inputmode="numeric">
+  <button onclick="searchBook(document.getElementById('isbn').value)">Cerca il libro</button>
+
+  <div id="message"></div>
+  <div id="result"></div>
+
+<script>
+let scanner = null;
+
+// --- Camera -----------------------------------------------------------
+function startScan() {
+  scanner = new Html5Qrcode('reader', {
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A
+    ]
+  });
+  scanner.start(
+    { facingMode: 'environment' },          // back camera on phones
+    { fps: 10, qrbox: { width: 280, height: 140 } },
+    onCodeFound
+  ).then(() => toggleButtons(true))
+   .catch(() => showMessage('Non riesco ad aprire la fotocamera. Hai dato il permesso? Puoi sempre scrivere il codice a mano.', true));
+}
+
+function stopScan() {
+  if (scanner) scanner.stop().catch(() => {}).finally(() => { scanner.clear(); toggleButtons(false); });
+}
+
+function onCodeFound(code) {
+  stopScan();
+  document.getElementById('isbn').value = code;
+  searchBook(code);
+}
+
+function toggleButtons(scanning) {
+  document.getElementById('scanButton').style.display = scanning ? 'none' : 'inline-block';
+  document.getElementById('stopButton').style.display = scanning ? 'inline-block' : 'none';
+}
+
+// --- Check the code before searching (lessons from the first tests) ----
+function checkCode(raw) {
+  const code = String(raw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (!code) return { ok: false, text: 'Scrivi o inquadra prima un codice.' };
+  if (code.length === 12) {
+    return { ok: false, text: 'Questo è un codice prezzo a 12 cifre (tipico dei tascabili americani), non un ISBN. Scrivi a mano l\'ISBN stampato sopra il codice a barre.' };
+  }
+  if (code.length === 13 && !/^97[89]/.test(code)) {
+    return { ok: false, text: 'Questo codice non è un ISBN (succede per esempio con le edizioni Mondolibri). Per ora non possiamo riconoscerlo: la ricerca per titolo e autore arriva nel prossimo passo.' };
+  }
+  if (code.length === 13 && !isValidIsbn13(code)) {
+    return { ok: false, text: 'Il codice sembra letto male (una cifra non torna). Riprova a inquadrarlo o controlla le cifre.' };
+  }
+  if (code.length !== 13 && code.length !== 10) {
+    return { ok: false, text: 'Un ISBN ha 10 o 13 cifre. Controlla il codice.' };
+  }
+  return { ok: true, code: code };
+}
+
+function isValidIsbn13(code) {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) sum += Number(code[i]) * (i % 2 === 0 ? 1 : 3);
+  return (10 - (sum % 10)) % 10 === Number(code[12]);
+}
+
+// --- Search -------------------------------------------------------------
+async function searchBook(raw) {
+  document.getElementById('result').innerHTML = '';
+  const check = checkCode(raw);
+  if (!check.ok) return showMessage(check.text, true);
+  const isbn = check.code;
+  showMessage('Cerco ' + isbn + '...');
+
+  try {
+    // 1) Google Books
+    const g = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn).then(r => r.json());
+    if (g.items && g.items.length) {
+      const v = g.items[0].volumeInfo;
+      showMessage('');
+      return showBook(v.title, (v.authors || []).join(', '), v.publisher, v.publishedDate, v.imageLinks && v.imageLinks.thumbnail);
+    }
+    // 2) Open Library as a fallback
+    const o = await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data').then(r => r.json());
+    const b = o['ISBN:' + isbn];
+    if (b) {
+      showMessage('');
+      return showBook(b.title, (b.authors || []).map(a => a.name).join(', '),
+        b.publishers && b.publishers[0] && b.publishers[0].name, b.publish_date, b.cover && b.cover.medium);
+    }
+    showMessage('Libro non trovato nelle banche dati. Prova a scrivere il codice a mano, o prendi nota del titolo per il prossimo passo.', true);
+  } catch (e) {
+    showMessage('Errore di connessione. Sei collegato a internet?', true);
+  }
+}
+
+// --- Display --------------------------------------------------------------
+function showMessage(text, warning) {
+  const box = document.getElementById('message');
+  box.textContent = text;
+  box.className = warning ? 'warning' : '';
+}
+
+function clean(t) {
+  return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function showBook(title, author, publisher, year, cover) {
+  document.getElementById('result').innerHTML =
+    (cover ? '<img src="' + clean(cover.replace('http:', 'https:')) + '" alt="Copertina">' : '') +
+    '<div><h2 style="margin:0">' + (clean(title) || 'Senza titolo') + '</h2>' +
+    '<p>' + (clean(author) || 'Autore sconosciuto') + '</p>' +
+    '<p style="color:#555">' + [clean(publisher), clean(year)].filter(Boolean).join(' · ') + '</p></div>';
+}
+</script>
+</body>
+</html>
