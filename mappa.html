@@ -25,7 +25,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mappa dei mercatini (v4) · <a href="./">Carica inventario</a></p>
+  <p class="step">Mappa dei mercatini (v5) · <a href="./">Carica inventario</a></p>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
   <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca una scheda per vederla sulla mappa.</p>
@@ -39,8 +39,8 @@
 // checked: 'ok' = confirmed by a recent source or by us; 'check' = to be verified (note says why)
 // exact: false = the pin is on the town/area, not on the exact spot
 const MARKETS = [
-  { id: 'bastia', name: 'Car Boot Sale Umbria', city: 'Bastia Umbra (PG)', place: 'Piazza Bakunin (nome da confermare)',
-    lat: 43.0733, lng: 12.5511, exact: false,
+  { id: 'bastia', name: 'Car Boot Sale Umbria', city: 'Bastia Umbra (PG)', place: 'Piazza Bakunin',
+    lat: 43.0600006, lng: 12.5459915, exact: true,   // from the Google Maps pin of CAR BOOT SALE Umbria
     rule: { type: 'weekly', weekdays: [6] }, start: '07:00', end: '13:00',
     kind: 'Usato, svuota cantine', checked: 'ok', source: 'Ribello (organizzatore)' },
 
