@@ -39,6 +39,12 @@
   .bookbtn { width: 100%; margin: 10px 0 4px; padding: 14px; font-size: 18px; background: #1f9d55; color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-family: inherit; }
   #detailHead { overflow: hidden; }
   .flyer { float: right; width: 96px; margin: 0 0 6px 10px; border-radius: 6px; border: 1px solid #ddd; cursor: zoom-in; }
+  .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
+  .okbanner .tick { font-size: 56px; line-height: 1; }
+  .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
+  .okbanner .when { font-size: 22px; margin-top: 8px; color: #fff; }
+  .okdetails { font-size: 18px; line-height: 1.5; margin: 16px 0; }
+  .okdetails .tot { font-size: 24px; font-weight: 800; color: #1f9d55; }
   .reportbtn { width: 100%; margin: 4px 0 6px; padding: 10px; font-size: 15px; border: 2px dashed #c2410c; border-radius: 8px; background: #fff; color: #c2410c; cursor: pointer; font-family: inherit; }
   #report label { display: block; font-weight: 600; margin-top: 12px; }
   #report .types label { font-weight: normal; margin: 6px 0; }
@@ -71,7 +77,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v13)</p>
+  <p class="step">Mercatini (v14)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
@@ -107,6 +113,17 @@
     <label class="consent"><input type="checkbox" id="bConsent"> Acconsento all'uso di questi dati solo per organizzare il mercatino.</label>
     <button id="bSend" class="send">Prenota</button>
     <p id="bResult"></p>
+  </section>
+
+  <!-- Booking confirmed -->
+  <section id="booked" style="display:none">
+    <div class="okbanner">
+      <div class="tick">✓</div>
+      <div class="big">Sei prenotato!</div>
+      <div class="when" id="okDate"></div>
+    </div>
+    <div id="okDetails" class="okdetails"></div>
+    <button class="send" id="okBack">Torna al mercatino</button>
   </section>
 
   <!-- Report a place -->
@@ -618,6 +635,7 @@ document.getElementById('bRentals').addEventListener('click', e => {
   bookTotal();
 });
 document.getElementById('bookBack').addEventListener('click', () => openMarket(bookMarket.id));
+document.getElementById('okBack').addEventListener('click', () => openMarket(bookMarket.id));
 document.getElementById('bSend').addEventListener('click', async () => {
   const val = id => document.getElementById(id).value.trim();
   const out = document.getElementById('bResult');
@@ -632,8 +650,16 @@ document.getElementById('bSend').addEventListener('click', async () => {
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
       try { localStorage.setItem(BOOKER_KEY, JSON.stringify({ surname: body.surname, name: body.name, phone: body.phone, email: body.email })); } catch (e) {}
-      out.textContent = 'Fatto! Sei prenotato per ' + dayLabel(bookDate) + '. ' + document.getElementById('bTotal').textContent.replace('Totale da pagare sul posto', 'Pagherai sul posto') + '. Ci vediamo in piazza!';
-      btn.style.display = 'none';
+      const m = bookMarket, b = m.booking;
+      const rented = b.rentals.filter(r => bookCounts[r.id]).map(r => bookCounts[r.id] + ' × ' + clean(r.label) + ' (' + r.price * bookCounts[r.id] + ' €)');
+      const tot = b.stand + b.rentals.reduce((sum, r) => sum + r.price * (bookCounts[r.id] || 0), 0);
+      document.getElementById('okDate').textContent = dayLabel(bookDate) + (m.start ? ', dalle ' + m.start.replace(':', '.') : '');
+      document.getElementById('okDetails').innerHTML =
+        '<strong>' + clean(body.name + ' ' + body.surname) + '</strong><br>' + clean(m.name) + '<br>' + clean(m.place) + ', ' + clean(m.city) +
+        '<br><br>' + clean(b.standLabel) + ' (' + b.stand + ' €)' + (rented.length ? '<br>' + rented.join('<br>') : '') +
+        '<br><span class="tot">Da pagare sul posto: ' + tot + ' €</span><br><br>Ci vediamo in piazza!';
+      out.textContent = '';
+      showView('booked');
     } else {
       out.textContent = d.error === 'already booked' ? 'Risulti già prenotato per questa data.' :
         d.error === 'full' ? 'Mi dispiace, i posti sono finiti.' :
@@ -654,9 +680,10 @@ function showView(v) {
   document.getElementById('detail').style.display = v === 'detail' ? 'block' : 'none';
   document.getElementById('report').style.display = v === 'report' ? 'block' : 'none';
   document.getElementById('booking').style.display = v === 'booking' ? 'block' : 'none';
-  if (v === 'booking') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
+  document.getElementById('booked').style.display = v === 'booked' ? 'block' : 'none';
+  if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
-  document.getElementById('legend').style.display = v === 'cal' || v === 'report' ? 'none' : 'block';
+  document.getElementById('legend').style.display = v === 'map' || v === 'detail' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
   document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
