@@ -37,6 +37,8 @@
   .rent .n { display: inline-block; width: 28px; text-align: center; font-weight: 700; }
   .total { font-size: 18px; font-weight: 700; margin-top: 14px; }
   .bookbtn { width: 100%; margin: 10px 0 4px; padding: 14px; font-size: 18px; background: #1f9d55; color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-family: inherit; }
+  #detailHead { overflow: hidden; }
+  .flyer { float: right; width: 96px; margin: 0 0 6px 10px; border-radius: 6px; border: 1px solid #ddd; cursor: zoom-in; }
   .reportbtn { width: 100%; margin: 4px 0 6px; padding: 10px; font-size: 15px; border: 2px dashed #c2410c; border-radius: 8px; background: #fff; color: #c2410c; cursor: pointer; font-family: inherit; }
   #report label { display: block; font-weight: 600; margin-top: 12px; }
   #report .types label { font-weight: normal; margin: 6px 0; }
@@ -69,7 +71,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v12)</p>
+  <p class="step">Mercatini (v13)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
@@ -349,11 +351,12 @@ async function openMarket(id) {
   shownMarket = m;
   const w = nextText(m);
   document.getElementById('detailHead').innerHTML =
+    (m.flyer ? '<img class="flyer" id="flyerThumb" src="' + clean(m.flyer) + '" alt="Volantino: tocca per ingrandire">' : '') +
     '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
     '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
     (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
     (m.site ? '<div><a href="' + clean(m.site) + '" target="_blank" rel="noopener">' + clean(m.site.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>' : '') +
-    (m.flyer ? '<details style="margin-top:6px"><summary style="cursor:pointer;color:#c2410c">Vedi il volantino</summary><img src="' + clean(m.flyer) + '" alt="Volantino" style="max-width:100%;border-radius:6px;margin-top:6px"></details>' : '');
+    '';
   document.getElementById('bookArea').innerHTML = '';
   if (m.booking) showBookButton(m);
   const box = document.getElementById('sellers');
@@ -452,6 +455,12 @@ async function openItem(sellerId, itemId) {
     (links ? '<p>Chiedilo al venditore: ' + links + '</p>' : '') +
     '<button id="sheetClose">Chiudi</button>';
 }
+document.getElementById('detailHead').addEventListener('click', e => {
+  if (e.target.id !== 'flyerThumb') return;
+  document.getElementById('sheetCard').innerHTML = '<img src="' + e.target.getAttribute('src') + '" alt="Volantino" style="width:100%;border-radius:6px">' +
+    '<button id="sheetClose">Chiudi</button>';
+  document.getElementById('sheet').style.display = 'block';
+});
 document.getElementById('sheet').addEventListener('click', e => {
   if (e.target.id === 'sheet' || e.target.id === 'sheetClose') document.getElementById('sheet').style.display = 'none';
 });
