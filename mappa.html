@@ -88,6 +88,8 @@
   .gcell.today { outline: 2px solid #c2410c; }
   .gcell.sel { background: #2a81cb; color: #fff; } .gcell.sel .dots { color: #fff; }
   .gcell.minebook { background: #1f9d55; color: #fff; border-color: #1f9d55; } .gcell.minebook .dots { color: #fff; }
+  .market.short h2 { margin: 0 0 4px; font-size: 19px; }
+  .market.short { min-height: 58px; }
   .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
   .okbanner .tick { font-size: 56px; line-height: 1; }
   .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
@@ -126,7 +128,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v26)</p>
+  <p class="step">Mercatini (v27)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap">Mappa</button>
@@ -237,7 +239,7 @@ const MARKETS = [
     rule: { type: 'weekly', weekdays: [6] }, start: '07:00', end: '13:00',
     kind: 'Svuota cantine tra privati', checked: 'ok', source: 'Ribello (organizzatore)', mine: true, skipDates: ['2026-12-26'],
     note: 'Espositori 10 € per un banco 5×2 m. Info: Daniele 346 043 8402, Marco 347 667 1942.',
-    flyer: 'bastia-volantino.jpg', site: 'https://www.carbootsaleumbria.com',
+    flyer: 'bastia-volantino.jpg', site: 'https://www.carbootsaleumbria.com', organizer: 'Marco Mattia',
     booking: { stand: 10, standLabel: 'Banco 5×2 m', rentals: [
       { id: 'brandina', label: 'Brandina (1×1,5 m)', price: 5 },
       { id: 'rella', label: 'Rella appendiabiti', price: 5 },
@@ -418,14 +420,13 @@ if (typeof L !== 'undefined') {
 const sorted = MARKETS.map(m => ({ m, w: nextText(m) }))
   .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
 
+// short card in the list: name, town, day and time; everything else is in the market page
+const hours = m => m.start ? m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '';
 document.getElementById('cards').innerHTML = sorted.map(({ m, w }) =>
-  '<div class="market" data-id="' + m.id + '">' + calBadge(w) + '<h2>' + clean(m.name) + '</h2>' +
-  clean(m.city) + ' · ' + clean(m.place) + '<br>' + clean(ruleText(m)) +
-  '<br><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
-  ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span>' +
-  (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
-  '<div class="cats" data-cats="' + m.id + '"></div>' +
-  '<div class="source">Fonte: ' + clean(m.source) + (m.exact ? '' : ' · posizione indicativa') + '</div></div>'
+  '<div class="market short" data-id="' + m.id + '">' + calBadge(w) + '<h2>' + clean(m.name) + '</h2>' +
+  clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') +
+  (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
+  '<div class="cats" data-cats="' + m.id + '"></div></div>'
 ).join('');
 
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
@@ -468,9 +469,13 @@ async function openMarket(id) {
     (m.flyer ? '<img class="flyer" id="flyerThumb" src="' + clean(m.flyer) + '" alt="Volantino: tocca per ingrandire">' : '') +
     '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
     '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
+    '<div style="margin-top:6px"><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
+    ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span></div>' +
+    (m.organizer ? '<p style="margin:8px 0 0"><strong>Organizzatore:</strong> ' + clean(m.organizer) + '</p>' : '') +
     (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
     (m.site ? '<div><a href="' + clean(m.site) + '" target="_blank" rel="noopener">' + clean(m.site.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>' : '') +
-    '';
+    (m.history ? '<h3 style="margin:14px 0 4px;clear:both">La storia</h3><p style="margin:0">' + clean(m.history) + '</p>' : '') +
+    '<div class="source" style="clear:both">Fonte: ' + clean(m.source) + (m.exact ? '' : ' · posizione indicativa') + '</div>';
   document.getElementById('bookArea').innerHTML = '';
   if (m.booking) showBookButton(m);
   const box = document.getElementById('sellers');
@@ -504,7 +509,7 @@ async function openMarket(id) {
     '<div class="catchips">' + (Object.keys(counts).length > 1 ? '<button class="chip on" data-cat="">Tutto ' + total + '</button>' : '') +
     Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
       '<button class="chip' + (Object.keys(counts).length === 1 ? ' on' : '') + '" data-cat="' + k + '">' + (CATS[k] || CATS.altro)[0] + ' ' + (CATS[k] || CATS.altro)[1] + ' ' + n + '</button>').join('') + '</div>' +
-    '<input type="search" id="itemSearch" placeholder="Cerca: titolo, autore, genere…" autocomplete="off">' +
+    '<input type="search" id="itemSearch" placeholder="Cerca solo in questo mercatino…" autocomplete="off">' +
     '<p id="itemCount" class="step"></p><div id="sellerCards"></div>';
   renderItems(m, '');
   document.getElementById('itemSearch').addEventListener('input', e => renderItems(m, e.target.value));
@@ -966,7 +971,7 @@ async function runSearch(q) {
   if (!words.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere o il nome di un mercatino.';
     document.getElementById('searchMarkets').innerHTML = ''; document.getElementById('searchItems').innerHTML = ''; return; }
   // markets (name, place, organizer) and places reported by users (shops, reuse centres)
-  const ms = MARKETS.filter(m => words.every(w => plain([m.name, m.city, m.place, m.source, m.note, m.kind].join(' ')).includes(w)));
+  const ms = MARKETS.filter(m => words.every(w => plain([m.name, m.city, m.place, m.source, m.note, m.kind, m.organizer].join(' ')).includes(w)));
   let places = [];
   try { places = (await (await fetch(API + '/places')).json()).places || []; } catch (e) {}
   const ps = places.filter(p => words.every(w => plain([p.name, p.city, p.place, p.note, PLACE_NAMES[p.type]].join(' ')).includes(w)));
