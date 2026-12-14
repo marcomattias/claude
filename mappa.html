@@ -24,6 +24,7 @@
   .tabs { display: flex; gap: 6px; margin: 0 0 10px; }
   .tab { flex: 1; text-align: center; padding: 10px 6px; font-size: 16px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; text-decoration: none; cursor: pointer; font-family: inherit; }
   .tabs .tab { font-size: 15px; padding: 10px 4px; }
+  .tabs .backarrow { flex: 0 0 48px; font-size: 22px; padding: 6px 0; }
   .tab.on { background: #c2410c; color: #fff; }
   .calday { margin: 14px 0 6px; font-weight: 700; }
   .calday::first-letter { text-transform: uppercase; }
@@ -66,6 +67,27 @@
   .chip.on { background: #c2410c; color: #fff; }
   #globalSearch { width: 100%; box-sizing: border-box; font-size: 17px; padding: 12px; border: 2px solid #c2410c; border-radius: 10px; }
   #search .market { cursor: pointer; }
+  .calbadge { float: right; width: 54px; margin: 0 0 6px 10px; border: 2px solid #2a81cb; border-radius: 8px; text-align: center; background: #fff; overflow: hidden; }
+  .calbadge span { display: block; line-height: 1.15; }
+  .calbadge .d { background: #2a81cb; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 0; }
+  .calbadge .n { font-size: 22px; font-weight: 800; color: #222; padding-top: 2px; }
+  .calbadge .mo { font-size: 12px; color: #555; padding-bottom: 3px; }
+  .calbadge.soon { border-color: #c2410c; } .calbadge.soon .d { background: #c2410c; }
+  .calbadge.open { border-color: #1f9d55; } .calbadge.open .d { background: #1f9d55; }
+  #calGrid { margin: 4px 0 10px; }
+  .ghead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 18px; }
+  .gnav { width: 40px; height: 36px; font-size: 22px; border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 8px; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .gdow { text-align: center; font-size: 12px; color: #777; font-weight: 700; }
+  .gcell { aspect-ratio: 1 / 1; border: 1px solid #eee; border-radius: 8px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; font-family: inherit; color: #bbb; }
+  .gcell.empty { border: 0; }
+  .gcell .num { font-size: 15px; }
+  .gcell .dots { font-size: 12px; line-height: 1; color: #2a81cb; letter-spacing: -1px; }
+  .gcell.has { color: #222; border-color: #2a81cb; cursor: pointer; }
+  .gcell.has.past { opacity: .45; }
+  .gcell.today { outline: 2px solid #c2410c; }
+  .gcell.sel { background: #2a81cb; color: #fff; } .gcell.sel .dots { color: #fff; }
+  .gcell.minebook { background: #1f9d55; color: #fff; border-color: #1f9d55; } .gcell.minebook .dots { color: #fff; }
   .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
   .okbanner .tick { font-size: 56px; line-height: 1; }
   .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
@@ -104,9 +126,9 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v23)</p>
+  <p class="step">Mercatini (v25)</p>
   <nav class="tabs">
-    <a href="./" class="tab">Home</a>
+    <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap">Mappa</button>
     <button class="tab" id="tabCal">Calendario</button>
     <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
@@ -124,13 +146,13 @@
   <section id="search" style="display:none">
     <input type="search" id="globalSearch" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
     <p id="searchInfo" class="step"></p>
-    <div id="searchMarkets"></div>
     <div id="searchSellers"></div>
+    <div id="searchMarkets"></div>
     <div id="searchItems" class="items"></div>
   </section>
   <section id="calendar" style="display:none">
-    <p class="step">I mercatini delle prossime 8 settimane, giorno per giorno. Tocca un mercatino per vedere espositori e articoli.</p>
     <div id="myCal"></div>
+    <div id="calGrid"></div>
     <div id="calDays"></div>
   </section>
 
@@ -355,6 +377,15 @@ function nextText(m, now = new Date()) {
   return { text: 'Prossima volta: ' + label, n };
 }
 
+// small calendar page on the right of each card: day, number, month (green while it's open)
+function calBadge(w) {
+  if (!w || !w.n) return '';
+  const d = w.n.date;
+  const top = w.open ? 'ORA' : w.n.daysAway === 0 ? 'OGGI' : w.n.daysAway === 1 ? 'DOMANI' : DAYS[d.getDay()].slice(0, 3).toUpperCase();
+  return '<div class="calbadge' + (w.open ? ' open' : w.n.daysAway <= 6 ? ' soon' : '') + '" title="' + clean(w.text) + '">' +
+    '<span class="d">' + top + '</span><span class="n">' + d.getDate() + '</span><span class="mo">' + MONTHS[d.getMonth()].slice(0, 3) + '</span></div>';
+}
+
 function clean(t) {
   return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
@@ -388,9 +419,8 @@ const sorted = MARKETS.map(m => ({ m, w: nextText(m) }))
   .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
 
 document.getElementById('cards').innerHTML = sorted.map(({ m, w }) =>
-  '<div class="market" data-id="' + m.id + '"><h2>' + clean(m.name) + '</h2>' +
+  '<div class="market" data-id="' + m.id + '">' + calBadge(w) + '<h2>' + clean(m.name) + '</h2>' +
   clean(m.city) + ' · ' + clean(m.place) + '<br>' + clean(ruleText(m)) +
-  '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
   '<br><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
   ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span>' +
   (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
@@ -806,6 +836,12 @@ async function decorateCalendar() {
     try { const st = await (await fetch(API + '/booking/' + m.id + '?date=' + isoDay(d))).json();
       if (st.open && !(st.limit && st.count >= st.limit)) canBook[m.id + '|' + isoDay(d)] = true; } catch (e) {}
   }));
+  Object.keys(states).forEach(k => {
+    const st = states[k];
+    if (st === 'gone' || st === 'cancelled' || st === 'absent') return;
+    const c = document.querySelector('.gcell[data-day="' + k.split('|')[1] + '"]');
+    if (c) c.classList.add('minebook');
+  });
   document.querySelectorAll('#calDays .calmarket').forEach(b => {
     const k = b.dataset.id + '|' + b.dataset.date, st = states[k];
     if (st && st !== 'gone' && STATUS_TAG[st]) {
@@ -926,6 +962,8 @@ async function runSearch(q) {
     if (words.every(w => plain([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' ')).includes(w))) hits.push([s, b]);
   }));
   const ss = sellers.filter(x => words.every(w => plain(x.name).includes(w)));
+  // the exact name of a seller: go straight to their panel
+  if (ss.length === 1 && plain(ss[0].name).replace(/\s+/g, ' ').trim() === words.join(' ')) { runSellerItems(ss[0], true); return; }
   document.getElementById('searchSellers').innerHTML = (ss.length ? '<h3>Venditori</h3>' : '') + ss.map(x =>
     '<div class="market" data-seller-open="' + clean(x.seller) + '"><strong>' + clean(x.name) + '</strong> · ' + x.items.length +
     (x.items.length === 1 ? ' articolo' : ' articoli') + '<br>' + clean((x.markets || []).map(mname).join(', ')) + '</div>').join('');
@@ -962,9 +1000,9 @@ document.getElementById('search').addEventListener('click', e => {
     openItem(it.dataset.seller, it.dataset.item);
   }
 });
-function runSellerItems(x) {
+function runSellerItems(x, keepPlaces) {
   const mname = id => (MARKETS.find(y => y.id === id) || { name: id }).name;
-  document.getElementById('searchMarkets').innerHTML = '';
+  if (!keepPlaces) document.getElementById('searchMarkets').innerHTML = '';
   document.getElementById('searchSellers').innerHTML = '<div class="market"><strong>' + clean(x.name) + '</strong><br>' + clean((x.markets || []).map(mname).join(', ')) +
     (askLinks(x, MARKETS.find(m => (x.markets || []).includes(m.id)) || MARKETS[0], null) ? '<div style="margin-top:6px">Scrivi al venditore: ' +
     askLinks(x, MARKETS.find(m => (x.markets || []).includes(m.id)) || MARKETS[0], null) + '</div>' : '') + '</div>';
@@ -1011,20 +1049,61 @@ function showView(v) {
   window.scrollTo(0, 0);
 }
 
+let calMonth = null, calSelected = null;
+function marketButtons(day, todays) {
+  return todays.map(m =>
+    '<button class="calmarket' + (m.mine ? ' mine' : '') + '" data-id="' + m.id + '" data-date="' + isoDay(day) + '"><strong>' + clean(m.name) + '</strong><br>' +
+    clean(m.city) + (m.start ? ' · ' + m.start.replace(':', '.') + (m.end ? '-' + m.end.replace(':', '.') : '') : '') +
+    (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') + '</button>').join('');
+}
 function renderCalendar(now = new Date()) {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!calMonth) calMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+  // month grid, weeks start on Monday
+  const y = calMonth.getFullYear(), mo = calMonth.getMonth();
+  const first = new Date(y, mo, 1), days = new Date(y, mo + 1, 0).getDate();
+  const lead = (first.getDay() + 6) % 7;
+  let cells = '';
+  for (let i = 0; i < lead; i++) cells += '<div class="gcell empty"></div>';
+  for (let d = 1; d <= days; d++) {
+    const day = new Date(y, mo, d), iso = isoDay(day);
+    const n = MARKETS.filter(m => isMarketDay(m, day)).length;
+    const past = day < today;
+    cells += '<button class="gcell' + (n ? ' has' : '') + (past ? ' past' : '') + (+day === +today ? ' today' : '') +
+      (calSelected === iso ? ' sel' : '') + '" data-day="' + iso + '"' + (n ? '' : ' disabled') + '><span class="num">' + d + '</span>' +
+      (n ? '<span class="dots">' + '•'.repeat(Math.min(n, 4)) + '</span>' : '') + '</button>';
+  }
+  document.getElementById('calGrid').innerHTML =
+    '<div class="ghead"><button class="gnav" data-mv="-1" aria-label="Mese prima">‹</button><strong>' +
+    MONTHS[mo].charAt(0).toUpperCase() + MONTHS[mo].slice(1) + ' ' + y + '</strong><button class="gnav" data-mv="1" aria-label="Mese dopo">›</button></div>' +
+    '<div class="grid">' + ['L', 'M', 'M', 'G', 'V', 'S', 'D'].map(x => '<div class="gdow">' + x + '</div>').join('') + cells + '</div>';
+  // list below: the chosen day, or the next 8 weeks
+  if (calSelected) {
+    const day = new Date(calSelected + 'T12:00');
+    document.getElementById('calDays').innerHTML = '<div class="calday">' + dayLabel(day) +
+      ' <button class="link small" id="calAll" style="border:0;padding:0;margin-left:8px">Mostra tutti i prossimi</button></div>' +
+      marketButtons(day, MARKETS.filter(m => isMarketDay(m, day)));
+    return;
+  }
   const out = [];
   for (let add = 0; add < 56; add++) {
-    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+    const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + add);
     const todays = MARKETS.filter(m => isMarketDay(m, day));
     if (!todays.length) continue;
     const label = (add === 0 ? 'oggi, ' : add === 1 ? 'domani, ' : '') + DAYS[day.getDay()] + ' ' + day.getDate() + ' ' + MONTHS[day.getMonth()];
-    out.push('<div class="calday">' + label + '</div>' + todays.map(m =>
-      '<button class="calmarket' + (m.mine ? ' mine' : '') + '" data-id="' + m.id + '" data-date="' + isoDay(day) + '"><strong>' + clean(m.name) + '</strong><br>' +
-      clean(m.city) + (m.start ? ' · ' + m.start.replace(':', '.') + (m.end ? '-' + m.end.replace(':', '.') : '') : '') +
-      (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') + '</button>').join(''));
+    out.push('<div class="calday">' + label + '</div>' + marketButtons(day, todays));
   }
   document.getElementById('calDays').innerHTML = out.join('') || '<p class="step">Nessun mercatino nelle prossime 8 settimane.</p>';
 }
+document.getElementById('calGrid').addEventListener('click', e => {
+  const nav = e.target.closest('.gnav');
+  if (nav) { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + Number(nav.dataset.mv), 1); renderCalendar(); decorateCalendar(); return; }
+  const c = e.target.closest('.gcell.has');
+  if (c) { calSelected = calSelected === c.dataset.day ? null : c.dataset.day; renderCalendar(); decorateCalendar(); }
+});
+document.getElementById('calDays').addEventListener('click', e => {
+  if (e.target.id === 'calAll') { calSelected = null; renderCalendar(); decorateCalendar(); }
+});
 renderCalendar();
 
 document.getElementById('list').addEventListener('click', e => {
@@ -1034,6 +1113,14 @@ document.getElementById('list').addEventListener('click', e => {
 document.getElementById('calendar').addEventListener('click', e => {
   const b = e.target.closest('.calmarket');
   if (b) openMarket(b.dataset.id);
+});
+// back arrow: inside the page go back one view, otherwise back to where you came from (or the Home)
+document.getElementById('navBack').addEventListener('click', () => {
+  const v = ['detail', 'report', 'booking', 'booked'].find(x => document.getElementById(x === 'detail' ? 'detail' : x).style.display === 'block');
+  if (v === 'booking' || v === 'booked') return openMarket(bookMarket.id);
+  if (v) return showView(lastView);
+  if (document.referrer && document.referrer.startsWith(location.origin) && history.length > 1) history.back();
+  else location.href = './';
 });
 document.getElementById('tabMap').addEventListener('click', () => showView('map'));
 document.getElementById('tabCal').addEventListener('click', () => { showView('cal'); renderCalendar(); decorateCalendar(); });
