@@ -54,7 +54,12 @@
   .where { margin: 0; padding-left: 20px; } .where a { color: #c2410c; }
   .askbtn { display: inline-block; padding: 5px 12px; border-radius: 14px; color: #fff; text-decoration: none; font-size: 14px; margin: 4px 6px 0 0; }
   .askbtn.wa { background: #1f9d55; } .askbtn.tg { background: #2a81cb; }
-  .pitems { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .pchip { margin: 0; padding: 6px 10px; font-size: 14px; border-radius: 16px; background: #fff; color: #c2410c; border: 1px solid #c2410c; }
+  .pchip.on { background: #c2410c; color: #fff; }
+  .prow { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .prow .pitem { flex: 0 0 42%; scroll-snap-align: start; }
+  .rowtitle { margin: 14px 0 6px; font-size: 17px; }
   .pitem { border: 1px solid #ddd; border-radius: 8px; padding: 8px; font-size: 14px; cursor: pointer; }
   .pitem img, .pitem .noimg { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; background: #f3f3f3; display: block; margin-bottom: 6px; }
   .psheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; z-index: 50; overflow-y: auto; }
@@ -65,7 +70,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Venditore (v33) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Venditore (v34) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -1007,17 +1012,16 @@ const PROFILE_CATS = { libri: '📚 Libri', dischi: '💿 Dischi e CD', film: '�
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function marketName(id) { const m = MARKET_NAMES.find(x => x[0] === id); return m ? m[1] : id; }
-function profileHtml(p, isOwner) {
+function profileHtml(p, isOwner, between) {
   const photos = (p.stallPhotos || []).filter(okImg);
   const strip = photos.length ? photos : (p.items || []).map(b => b.cover).filter(okImg).slice(0, 6);
   const wa = String(p.whatsapp || '').replace(/[^0-9]/g, '');
   const cats = {};
   (p.items || []).forEach(b => cats[b.category || 'libri'] = (cats[b.category || 'libri'] || 0) + 1);
   return '<div class="profile">' +
-    (strip.length ? '<div class="strip' + (photos.length ? ' stall' : '') + '">' + strip.map(u => '<img src="' + u + '" alt="">').join('') + '</div>' : '') +
-    '<h2 style="margin:10px 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
+    '<h2 style="margin:0 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
     (p.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(p.passion) + '</p>' : '') +
-    (Object.keys(cats).length ? '<p class="step" style="margin:4px 0">' + Object.entries(cats).map(([k, n]) => (PROFILE_CATS[k] || k) + ' ' + n).join(' · ') + '</p>' : '') +
+    (between || '') +
     ((p.markets || []).length ? '<h3 style="margin:12px 0 4px">Dove trovarlo</h3><ul class="where">' +
       p.markets.map(id => '<li><a href="mappa.html#mappa">' + esc(marketName(id)) + '</a></li>').join('') + '</ul>' : '') +
     (!isOwner && (wa || p.telegram) ? '<p>Scrivi al venditore: ' +
@@ -1025,15 +1029,26 @@ function profileHtml(p, isOwner) {
       (p.telegram ? '<a class="askbtn tg" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(p.telegram) + '">Telegram</a>' : '') + '</p>' : '') +
     '</div>';
 }
-function itemsHtml(p) {
-  const wa = String(p.whatsapp || '').replace(/[^0-9]/g, '');
-  return '<h3 style="margin:16px 0 6px">Cosa vende (' + (p.items || []).length + ')</h3><div class="pitems">' + (p.items || []).map(b =>
-    '<div class="pitem" data-item="' + esc(String(b.id)) + '">' + (okImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<div class="noimg"></div>') +
+function itemCard(b, wa) {
+  return '<div class="pitem" data-item="' + esc(String(b.id)) + '">' + (okImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<div class="noimg"></div>') +
     '<strong>' + esc(b.title) + '</strong><br><span class="step">' + esc(b.author) + '</span><br>' + esc(b.condition) +
     (b.price != null && b.price !== '' ? ' · <b style="color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</b>' : '') +
     (wa ? '<br><a class="askbtn wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' +
       encodeURIComponent('Ciao, ho visto su Ribello «' + b.title + '»' + (b.price ? ' a ' + String(b.price).replace('.', ',') + ' €' : '') + '. Me lo porti al prossimo mercatino?') + '">Chiedilo</a>' : '') +
-    '</div>').join('') + '</div>';
+    '</div>';
+}
+// one sideways row per category, like Netflix
+function itemsHtml(p) {
+  const wa = String(p.whatsapp || '').replace(/[^0-9]/g, '');
+  const groups = {};
+  (p.items || []).forEach(b => (groups[b.category || 'libri'] = groups[b.category || 'libri'] || []).push(b));
+  return Object.entries(groups).sort((a, b) => b[1].length - a[1].length).map(([k, list]) =>
+    '<h3 class="rowtitle">' + (PROFILE_CATS[k] || k) + ' <span class="step">(' + list.length + ')</span></h3>' +
+    '<div class="prow">' + list.map(b => itemCard(b, wa)).join('') + '</div>').join('');
+}
+function bancoHtml(p) {
+  const photos = (p.stallPhotos || []).filter(okImg);
+  return photos.length ? '<h3 class="rowtitle">Il banco</h3><div class="strip stall">' + photos.map(u => '<img src="' + u + '" alt="">').join('') + '</div>' : '';
 }
 // owner: preview of the public card on top of the seller page
 function renderOwnerCard() {
@@ -1051,7 +1066,7 @@ async function openPublicProfile(code) {
   let p;
   try { const r = await fetch(API + '/catalog/' + encodeURIComponent(code)); p = await r.json(); } catch (e) { p = null; }
   if (!p || !p.updated) { box.innerHTML = '<p>Questa scheda non esiste o non è ancora pubblicata.</p>'; return; }
-  box.innerHTML = profileHtml(p, false) + itemsHtml(p) +
+  box.innerHTML = profileHtml(p, false, itemsHtml(p)) + bancoHtml(p) +
     '<div id="pSheet" class="psheet"><div class="pcard" id="pCard"></div></div>';
   box.addEventListener('click', async e => {
     if (e.target.closest('a')) return;

@@ -90,6 +90,9 @@
   .gcell.minebook { background: #1f9d55; color: #fff; border-color: #1f9d55; } .gcell.minebook .dots { color: #fff; }
   .market.short h2 { margin: 0 0 4px; font-size: 19px; }
   .market.short { min-height: 58px; }
+  .nearbar { font-size: 14px; margin: 0 0 8px; }
+  .nchip { border: 1px solid #2a81cb; background: #fff; color: #2a81cb; border-radius: 14px; padding: 4px 10px; font-size: 14px; margin: 2px 2px; cursor: pointer; font-family: inherit; }
+  .nchip.on { background: #2a81cb; color: #fff; }
   .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
   .okbanner .tick { font-size: 56px; line-height: 1; }
   .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
@@ -128,16 +131,19 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v27)</p>
+  <p class="step">Mercatini (v29)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap">Mappa</button>
-    <button class="tab" id="tabCal">Calendario</button>
+    <button class="tab" id="tabCal" style="display:none">Calendario</button>
     <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
   </nav>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
   <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#c2410c;margin-left:10px"></span>Segnalati: mercatini <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi</p>
+  <div id="nearBar" class="nearbar">📍 Vicino a me:
+    <button class="nchip on" data-km="">Tutti</button><button class="nchip" data-km="30">30 km</button><button class="nchip" data-km="50">50 km</button><button class="nchip" data-km="100">100 km</button>
+    <span id="nearMsg" class="step"></span></div>
   <div id="askBox"></div>
   <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un centro del riuso o un negozio</button>
   <div id="list">
@@ -416,18 +422,59 @@ if (typeof L !== 'undefined') {
   map.on('zoomend', labelZoom); labelZoom();
 }
 
-// --- List, soonest first -------------------------------------------------------------
-const sorted = MARKETS.map(m => ({ m, w: nextText(m) }))
-  .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
+// --- Distance: only markets within N km of me ----------------------------------------
+const NEAR_KEY = 'ribello.near';
+let myPos = null, maxKm = null;
+try { const n = JSON.parse(localStorage.getItem(NEAR_KEY)) || {}; maxKm = n.km || null; myPos = n.pos || null; } catch (e) {}
+function kmFrom(lat, lng) {
+  if (!myPos) return null;
+  const r = Math.PI / 180, dLat = (lat - myPos.lat) * r, dLng = (lng - myPos.lng) * r;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(myPos.lat * r) * Math.cos(lat * r) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(a));
+}
+function near(m) { if (!maxKm || !myPos) return true; const k = kmFrom(m.lat, m.lng); return k === null || k <= maxKm; }
+const nearMarkets = () => MARKETS.filter(near);
 
-// short card in the list: name, town, day and time; everything else is in the market page
+// --- List, soonest first -------------------------------------------------------------
 const hours = m => m.start ? m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '';
-document.getElementById('cards').innerHTML = sorted.map(({ m, w }) =>
-  '<div class="market short" data-id="' + m.id + '">' + calBadge(w) + '<h2>' + clean(m.name) + '</h2>' +
-  clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') +
-  (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
-  '<div class="cats" data-cats="' + m.id + '"></div></div>'
-).join('');
+function renderCards() {
+  const sorted = nearMarkets().map(m => ({ m, w: nextText(m) }))
+    .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
+  // short card in the list: name, town, day and time; everything else is in the market page
+  document.getElementById('cards').innerHTML = sorted.length ? sorted.map(({ m, w }) => {
+    const k = kmFrom(m.lat, m.lng);
+    return '<div class="market short" data-id="' + m.id + '">' + calBadge(w) + '<h2>' + clean(m.name) + '</h2>' +
+      clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') + (k !== null ? ' · ' + Math.round(k) + ' km' : '') +
+      (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
+      '<div class="cats" data-cats="' + m.id + '"></div></div>';
+  }).join('') : '<p class="step">Nessun mercatino entro ' + maxKm + ' km. Prova una distanza più grande.</p>';
+  if (typeof markers !== 'undefined') MARKETS.forEach(m => markers[m.id] && markers[m.id].setOpacity(near(m) ? 1 : 0.25));
+}
+renderCards();
+document.querySelectorAll('.nchip').forEach(x => x.classList.toggle('on', (x.dataset.km || '') === String(maxKm || '')));
+function applyNear() {
+  document.querySelectorAll('.nchip').forEach(x => x.classList.toggle('on', (x.dataset.km || '') === String(maxKm || '')));
+  try { localStorage.setItem(NEAR_KEY, JSON.stringify({ km: maxKm, pos: myPos })); } catch (e) {}
+  renderCards();
+  if (typeof loadMarketCats === 'function') loadMarketCats();
+  if (typeof renderCalendar === 'function') { renderCalendar(); decorateCalendar(); }
+  const q = document.getElementById('globalSearch');
+  if (q && document.getElementById('search').style.display === 'block') runSearch(q.value);
+}
+document.getElementById('nearBar').addEventListener('click', e => {
+  const c = e.target.closest('.nchip');
+  if (!c) return;
+  const km = Number(c.dataset.km) || null;
+  if (!km) { maxKm = null; return applyNear(); }
+  const msg = document.getElementById('nearMsg');
+  const go = () => { maxKm = km; applyNear(); };
+  if (!navigator.geolocation) { msg.textContent = 'Posizione non disponibile su questo telefono.'; return; }
+  msg.textContent = 'Cerco dove sei…';
+  navigator.geolocation.getCurrentPosition(
+    p => { myPos = { lat: p.coords.latitude, lng: p.coords.longitude }; msg.textContent = ''; go(); },
+    () => { msg.textContent = myPos ? '' : 'Per filtrare per distanza serve il permesso di usare la posizione.'; if (myPos) go(); },
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
+});
 
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
 const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Dischi e CD'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
@@ -438,6 +485,8 @@ function catSummary(counts, max) {
     .map(([k, n]) => (CATS[k] || CATS.altro)[0] + ' ' + (CATS[k] || CATS.altro)[1] + ' ' + n).join(' · ');
 }
 async function loadMarketCats() {
+  if (loadMarketCats.cache) { Object.entries(loadMarketCats.cache).forEach(([id, html]) => { const el = document.querySelector('[data-cats="' + id + '"]'); if (el) el.innerHTML = html; }); return; }
+  loadMarketCats.cache = {};
   await Promise.all(MARKETS.map(async m => {
     try {
       const d = await (await fetch(API + '/market/' + m.id)).json();
@@ -445,8 +494,10 @@ async function loadMarketCats() {
       const counts = {};
       d.sellers.forEach(s => Object.entries(s.categories || { libri: s.count }).forEach(([k, n]) => counts[k] = (counts[k] || 0) + n));
       const el = document.querySelector('[data-cats="' + m.id + '"]');
-      if (el) el.innerHTML = '<strong>Su Ribello:</strong> ' + d.sellers.length + (d.sellers.length === 1 ? ' espositore' : ' espositori') +
+      const html = '<strong>Su Ribello:</strong> ' + d.sellers.length + (d.sellers.length === 1 ? ' espositore' : ' espositori') +
         '<br>' + catSummary(counts, 3);
+      loadMarketCats.cache[m.id] = html;
+      if (el) el.innerHTML = html;
     } catch (e) {}
   }));
 }
@@ -971,10 +1022,10 @@ async function runSearch(q) {
   if (!words.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere o il nome di un mercatino.';
     document.getElementById('searchMarkets').innerHTML = ''; document.getElementById('searchItems').innerHTML = ''; return; }
   // markets (name, place, organizer) and places reported by users (shops, reuse centres)
-  const ms = MARKETS.filter(m => words.every(w => plain([m.name, m.city, m.place, m.source, m.note, m.kind, m.organizer].join(' ')).includes(w)));
+  const ms = nearMarkets().filter(m => words.every(w => plain([m.name, m.city, m.place, m.source, m.note, m.kind, m.organizer].join(' ')).includes(w)));
   let places = [];
   try { places = (await (await fetch(API + '/places')).json()).places || []; } catch (e) {}
-  const ps = places.filter(p => words.every(w => plain([p.name, p.city, p.place, p.note, PLACE_NAMES[p.type]].join(' ')).includes(w)));
+  const ps = places.filter(p => (!maxKm || !myPos || p.lat == null || kmFrom(p.lat, p.lng) <= maxKm) && words.every(w => plain([p.name, p.city, p.place, p.note, PLACE_NAMES[p.type]].join(' ')).includes(w)));
   document.getElementById('searchMarkets').innerHTML =
     (ms.length || ps.length ? '<h3>Luoghi</h3>' : '') +
     ms.map(m => '<div class="market" data-id="' + m.id + '"><strong>' + clean(m.name) + '</strong> · mercatino<br>' + clean(m.city) + ' · ' + clean(nextText(m).text) + '</div>').join('') +
@@ -985,10 +1036,12 @@ async function runSearch(q) {
   shownSellers = sellers;
   const mname = id => (MARKETS.find(x => x.id === id) || { name: id }).name;
   const hits = [];
-  sellers.forEach(s => s.items.forEach(b => {
+  const nearIds = nearMarkets().map(m => m.id);
+  const sellerNear = s => !maxKm || !myPos || (s.markets || []).some(id => nearIds.includes(id));
+  sellers.filter(sellerNear).forEach(s => s.items.forEach(b => {
     if (matchesAll([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' '), words)) hits.push([s, b]);
   }));
-  const ss = sellers.filter(x => words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words));
+  const ss = sellers.filter(sellerNear).filter(x => words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words));
   // the exact name of a seller: go straight to their panel
   if (ss.length === 1 && plain(ss[0].name).replace(/\s+/g, ' ').trim() === words.join(' ')) { location.href = 'venditore.html?v=' + encodeURIComponent(ss[0].seller); return; }
   document.getElementById('searchSellers').innerHTML = (ss.length ? '<h3>Venditori</h3>' : '') + ss.map(x =>
@@ -1063,6 +1116,7 @@ function showView(v) {
   if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
+  document.getElementById('nearBar').style.display = v === 'map' || v === 'cal' || v === 'search' ? 'block' : 'none';
   document.getElementById('legend').style.display = v === 'map' || v === 'detail' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
@@ -1094,7 +1148,7 @@ function renderCalendar(now = new Date()) {
   for (let i = 0; i < lead; i++) cells += '<div class="gcell empty"></div>';
   for (let d = 1; d <= days; d++) {
     const day = new Date(y, mo, d), iso = isoDay(day);
-    const n = MARKETS.filter(m => isMarketDay(m, day)).length;
+    const n = nearMarkets().filter(m => isMarketDay(m, day)).length;
     const past = day < today;
     cells += '<button class="gcell' + (n ? ' has' : '') + (past ? ' past' : '') + (+day === +today ? ' today' : '') +
       (calSelected === iso ? ' sel' : '') + '" data-day="' + iso + '"' + (n ? '' : ' disabled') + '><span class="num">' + d + '</span>' +
@@ -1109,13 +1163,13 @@ function renderCalendar(now = new Date()) {
     const day = new Date(calSelected + 'T12:00');
     document.getElementById('calDays').innerHTML = '<div class="calday">' + dayLabel(day) +
       ' <button class="link small" id="calAll" style="border:0;padding:0;margin-left:8px">Mostra tutti i prossimi</button></div>' +
-      marketButtons(day, MARKETS.filter(m => isMarketDay(m, day)));
+      marketButtons(day, nearMarkets().filter(m => isMarketDay(m, day)));
     return;
   }
   const out = [];
   for (let add = 0; add < 56; add++) {
     const day = new Date(today.getFullYear(), today.getMonth(), today.getDate() + add);
-    const todays = MARKETS.filter(m => isMarketDay(m, day));
+    const todays = nearMarkets().filter(m => isMarketDay(m, day));
     if (!todays.length) continue;
     const label = (add === 0 ? 'oggi, ' : add === 1 ? 'domani, ' : '') + DAYS[day.getDay()] + ' ' + day.getDate() + ' ' + MONTHS[day.getMonth()];
     out.push('<div class="calday">' + label + '</div>' + marketButtons(day, todays));
