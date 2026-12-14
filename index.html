@@ -44,11 +44,13 @@
   .link-file { display: block; font-weight: 400; color: #c2410c; text-decoration: underline; cursor: pointer; margin-top: 12px; }
   .flash { animation: flash .25s; }
   @keyframes flash { from { opacity: .2; } to { opacity: 1; } }
+  .mprice { background: #f3f7ff; border: 1px solid #2a81cb; border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 15px; }
+  .valert { margin-top: 6px; color: #b91c1c; font-weight: 700; }
 </style>
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v28): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v29): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -129,6 +131,7 @@
     <input type="file" id="defectInput" accept="image/*" capture="environment" class="hidden">
     <label for="price">Prezzo in euro</label>
     <input id="price" inputmode="decimal">
+    <div id="marketPrice" class="mprice hidden"></div>
 
     <button id="saveButton">Salva e passa al prossimo libro</button>
     <button class="secondary" id="skipButton">Scarta questo libro</button>
@@ -250,6 +253,7 @@ function show(screenId) {
 
 function newBook() {
   current = { isbn: '', book: null, cover: '', back: '', defect: '', retake: null };
+  lastMarket = null; $('marketPrice').classList.add('hidden'); $('marketPrice').innerHTML = '';
   ['coverPreview1', 'coverPreview2', 'backPreview', 'defectPreview'].forEach(id => $(id).removeAttribute('src'));
   $('defectPreview').classList.add('hidden');
   $('foundCard').innerHTML = '';
@@ -430,7 +434,49 @@ async function lookupAndFill(raw) {
     '<br><span style="color:#555">' + [clean(res.book.publisher), clean(res.book.year)].filter(Boolean).join(' · ') + '</span>' +
     (res.book.genre ? '<br><span class="tag">' + clean(res.book.genre) + '</span>' : '') + '</div></div>';
   showMessage('Trovato. Controlla e salva.');
+  marketPrice(check.code, [res.book.title, res.book.author].filter(Boolean).join(' '));
 }
+
+// --- Market price from eBay (through the Ribello server) -------------------------------
+let lastMarket = null;
+async function marketPrice(isbn, query) {
+  const box = $('marketPrice');
+  lastMarket = null;
+  box.classList.remove('hidden');
+  box.textContent = 'Cerco il prezzo di mercato su eBay…';
+  try {
+    const p = new URLSearchParams();
+    if (isbn) p.set('isbn', isbn);
+    if (query) p.set('q', query.slice(0, 100));
+    const r = await fetch(API + '/price?' + p);
+    const d = await r.json();
+    if (r.status === 503) { box.classList.add('hidden'); return; }       // eBay keys not set yet
+    if (!r.ok) { box.textContent = 'Prezzo di mercato non disponibile adesso.'; return; }
+    if (!d.found) { box.innerHTML = 'Su eBay non ci sono annunci di questo libro: <strong>prezzo libero</strong>.'; return; }
+    lastMarket = d;
+    const eur = x => String(x).replace('.', ',') + ' €';
+    box.innerHTML = '<strong>Su eBay:</strong> di solito tra ' + eur(d.low) + ' e ' + eur(d.high) + ' (a metà ' + eur(d.median) + ')' +
+      '<br><span class="step">' + d.found + (d.found === 1 ? ' annuncio' : ' annunci') + ' · affidabilità ' + d.reliability +
+      (d.by === 'testo' ? ' · cercato per titolo' : '') + ' · prezzi richiesti, spedizione esclusa</span>' +
+      '<br><button type="button" class="link" id="useMedian">Usa ' + eur(d.median) + '</button>';
+    $('useMedian').addEventListener('click', () => { $('price').value = String(d.median).replace('.', ','); checkValue(); });
+    checkValue();
+  } catch (e) {
+    box.textContent = 'Prezzo di mercato non disponibile (nessuna connessione).';
+  }
+}
+// warn the seller when the price is much lower than the market
+function checkValue() {
+  const old = document.getElementById('valueAlert');
+  if (old) old.remove();
+  const price = Number($('price').value.replace(',', '.'));
+  if (!lastMarket || lastMarket.reliability === 'bassa' || !price) return;
+  if (price * 3 <= lastMarket.low) {
+    $('marketPrice').insertAdjacentHTML('beforeend', '<div id="valueAlert" class="valert">⚠️ Attenzione: lo stai dando a molto meno del suo valore di mercato. Controlla prima di salvare!</div>');
+  }
+}
+$('price').addEventListener('input', checkValue);
+window.ribelloDebug = { marketPrice, show };   // used by the automatic tests
 
 // --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
 $('searchButton').addEventListener('click', () => lookupAndFill($('isbn').value));
