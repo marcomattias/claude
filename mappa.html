@@ -126,7 +126,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v25)</p>
+  <p class="step">Mercatini (v26)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap">Mappa</button>
@@ -545,6 +545,8 @@ function renderItems(m, query) {
     if ((words.length || shownCat) && !shown.length) return '';
     const links = askLinks(s, m, null);
     return '<div class="seller"><h3>' + clean(s.name) + '</h3>' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') +
+      (s.passion ? ' · Appassionato di: ' + clean(s.passion) : '') +
+      ' · <a href="venditore.html?v=' + encodeURIComponent(s.seller) + '" style="color:#c2410c">Scheda del venditore</a>' +
       (links ? '<div style="margin-top:6px">Scrivi al venditore: ' + links + '</div>' : '') +
       '<div class="items">' + shown.map(b =>
         '<div class="item" data-seller="' + clean(s.seller) + '" data-item="' + clean(String(b.id)) + '">' + (safeImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<img alt="">') +
@@ -925,6 +927,26 @@ async function showAsk(now = new Date()) {
 showAsk();
 
 // --- Search everything: items of all sellers online, and markets by name ---------------
+// words that mean the same thing for collectors: "motori" also finds "auto d'epoca"
+const SYNONYMS = [
+  ['motori', 'motore', 'auto', 'automobili', 'automobile', 'macchine', 'moto', 'motociclette', 'vespa', 'epoca', 'motorsport', 'ricambi'],
+  ['monete', 'moneta', 'numismatica', 'banconote', 'lire', 'conio'],
+  ['francobolli', 'francobollo', 'filatelia', 'buste', 'annulli', 'cartoline'],
+  ['dischi', 'disco', 'vinili', 'vinile', 'lp', '45 giri', '33 giri', 'cd', 'musica'],
+  ['fumetti', 'fumetto', 'comics', 'manga', 'albi', 'topolino', 'tex'],
+  ['libri', 'libro', 'letteratura', 'romanzi', 'romanzo', 'gialli', 'giallo', 'lettura'],
+  ['giochi', 'gioco', 'giocattoli', 'videogiochi', 'videogioco', 'lego', 'trenini', 'modellismo'],
+  ['abbigliamento', 'vestiti', 'abiti', 'moda', 'vintage', 'scarpe', 'borse', 'accessori'],
+  ['antiquariato', 'antico', 'antichi', 'mobili', 'modernariato', 'ceramiche', 'porcellane', 'argenti'],
+  ['film', 'dvd', 'cinema', 'videocassette', 'vhs'],
+  ['orologi', 'orologio', 'orologeria'],
+  ['fotografia', 'macchine fotografiche', 'foto', 'obiettivi'],
+];
+function expand(word) {
+  const g = SYNONYMS.find(list => list.some(x => plain(x) === word));
+  return g ? g.map(plain) : [word];
+}
+const matchesAll = (text, words) => { const t = plain(text); return words.every(w => expand(w).some(x => t.includes(x))); };
 let allSellers = null;
 async function loadAllSellers() {
   if (allSellers) return allSellers;
@@ -959,14 +981,15 @@ async function runSearch(q) {
   const mname = id => (MARKETS.find(x => x.id === id) || { name: id }).name;
   const hits = [];
   sellers.forEach(s => s.items.forEach(b => {
-    if (words.every(w => plain([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' ')).includes(w))) hits.push([s, b]);
+    if (matchesAll([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' '), words)) hits.push([s, b]);
   }));
-  const ss = sellers.filter(x => words.every(w => plain(x.name).includes(w)));
+  const ss = sellers.filter(x => words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words));
   // the exact name of a seller: go straight to their panel
-  if (ss.length === 1 && plain(ss[0].name).replace(/\s+/g, ' ').trim() === words.join(' ')) { runSellerItems(ss[0], true); return; }
+  if (ss.length === 1 && plain(ss[0].name).replace(/\s+/g, ' ').trim() === words.join(' ')) { location.href = 'venditore.html?v=' + encodeURIComponent(ss[0].seller); return; }
   document.getElementById('searchSellers').innerHTML = (ss.length ? '<h3>Venditori</h3>' : '') + ss.map(x =>
     '<div class="market" data-seller-open="' + clean(x.seller) + '"><strong>' + clean(x.name) + '</strong> · ' + x.items.length +
-    (x.items.length === 1 ? ' articolo' : ' articoli') + '<br>' + clean((x.markets || []).map(mname).join(', ')) + '</div>').join('');
+    (x.items.length === 1 ? ' articolo' : ' articoli') + (x.passion ? '<br>Appassionato di: ' + clean(x.passion) : '') +
+    '<br>' + clean((x.markets || []).map(mname).join(', ')) + '</div>').join('');
   const nPlaces = ms.length + ps.length;
   info.textContent = (nPlaces ? nPlaces + (nPlaces === 1 ? ' luogo' : ' luoghi') + ' · ' : '') +
     (ss.length ? ss.length + (ss.length === 1 ? ' venditore' : ' venditori') + ' · ' : '') +
@@ -986,8 +1009,7 @@ document.getElementById('globalSearch').addEventListener('input', e => {
 document.getElementById('search').addEventListener('click', e => {
   const sel = e.target.closest('[data-seller-open]');
   if (sel) {   // a seller: show only their articles
-    const x = allSellers.find(y => y.seller === sel.dataset.sellerOpen);
-    if (x) { document.getElementById('globalSearch').value = ''; runSellerItems(x); }
+    location.href = 'venditore.html?v=' + encodeURIComponent(sel.dataset.sellerOpen);
     return;
   }
   const mk = e.target.closest('.market[data-id]');
