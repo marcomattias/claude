@@ -59,6 +59,10 @@
   .leaflet-tooltip.datelabel.soon { background: #2a81cb; color: #fff; }
   .leaflet-tooltip.datelabel::before { display: none; }
   #map.nolabels .leaflet-tooltip.datelabel { display: none; }
+  .cats { margin-top: 6px; font-size: 14px; color: #333; }
+  .catchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+  .chip { border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 16px; padding: 6px 10px; font-size: 14px; cursor: pointer; font-family: inherit; }
+  .chip.on { background: #c2410c; color: #fff; }
   .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
   .okbanner .tick { font-size: 56px; line-height: 1; }
   .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
@@ -97,7 +101,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v18)</p>
+  <p class="step">Mercatini (v19)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
@@ -381,8 +385,31 @@ document.getElementById('cards').innerHTML = sorted.map(({ m, w }) =>
   '<br><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
   ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span>' +
   (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
+  '<div class="cats" data-cats="' + m.id + '"></div>' +
   '<div class="source">Fonte: ' + clean(m.source) + (m.exact ? '' : ' · posizione indicativa') + '</div></div>'
 ).join('');
+
+// --- Categories: what you find at each market (from the sellers' catalogues) -----------
+const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Dischi e CD'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
+  abbigliamento: ['👕', 'Abbigliamento'], antiquariato: ['🏺', 'Antiquariato'], collezionismo: ['🪙', 'Collezionismo'],
+  casa: ['🏠', 'Casa e oggetti'], altro: ['📦', 'Altro'] };
+function catSummary(counts, max) {
+  return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, max || 9)
+    .map(([k, n]) => (CATS[k] || CATS.altro)[0] + ' ' + (CATS[k] || CATS.altro)[1] + ' ' + n).join(' · ');
+}
+async function loadMarketCats() {
+  await Promise.all(MARKETS.map(async m => {
+    try {
+      const d = await (await fetch(API + '/market/' + m.id)).json();
+      if (!d.sellers || !d.sellers.length) return;
+      const counts = {};
+      d.sellers.forEach(s => Object.entries(s.categories || { libri: s.count }).forEach(([k, n]) => counts[k] = (counts[k] || 0) + n));
+      const el = document.querySelector('[data-cats="' + m.id + '"]');
+      if (el) el.innerHTML = '<strong>Su Ribello:</strong> ' + d.sellers.length + (d.sellers.length === 1 ? ' espositore' : ' espositori') +
+        '<br>' + catSummary(counts, 3);
+    } catch (e) {}
+  }));
+}
 
 // --- Market page -----------------------------------------------------------------------
 // Exhibitors come from the Ribello server: each seller chooses the markets they go to.
@@ -390,6 +417,7 @@ document.getElementById('cards').innerHTML = sorted.map(({ m, w }) =>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 function plain(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ø/g, 'o'); }
 let shownSellers = [];
+let shownCat = '';
 const safeImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 
 async function openMarket(id) {
@@ -428,13 +456,25 @@ async function openMarket(id) {
     return;
   }
   const total = shownSellers.reduce((n, s) => n + s.items.length, 0);
+  const counts = {};
+  shownSellers.forEach(s => s.items.forEach(b => counts[b.category || 'libri'] = (counts[b.category || 'libri'] || 0) + 1));
+  shownCat = '';
   box.innerHTML =
     '<p class="step">' + shownSellers.length + (shownSellers.length === 1 ? ' espositore' : ' espositori') + ' · ' +
     total + (total === 1 ? ' articolo' : ' articoli') + '. Gli articoli sono a casa del venditore: chiedigli di portarteli qui.</p>' +
-    '<input type="search" id="itemSearch" placeholder="Cerca tra i libri: titolo, autore, genere" autocomplete="off">' +
+    '<div class="catchips">' + (Object.keys(counts).length > 1 ? '<button class="chip on" data-cat="">Tutto ' + total + '</button>' : '') +
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, n]) =>
+      '<button class="chip' + (Object.keys(counts).length === 1 ? ' on' : '') + '" data-cat="' + k + '">' + (CATS[k] || CATS.altro)[0] + ' ' + (CATS[k] || CATS.altro)[1] + ' ' + n + '</button>').join('') + '</div>' +
+    '<input type="search" id="itemSearch" placeholder="Cerca: titolo, autore, genere…" autocomplete="off">' +
     '<p id="itemCount" class="step"></p><div id="sellerCards"></div>';
   renderItems(m, '');
   document.getElementById('itemSearch').addEventListener('input', e => renderItems(m, e.target.value));
+  box.querySelector('.catchips').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c || Object.keys(counts).length === 1) return;
+    shownCat = c.dataset.cat;
+    box.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c));
+    renderItems(m, document.getElementById('itemSearch').value);
+  });
 }
 
 // Date of the next market the seller can still bring the item to (not today: today is too late)
@@ -460,9 +500,10 @@ function renderItems(m, query) {
   const words = plain(query).split(/\s+/).filter(Boolean);
   let found = 0;
   document.getElementById('sellerCards').innerHTML = shownSellers.map(s => {
-    const shown = s.items.filter(b => words.every(w => plain([b.title, b.author, b.genre, b.isbn].join(' ')).includes(w)));
+    const shown = s.items.filter(b => (!shownCat || (b.category || 'libri') === shownCat) &&
+      words.every(w => plain([b.title, b.author, b.genre, b.isbn].join(' ')).includes(w)));
     found += shown.length;
-    if (words.length && !shown.length) return '';
+    if ((words.length || shownCat) && !shown.length) return '';
     const links = askLinks(s, m, null);
     return '<div class="seller"><h3>' + clean(s.name) + '</h3>' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') +
       (links ? '<div style="margin-top:6px">Scrivi al venditore: ' + links + '</div>' : '') +
@@ -474,7 +515,7 @@ function renderItems(m, query) {
         (askLinks(s, m, b) ? '<div style="margin-top:6px">Chiedilo: ' + askLinks(s, m, b) + '</div>' : '') + '</div>'
       ).join('') + '</div></div>';
   }).join('');
-  document.getElementById('itemCount').textContent = words.length ? (found ? found + (found === 1 ? ' trovato' : ' trovati') : 'Nessun libro trovato') : '';
+  document.getElementById('itemCount').textContent = words.length || shownCat ? (found ? found + (found === 1 ? ' trovato' : ' trovati') : 'Nessun articolo trovato') : '';
 }
 
 // --- Item card: all photos and details ------------------------------------------------
@@ -540,6 +581,7 @@ async function loadPlaces() {
     '<br><span class="tag">Segnalato da un utente</span></div>').join('');
 }
 loadPlaces();
+loadMarketCats();
 
 // --- Report form -------------------------------------------------------------------------
 let pickMap = null, pickMarker = null, pickPos = null, pickPhoto = '';

@@ -48,7 +48,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v27): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v28): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -106,6 +106,18 @@
     <input id="title" placeholder="Scrivi o detta il titolo">
     <label for="author">Autore</label>
     <input id="author" placeholder="Scrivi o detta l'autore">
+    <label for="category">Categoria</label>
+    <select id="category">
+      <option value="libri">Libri</option>
+      <option value="dischi">Dischi e CD</option>
+      <option value="film">Film e DVD</option>
+      <option value="giochi">Giochi e videogiochi</option>
+      <option value="abbigliamento">Abbigliamento e accessori</option>
+      <option value="antiquariato">Antiquariato</option>
+      <option value="collezionismo">Collezionismo</option>
+      <option value="casa">Casa e oggetti</option>
+      <option value="altro">Altro</option>
+    </select>
     <label for="condition">Condizioni</label>
     <select id="condition">
       <option>Come nuovo</option>
@@ -179,6 +191,18 @@
     <input id="editAuthor" placeholder="Scrivi o detta l'autore">
     <label for="editBox">Scatola</label>
     <input id="editBox" inputmode="numeric">
+    <label for="editCategory">Categoria</label>
+    <select id="editCategory">
+      <option value="libri">Libri</option>
+      <option value="dischi">Dischi e CD</option>
+      <option value="film">Film e DVD</option>
+      <option value="giochi">Giochi e videogiochi</option>
+      <option value="abbigliamento">Abbigliamento e accessori</option>
+      <option value="antiquariato">Antiquariato</option>
+      <option value="collezionismo">Collezionismo</option>
+      <option value="casa">Casa e oggetti</option>
+      <option value="altro">Altro</option>
+    </select>
     <label for="editCondition">Condizioni</label>
     <select id="editCondition">
       <option>Come nuovo</option>
@@ -477,6 +501,7 @@ $('saveButton').addEventListener('click', () => {
     id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10), box: session.box,
     isbn: current.isbn, title: title, author: $('author').value.trim(),
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
+    category: $('category').value || 'libri',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
     cover: current.cover, back: current.back, defect: current.defect
   };
@@ -591,6 +616,7 @@ $('listBody').addEventListener('click', e => {
   $('editAuthor').value = item.author || '';
   $('editBox').value = item.box || '';
   $('editCondition').value = item.condition || 'Buono';
+  $('editCategory').value = item.category || 'libri';
   $('editPrice').value = (item.price || '').replace('.', ',');
   show('screenEdit');
 });
@@ -603,7 +629,7 @@ $('editSaveButton').addEventListener('click', () => {
   const item = list.find(x => x.id === editingId);
   if (!item) return openList();
   Object.assign(item, { title: title, author: $('editAuthor').value.trim(), box: $('editBox').value.trim() || item.box,
-                        condition: $('editCondition').value, price: price });
+                        category: $('editCategory').value, condition: $('editCondition').value, price: price });
   saveList(list);
   openList();
   showMessage('Modifiche salvate: ' + title);
@@ -844,9 +870,9 @@ $('publishButton').addEventListener('click', async () => {
   const telegram = $('stallTelegram').value.trim().replace(/^@/, '');
   const secret = s.secret || newSecret();
   const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
-    isbn: x.isbn, year: x.year, condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect }));
+    isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect }));
   $('publishButton').disabled = true;
-  $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' libro…' : ' libri…');
+  $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' articolo…' : ' articoli…');
   try {
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
@@ -858,8 +884,8 @@ $('publishButton').addEventListener('click', async () => {
     }
     if (!r.ok) { $('publishResult').textContent = 'Il server ha risposto con un errore (' + r.status + '). Riprova tra poco.'; return; }
     saveSeller({ code, name, markets, whatsapp, telegram, secret, published: d.updated });
-    $('publishResult').textContent = 'Fatto: ' + d.count + (d.count === 1 ? ' libro online' : ' libri online') +
-      ' in ' + markets.length + (markets.length === 1 ? ' mercatino.' : ' mercatini.') + ' Ripubblica ogni volta che aggiungi o vendi libri.';
+    $('publishResult').textContent = 'Fatto: ' + d.count + (d.count === 1 ? ' articolo online' : ' articoli online') +
+      ' in ' + markets.length + (markets.length === 1 ? ' mercatino.' : ' mercatini.') + ' Ripubblica ogni volta che aggiungi o vendi qualcosa.';
     showStallCode();
   } catch (e) {
     $('publishResult').textContent = 'Non riesco a raggiungere il server: controlla la connessione e riprova.';
