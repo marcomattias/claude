@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ribello – Load inventory</title>
+<title>Ribello – Venditore</title>
 <style>
   body { font-family: system-ui, sans-serif; max-width: 560px; margin: 16px auto; padding: 0 16px 40px; color: #1a1a1a; }
   h1 { color: #c2410c; margin: 0 0 4px; }
@@ -50,17 +50,19 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v30): carica inventario, percorso guidato</p>
+  <p class="step">Venditore (v31)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
-    <h2>Carica inventario</h2>
+    <h2>Venditore</h2>
+    <h3 style="margin:8px 0 0">Carica l'inventario</h3>
     <label for="box">Numero della scatola</label>
     <input id="box" inputmode="numeric" placeholder="es. 1">
     <label for="basePrice">Prezzo base per libro, in euro (facoltativo)</label>
     <input id="basePrice" inputmode="decimal" placeholder="es. 2">
     <button id="startButton">Inizia</button>
     <button class="secondary" id="openListButton">La mia lista (<span id="count">0</span>)</button>
+    <button class="secondary" id="startPublishButton">Il mio banco online</button>
     <p><a href="mappa.html#mappa" style="color:#c2410c">Mappa dei mercatini</a> · <a href="mappa.html#calendario" style="color:#c2410c">Calendario</a><span id="adminLink" style="display:none"> · <a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
   </section>
 
@@ -901,6 +903,7 @@ function openPublish() {
   show('screenPublish');
 }
 $('openPublishButton').addEventListener('click', openPublish);
+$('startPublishButton').addEventListener('click', openPublish);
 $('publishBackButton').addEventListener('click', openList);
 $('publishTopBack').addEventListener('click', openList);
 $('listTopBack').addEventListener('click', () => $('backToStartButton').click());
