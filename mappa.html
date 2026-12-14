@@ -23,6 +23,7 @@
   a { color: #c2410c; }
   .tabs { display: flex; gap: 6px; margin: 0 0 10px; }
   .tab { flex: 1; text-align: center; padding: 10px 6px; font-size: 16px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; text-decoration: none; cursor: pointer; font-family: inherit; }
+  .tabs .tab { font-size: 15px; padding: 10px 4px; }
   .tab.on { background: #c2410c; color: #fff; }
   .calday { margin: 14px 0 6px; font-weight: 700; }
   .calday::first-letter { text-transform: uppercase; }
@@ -101,11 +102,12 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v19)</p>
+  <p class="step">Mercatini (v21)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
     <button class="tab" id="tabCal">Calendario</button>
+    <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
   </nav>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
@@ -156,9 +158,7 @@
   <!-- Report a place -->
   <section id="report" style="display:none">
     <button class="back" id="reportBack">&larr; Torna indietro</button>
-    <h2 style="margin-top:4px">Segnala un luogo</h2>
-    <p class="step">Conosci un mercatino, un centro del riuso o un negozio dell'usato che non c'è? Segnalalo: lo controlliamo e lo mettiamo sulla mappa. Basta poco: il resto è facoltativo.</p>
-    <label>Che cos'è</label>
+    <h2 style="margin:4px 0 0">Segnala un…</h2>
     <div class="types">
       <label><input type="radio" name="ptype" value="mercatino"> Mercatino dell'usato</label>
       <label><input type="radio" name="ptype" value="riuso"> Centro del riuso</label>
@@ -935,6 +935,8 @@ document.getElementById('tabCal').addEventListener('click', () => { showView('ca
 document.getElementById('backToList').addEventListener('click', () => showView(lastView));
 showView(location.hash === '#calendario' ? 'cal' : 'map');
 decorateCalendar();
+// the Organizzatore button only on phones where the organizer key was entered once
+try { if (localStorage.getItem('ribello.adminKey')) document.getElementById('tabAdmin').style.display = 'block'; } catch (e) {}
 window.addEventListener('hashchange', () => showView(location.hash === '#calendario' ? 'cal' : 'map'));
 </script>
 </body>

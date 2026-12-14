@@ -39,7 +39,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v3) · solo per l'organizzatore · <a href="mappa.html" style="color:#c2410c">Torna alla mappa</a></p>
+<p class="step noprint">Organizzatore (v5) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Inizio</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa</a> · <a href="mappa.html#calendario" style="color:#c2410c">Calendario</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -58,6 +58,7 @@
     </div>
     <div class="row noprint">
       <label style="font-weight:normal"><input type="checkbox" id="bOpen" style="width:auto"> Prenotazioni aperte</label>
+      <label style="font-weight:normal"><input type="checkbox" id="bAuto" style="width:auto" checked> Conferma automatica</label>
       <label style="font-weight:normal">Posti massimi (vuoto = senza limite) <input id="bLimit" inputmode="numeric" style="width:90px"></label>
       <button class="grey" id="bSaveCfg">Salva</button>
     </div>
@@ -130,7 +131,7 @@ async function loadBookings() {
   const date = $('bDate').value;
   const { status, d } = await api('/admin/bookings/' + MARKET + '/' + date);
   if (status !== 200) { $('bHead').textContent = 'Non riesco a leggere le prenotazioni (' + status + ').'; return; }
-  $('bOpen').checked = d.open; $('bLimit').value = d.limit || '';
+  $('bOpen').checked = d.open; $('bLimit').value = d.limit || ''; $('bAuto').checked = d.autoConfirm !== false;
   const dt = new Date(date + 'T12:00');
   const active = d.bookings.filter(b => b.status !== 'cancelled');
   $('bHead').textContent = 'Car Boot Sale Umbria · ' + DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' ' + dt.getFullYear();
@@ -164,7 +165,7 @@ $('bTable').addEventListener('click', async e => {
   loadBookings();
 });
 $('bSaveCfg').addEventListener('click', async () => {
-  await api('/admin/bookingcfg/' + MARKET, 'POST', { open: $('bOpen').checked, limit: $('bLimit').value });
+  await api('/admin/bookingcfg/' + MARKET, 'POST', { open: $('bOpen').checked, limit: $('bLimit').value, autoConfirm: $('bAuto').checked });
   loadBookings();
 });
 $('mAdd').addEventListener('click', async () => {

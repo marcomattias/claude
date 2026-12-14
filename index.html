@@ -50,7 +50,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v29): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v30): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -61,7 +61,7 @@
     <input id="basePrice" inputmode="decimal" placeholder="es. 2">
     <button id="startButton">Inizia</button>
     <button class="secondary" id="openListButton">La mia lista (<span id="count">0</span>)</button>
-    <p><a href="mappa.html#mappa" style="color:#c2410c">Mappa dei mercatini</a> · <a href="mappa.html#calendario" style="color:#c2410c">Calendario</a></p>
+    <p><a href="mappa.html#mappa" style="color:#c2410c">Mappa dei mercatini</a> · <a href="mappa.html#calendario" style="color:#c2410c">Calendario</a><span id="adminLink" style="display:none"> · <a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
   </section>
 
   <!-- 2. Photo 1: cover -->
@@ -477,6 +477,7 @@ function checkValue() {
 }
 $('price').addEventListener('input', checkValue);
 window.ribelloDebug = { marketPrice, show };   // used by the automatic tests
+try { if (localStorage.getItem('ribello.adminKey')) $('adminLink').style.display = 'inline'; } catch (e) {}
 
 // --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
 $('searchButton').addEventListener('click', () => lookupAndFill($('isbn').value));
