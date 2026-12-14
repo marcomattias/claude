@@ -28,6 +28,25 @@
   .calday::first-letter { text-transform: uppercase; }
   .calmarket { display: block; width: 100%; text-align: left; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin: 4px 0; background: #fff; font-size: 15px; cursor: pointer; font-family: inherit; }
   .calmarket.mine { border-color: #c2410c; }
+  #booking label { display: block; font-weight: 600; margin-top: 12px; }
+  #booking input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font-size: 17px; padding: 10px; font-family: inherit; }
+  #booking .consent { font-weight: normal; font-size: 15px; }
+  #booking .consent input { width: auto; margin-right: 8px; }
+  .rent { display: flex; align-items: center; justify-content: space-between; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+  .rent button { width: 38px; height: 38px; font-size: 20px; border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 6px; cursor: pointer; }
+  .rent .n { display: inline-block; width: 28px; text-align: center; font-weight: 700; }
+  .total { font-size: 18px; font-weight: 700; margin-top: 14px; }
+  .bookbtn { width: 100%; margin: 10px 0 4px; padding: 14px; font-size: 18px; background: #1f9d55; color: #fff; border: 0; border-radius: 8px; cursor: pointer; font-family: inherit; }
+  .reportbtn { width: 100%; margin: 4px 0 6px; padding: 10px; font-size: 15px; border: 2px dashed #c2410c; border-radius: 8px; background: #fff; color: #c2410c; cursor: pointer; font-family: inherit; }
+  #report label { display: block; font-weight: 600; margin-top: 12px; }
+  #report .types label { font-weight: normal; margin: 6px 0; }
+  #report .types input { width: auto; margin-right: 8px; }
+  #report input:not([type=radio]):not([type=file]), #report textarea { width: 100%; box-sizing: border-box; font-size: 17px; padding: 10px; font-family: inherit; }
+  #pickMap { height: 240px; border-radius: 8px; border: 1px solid #ddd; margin: 6px 0; }
+  .small { padding: 8px 12px; font-size: 15px; border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 6px; cursor: pointer; }
+  .send { width: 100%; margin-top: 18px; padding: 14px; font-size: 18px; background: #c2410c; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
+  .legend { font-size: 14px; color: #444; margin: 6px 0 0; }
   .back { background: none; border: 0; color: #c2410c; font-size: 16px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
   .seller { border: 2px solid #c2410c; border-radius: 8px; padding: 12px; margin-top: 8px; }
   .seller h3 { margin: 0 0 4px; }
@@ -50,7 +69,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v9)</p>
+  <p class="step">Mercatini (v12)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
@@ -58,19 +77,71 @@
   </nav>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
+  <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#c2410c;margin-left:10px"></span>Segnalati: mercatini <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi</p>
+  <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un centro del riuso o un negozio</button>
   <div id="list">
     <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca un mercatino per vedere espositori e articoli.</p>
     <div id="cards"></div>
+    <div id="placeCards"></div>
   </div>
   <section id="calendar" style="display:none">
     <p class="step">I mercatini delle prossime 8 settimane, giorno per giorno. Tocca un mercatino per vedere espositori e articoli.</p>
     <div id="calDays"></div>
   </section>
 
+  <!-- Book a stall -->
+  <section id="booking" style="display:none">
+    <button class="back" id="bookBack">&larr; Torna al mercatino</button>
+    <h2 style="margin-top:4px" id="bookTitle">Prenota il tuo posto</h2>
+    <p class="step" id="bookSub"></p>
+    <label for="bSurname">Cognome</label><input id="bSurname" maxlength="60" autocomplete="family-name">
+    <label for="bName">Nome</label><input id="bName" maxlength="60" autocomplete="given-name">
+    <label for="bPhone">Cellulare (solo se è la prima volta)</label><input id="bPhone" inputmode="tel" maxlength="30" autocomplete="tel">
+    <label for="bEmail">Email (solo se è la prima volta)</label><input id="bEmail" inputmode="email" maxlength="120" autocomplete="email" autocapitalize="off">
+    <label>Noleggio (facoltativo)</label>
+    <div id="bRentals"></div>
+    <label for="bNote">Note per l'organizzatore (facoltativo)</label><input id="bNote" maxlength="300">
+    <p id="bTotal" class="total"></p>
+    <label class="consent"><input type="checkbox" id="bConsent"> Acconsento all'uso di questi dati solo per organizzare il mercatino.</label>
+    <button id="bSend" class="send">Prenota</button>
+    <p id="bResult"></p>
+  </section>
+
+  <!-- Report a place -->
+  <section id="report" style="display:none">
+    <button class="back" id="reportBack">&larr; Torna indietro</button>
+    <h2 style="margin-top:4px">Segnala un luogo</h2>
+    <p class="step">Conosci un mercatino, un centro del riuso o un negozio dell'usato che non c'è? Segnalalo: lo controlliamo e lo mettiamo sulla mappa. Basta poco: il resto è facoltativo.</p>
+    <label>Che cos'è</label>
+    <div class="types">
+      <label><input type="radio" name="ptype" value="mercatino"> Mercatino dell'usato</label>
+      <label><input type="radio" name="ptype" value="riuso"> Centro del riuso</label>
+      <label><input type="radio" name="ptype" value="negozio"> Negozio dell'usato</label>
+    </div>
+    <label for="pName">Nome</label><input id="pName" maxlength="120" placeholder="es. Mercatino del Pidocchietto">
+    <label for="pCity">Comune</label><input id="pCity" maxlength="80" placeholder="es. Passignano sul Trasimeno">
+    <label for="pPlace">Indirizzo o piazza (facoltativo)</label><input id="pPlace" maxlength="160">
+    <label for="pWhen">Quando: giorni, orari, date (facoltativo)</label><input id="pWhen" maxlength="300" placeholder="es. terza domenica del mese, 8-20">
+    <label>Dove si trova sulla mappa (facoltativo)</label>
+    <div id="pickMap"></div>
+    <button class="small" id="hereBtn" type="button">Sono qui adesso</button> <span id="pickNote" class="step">Tocca la mappa per mettere il segnaposto.</span>
+    <label for="pPhoto">Foto della locandina o del volantino (facoltativo)</label>
+    <input type="file" id="pPhoto" accept="image/*"><img id="pPhotoPreview" alt="" style="display:none;max-width:160px;margin-top:6px;border-radius:6px">
+    <label for="pLink">Link: pagina Facebook, Instagram o sito (facoltativo)</label><input id="pLink" maxlength="300" inputmode="url" placeholder="https://…" autocapitalize="off">
+    <label for="pNote">Altro da sapere (facoltativo)</label><textarea id="pNote" maxlength="600" rows="3"></textarea>
+    <label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120">
+    <button id="sendReport" class="send">Invia la segnalazione</button>
+    <p id="reportResult"></p>
+    <hr style="margin:24px 0">
+    <p class="step">Vuoi far conoscere Ribello a un amico?</p>
+    <button class="small" id="shareBtn" type="button">Condividi Ribello</button>
+  </section>
+
   <!-- Market page: exhibitors and their items (buyer's view) -->
   <section id="detail" style="display:none">
     <button id="backToList" class="back">&larr; Tutti i mercatini</button>
     <div id="detailHead"></div>
+    <div id="bookArea"></div>
     <h2 style="margin-top:20px">Espositori</h2>
     <div id="sellers"></div>
   </section>
@@ -84,10 +155,16 @@
 // checked: 'ok' = confirmed by a recent source or by us; 'check' = to be verified (note says why)
 // exact: false = the pin is on the town/area, not on the exact spot
 const MARKETS = [
-  { id: 'bastia', name: 'Car Boot Sale Umbria', city: 'Bastia Umbra (PG)', place: 'Piazza Bakunin',
+  { id: 'bastia', name: 'Car Boot Sale Umbria', city: 'Bastia Umbra (PG)', place: 'Piazza A. Serlupini (ex Piazza Bakunin, Stadio comunale)',
     lat: 43.0600006, lng: 12.5459915, exact: true,   // from the Google Maps pin of CAR BOOT SALE Umbria
     rule: { type: 'weekly', weekdays: [6] }, start: '07:00', end: '13:00',
-    kind: 'Usato, svuota cantine', checked: 'ok', source: 'Ribello (organizzatore)', mine: true },
+    kind: 'Svuota cantine tra privati', checked: 'ok', source: 'Ribello (organizzatore)', mine: true, skipDates: ['2026-12-26'],
+    note: 'Espositori 10 € per un banco 5×2 m. Info: Daniele 346 043 8402, Marco 347 667 1942.',
+    flyer: 'bastia-volantino.jpg', site: 'https://www.carbootsaleumbria.com',
+    booking: { stand: 10, standLabel: 'Banco 5×2 m', rentals: [
+      { id: 'brandina', label: 'Brandina (1×1,5 m)', price: 5 },
+      { id: 'rella', label: 'Rella appendiabiti', price: 5 },
+      { id: 'ombrellone', label: 'Ombrellone', price: 5 }] } },
 
   { id: 'pissignano', name: "Fiera dell'Antiquariato, dell'Usato e del Collezionismo", city: 'Pissignano, Campello sul Clitunno (PG)',
     place: 'Via Flaminia, Fonti del Clitunno', lat: 42.8290, lng: 12.7700, exact: false,
@@ -175,8 +252,10 @@ function isMarketSunday(rule, day) {
   return rule.sunday === 'last' ? isLast : rule.sunday === nth;
 }
 
+function isoDay(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function isMarketDay(market, day) {
   const r = market.rule;
+  if (market.skipDates && market.skipDates.includes(isoDay(day))) return false;   // single days off
   if (r.type === 'weekly') return r.weekdays.includes(day.getDay());
   if (isMarketSunday(r, day)) return true;
   if (r.saturdayBefore && day.getDay() === 6) {
@@ -271,7 +350,12 @@ async function openMarket(id) {
   const w = nextText(m);
   document.getElementById('detailHead').innerHTML =
     '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
-    '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>';
+    '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
+    (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
+    (m.site ? '<div><a href="' + clean(m.site) + '" target="_blank" rel="noopener">' + clean(m.site.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>' : '') +
+    (m.flyer ? '<details style="margin-top:6px"><summary style="cursor:pointer;color:#c2410c">Vedi il volantino</summary><img src="' + clean(m.flyer) + '" alt="Volantino" style="max-width:100%;border-radius:6px;margin-top:6px"></details>' : '');
+  document.getElementById('bookArea').innerHTML = '';
+  if (m.booking) showBookButton(m);
   const box = document.getElementById('sellers');
   box.innerHTML = '<p class="step">Carico gli espositori…</p>';
   showView('detail');
@@ -377,22 +461,202 @@ document.getElementById('sellers').addEventListener('click', e => {
   if (it) openItem(it.dataset.seller, it.dataset.item);
 });
 
+// --- Approved places from the server (reported by users, checked by Ribello) -----------
+const PLACE_COLORS = { mercatino: '#c2410c', riuso: '#1f9d55', negozio: '#7c3aed' };
+const PLACE_NAMES = { mercatino: 'Mercatino segnalato', riuso: 'Centro del riuso', negozio: 'Negozio dell\'usato' };
+async function loadPlaces() {
+  let places = [];
+  try { places = (await (await fetch(API + '/places')).json()).places || []; } catch (e) { return; }
+  const safeLink = u => /^https?:\/\//.test(u || '') ? u : '';
+  const info = p => '<strong>' + clean(p.name) + '</strong><br>' + clean(PLACE_NAMES[p.type] || '') + '<br>' +
+    clean([p.place, p.city].filter(Boolean).join(', ')) + (p.when ? '<br>' + clean(p.when) : '');
+  if (typeof L !== 'undefined') places.forEach(p => {
+    if (p.lat == null || p.lng == null) return;
+    L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: PLACE_COLORS[p.type] || '#555', fillOpacity: 1 })
+      .addTo(map).bindPopup(info(p));
+  });
+  if (!places.length) return;
+  document.getElementById('placeCards').innerHTML = '<h2 style="margin-top:24px">Segnalati dagli utenti</h2>' + places.map(p =>
+    '<div class="market place" style="border-left:6px solid ' + (PLACE_COLORS[p.type] || '#555') + '">' + info(p) +
+    (p.note ? '<div class="note">' + clean(p.note) + '</div>' : '') +
+    (safeLink(p.link) ? '<div><a href="' + clean(p.link) + '" target="_blank" rel="noopener">Pagina o sito</a></div>' : '') +
+    (safeImg(p.photo) ? '<img src="' + p.photo + '" alt="Locandina" style="max-width:100%;max-height:260px;margin-top:6px;border-radius:6px">' : '') +
+    '<br><span class="tag">Segnalato da un utente</span></div>').join('');
+}
+loadPlaces();
+
+// --- Report form -------------------------------------------------------------------------
+let pickMap = null, pickMarker = null, pickPos = null, pickPhoto = '';
+function setPick(lat, lng) {
+  pickPos = { lat, lng };
+  if (pickMarker) pickMarker.setLatLng([lat, lng]); else pickMarker = L.marker([lat, lng]).addTo(pickMap);
+  document.getElementById('pickNote').textContent = 'Segnaposto messo. Puoi spostarlo toccando un altro punto.';
+}
+function openReport() {
+  showView('report');
+  if (typeof L !== 'undefined' && !pickMap) {
+    pickMap = L.map('pickMap').setView([43.0, 12.5], 8);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(pickMap);
+    pickMap.on('click', e => setPick(e.latlng.lat, e.latlng.lng));
+  }
+  if (pickMap) setTimeout(() => pickMap.invalidateSize(), 50);
+}
+document.getElementById('openReport').addEventListener('click', openReport);
+document.getElementById('reportBack').addEventListener('click', () => showView(lastView));
+document.getElementById('hereBtn').addEventListener('click', () => {
+  if (!navigator.geolocation) return;
+  document.getElementById('pickNote').textContent = 'Cerco la tua posizione…';
+  navigator.geolocation.getCurrentPosition(
+    p => { setPick(p.coords.latitude, p.coords.longitude); pickMap.setView([p.coords.latitude, p.coords.longitude], 16); },
+    () => { document.getElementById('pickNote').textContent = 'Posizione non disponibile: tocca la mappa.'; },
+    { enableHighAccuracy: true, timeout: 10000 });
+});
+document.getElementById('pPhoto').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const bmp = await createImageBitmap(f);
+  const k = Math.min(1, 900 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let q = 0.7; pickPhoto = c.toDataURL('image/jpeg', q);
+  while (pickPhoto.length > 380000 && q > 0.3) { q -= 0.1; pickPhoto = c.toDataURL('image/jpeg', q); }
+  const img = document.getElementById('pPhotoPreview'); img.src = pickPhoto; img.style.display = 'block';
+});
+document.getElementById('sendReport').addEventListener('click', async () => {
+  const val = id => document.getElementById(id).value.trim();
+  const type = (document.querySelector('input[name=ptype]:checked') || {}).value;
+  const out = document.getElementById('reportResult');
+  if (!type) { out.textContent = 'Scegli che cos\'è: mercatino, centro del riuso o negozio.'; return; }
+  if (val('pName').length < 2 || val('pCity').length < 2) { out.textContent = 'Scrivi almeno il nome e il comune.'; return; }
+  let link = val('pLink');
+  if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+  const body = { type, name: val('pName'), city: val('pCity'), place: val('pPlace'), when: val('pWhen'), link,
+    note: val('pNote'), by: val('pBy'), photo: pickPhoto, lat: pickPos ? pickPos.lat : null, lng: pickPos ? pickPos.lng : null };
+  const btn = document.getElementById('sendReport');
+  btn.disabled = true; out.textContent = 'Invio…';
+  try {
+    const r = await fetch(API + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error(r.status);
+    out.textContent = 'Grazie! La segnalazione è arrivata: la controlliamo e poi compare sulla mappa.';
+    ['pName', 'pCity', 'pPlace', 'pWhen', 'pLink', 'pNote'].forEach(id => document.getElementById(id).value = '');
+    document.querySelectorAll('input[name=ptype]').forEach(x => x.checked = false);
+    pickPhoto = ''; document.getElementById('pPhotoPreview').style.display = 'none'; document.getElementById('pPhoto').value = '';
+    if (pickMarker) { pickMarker.remove(); pickMarker = null; } pickPos = null;
+  } catch (e) {
+    out.textContent = 'Non riesco a inviarla: controlla la connessione e riprova.';
+  } finally { btn.disabled = false; }
+});
+document.getElementById('shareBtn').addEventListener('click', async () => {
+  const data = { title: 'Ribello', text: 'Ribello: mercatini dell\'usato, centri del riuso e i libri dei venditori, sulla mappa.', url: 'https://marcomattias.github.io/claude/mappa.html' };
+  if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
+  else { window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank'); }
+});
+
+// --- Book a stall (markets run with Ribello, for now Bastia) ------------------------------
+const BOOKER_KEY = 'ribello.booker';
+let bookMarket = null, bookDate = null, bookCounts = {};
+function nextBookable(m, now = new Date()) {
+  const n = nextOpening(m, now);       // today stays bookable until the market ends
+  return n ? n.date : null;
+}
+function dayLabel(d) { return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]; }
+async function showBookButton(m) {
+  const area = document.getElementById('bookArea');
+  const d = nextBookable(m);
+  if (!d) return;
+  let st = null;
+  try { st = await (await fetch(API + '/booking/' + m.id + '?date=' + isoDay(d))).json(); } catch (e) { return; }
+  if (shownMarket !== m) return;
+  if (!st.open) { area.innerHTML = '<p class="step">Prenotazioni per ' + dayLabel(d) + ': non ancora aperte.</p>'; return; }
+  if (st.limit && st.count >= st.limit) { area.innerHTML = '<p class="step">' + dayLabel(d) + ': posti esauriti.</p>'; return; }
+  area.innerHTML = '<button class="bookbtn" id="bookOpen">Prenota il tuo posto per ' + dayLabel(d) + '</button>' +
+    (st.limit ? '<p class="step">Posti liberi: ' + (st.limit - st.count) + ' su ' + st.limit + '</p>' : '');
+  document.getElementById('bookOpen').addEventListener('click', () => openBooking(m, d));
+}
+function bookTotal() {
+  const b = bookMarket.booking;
+  const t = b.stand + b.rentals.reduce((sum, r) => sum + r.price * (bookCounts[r.id] || 0), 0);
+  document.getElementById('bTotal').textContent = 'Totale da pagare sul posto: ' + t + ' €';
+}
+function openBooking(m, d) {
+  bookMarket = m; bookDate = d; bookCounts = {};
+  const b = m.booking;
+  document.getElementById('bookTitle').textContent = 'Prenota il tuo posto';
+  document.getElementById('bookSub').textContent = m.name + ' · ' + dayLabel(d) + (m.start ? ', dalle ' + m.start.replace(':', '.') + ' alle ' + m.end.replace(':', '.') : '') +
+    ' · ' + b.standLabel + ': ' + b.stand + ' €';
+  document.getElementById('bRentals').innerHTML = b.rentals.map(r =>
+    '<div class="rent" data-r="' + r.id + '"><span>' + clean(r.label) + ' · ' + r.price + ' €</span><span>' +
+    '<button type="button" data-d="-1" aria-label="meno">−</button><span class="n">0</span><button type="button" data-d="1" aria-label="più">+</button></span></div>').join('');
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(BOOKER_KEY)) || {}; } catch (e) {}
+  document.getElementById('bSurname').value = saved.surname || '';
+  document.getElementById('bName').value = saved.name || '';
+  document.getElementById('bPhone').value = saved.phone || '';
+  document.getElementById('bEmail').value = saved.email || '';
+  document.getElementById('bNote').value = '';
+  document.getElementById('bConsent').checked = !!saved.surname;
+  document.getElementById('bResult').textContent = '';
+  document.getElementById('bSend').style.display = 'block';
+  bookTotal();
+  showView('booking');
+}
+document.getElementById('bRentals').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-d]');
+  if (!btn) return;
+  const row = btn.closest('.rent'), id = row.dataset.r;
+  bookCounts[id] = Math.max(0, Math.min(5, (bookCounts[id] || 0) + Number(btn.dataset.d)));
+  row.querySelector('.n').textContent = bookCounts[id];
+  bookTotal();
+});
+document.getElementById('bookBack').addEventListener('click', () => openMarket(bookMarket.id));
+document.getElementById('bSend').addEventListener('click', async () => {
+  const val = id => document.getElementById(id).value.trim();
+  const out = document.getElementById('bResult');
+  if (val('bSurname').length < 2 || val('bName').length < 2) { out.textContent = 'Scrivi cognome e nome.'; return; }
+  if (!document.getElementById('bConsent').checked) { out.textContent = 'Serve il consenso all\'uso dei dati.'; return; }
+  const body = { date: isoDay(bookDate), surname: val('bSurname'), name: val('bName'), phone: val('bPhone'), email: val('bEmail'),
+    note: val('bNote'), rentals: bookCounts, consent: true };
+  const btn = document.getElementById('bSend');
+  btn.disabled = true; out.textContent = 'Invio…';
+  try {
+    const r = await fetch(API + '/booking/' + bookMarket.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+      try { localStorage.setItem(BOOKER_KEY, JSON.stringify({ surname: body.surname, name: body.name, phone: body.phone, email: body.email })); } catch (e) {}
+      out.textContent = 'Fatto! Sei prenotato per ' + dayLabel(bookDate) + '. ' + document.getElementById('bTotal').textContent.replace('Totale da pagare sul posto', 'Pagherai sul posto') + '. Ci vediamo in piazza!';
+      btn.style.display = 'none';
+    } else {
+      out.textContent = d.error === 'already booked' ? 'Risulti già prenotato per questa data.' :
+        d.error === 'full' ? 'Mi dispiace, i posti sono finiti.' :
+        d.error === 'closed' ? 'Le prenotazioni sono chiuse.' : 'Qualcosa non va (' + r.status + '): riprova o chiama l\'organizzatore.';
+    }
+  } catch (e) {
+    out.textContent = 'Non riesco a inviare: controlla la connessione e riprova.';
+  } finally { btn.disabled = false; }
+});
+
 // --- Views: Mappa / Calendario / market page --------------------------------------------
 let lastView = 'map';
 function showView(v) {
-  if (v !== 'detail') lastView = v;
+  if (v === 'map' || v === 'cal') lastView = v;
   document.getElementById('map').style.display = v === 'cal' ? 'none' : 'block';
   document.getElementById('list').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('calendar').style.display = v === 'cal' ? 'block' : 'none';
   document.getElementById('detail').style.display = v === 'detail' ? 'block' : 'none';
+  document.getElementById('report').style.display = v === 'report' ? 'block' : 'none';
+  document.getElementById('booking').style.display = v === 'booking' ? 'block' : 'none';
+  if (v === 'booking') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
+  document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
+  document.getElementById('legend').style.display = v === 'cal' || v === 'report' ? 'none' : 'block';
+  if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
   document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
   document.getElementById('backToList').innerHTML = '&larr; ' + (lastView === 'cal' ? 'Torna al calendario' : 'Tutti i mercatini');
-  if (typeof L !== 'undefined' && v !== 'cal') {
+  if (typeof L !== 'undefined' && (v === 'map' || v === 'detail')) {
     map.invalidateSize();
     if (v === 'map') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
   }
-  if (v !== 'detail') history.replaceState(null, '', v === 'cal' ? '#calendario' : '#mappa');
+  if (v === 'map' || v === 'cal') history.replaceState(null, '', v === 'cal' ? '#calendario' : '#mappa');
   window.scrollTo(0, 0);
 }
 
