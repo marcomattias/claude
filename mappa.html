@@ -10,107 +10,215 @@
   body { font-family: system-ui, sans-serif; max-width: 760px; margin: 16px auto; padding: 0 16px 40px; color: #1a1a1a; }
   h1 { color: #c2410c; margin: 0 0 4px; }
   .step { color: #555; font-size: 15px; }
-  #map { height: 55vh; min-height: 320px; border-radius: 8px; border: 1px solid #ddd; margin-top: 12px; }
+  #map { height: 50vh; min-height: 320px; border-radius: 8px; border: 1px solid #ddd; margin-top: 12px; }
   .market { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; cursor: pointer; }
-  .market h2 { margin: 0 0 4px; font-size: 20px; }
+  .market h2 { margin: 0 0 4px; font-size: 19px; }
   .when { font-weight: 600; }
   .open { color: #2f6f3e; }
-  .tag { background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 14px; }
+  .tag { display: inline-block; background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 13px; margin-top: 6px; }
+  .ok { background: #eef7f0; border-color: #2f6f3e; color: #2f6f3e; }
+  .check { background: #fff8e1; border-color: #a16207; color: #713f12; }
+  .note { font-size: 14px; color: #713f12; margin-top: 6px; }
+  .source { font-size: 13px; color: #555; margin-top: 4px; }
   a { color: #c2410c; }
 </style>
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mappa dei mercatini (v1) · <a href="./">Carica inventario</a></p>
+  <p class="step">Mappa dei mercatini (v4) · <a href="./">Carica inventario</a></p>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
+  <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca una scheda per vederla sulla mappa.</p>
   <div id="list"></div>
 
 <script>
-// --- The markets -----------------------------------------------------------------
-// For now they are written here; later they will come from the server,
-// with reports from visitors and organizers, approved before they appear.
-// weekdays: 0 = domenica, 1 = lunedì ... 6 = sabato
+// --- The markets -------------------------------------------------------------------
+// rule.type 'weekly': every week on rule.weekdays (0 = domenica ... 6 = sabato)
+// rule.type 'monthly': rule.sunday = 1, 2, 3, 4 (that Sunday of the month) or 'last';
+//   rule.saturdayBefore = also the Saturday before; rule.exceptMonths = months with no market (1 = gennaio)
+// checked: 'ok' = confirmed by a recent source or by us; 'check' = to be verified (note says why)
+// exact: false = the pin is on the town/area, not on the exact spot
 const MARKETS = [
-  {
-    id: 'car-boot-sale-umbria',
-    name: 'Car Boot Sale Umbria',
-    city: 'Bastia Umbra (PG)',
-    place: 'Piazza [DA CONFERMARE]',
-    lat: 43.0687, lng: 12.5498,          // approximate: centre of Bastia Umbra, to be set on the exact square
-    weekdays: [6], start: '07:00', end: '13:00',
-    kind: 'Usato, svuota cantine',
-    note: 'Il mercatino di Ribello'
-  }
+  { id: 'bastia', name: 'Car Boot Sale Umbria', city: 'Bastia Umbra (PG)', place: 'Piazza Bakunin (nome da confermare)',
+    lat: 43.0733, lng: 12.5511, exact: false,
+    rule: { type: 'weekly', weekdays: [6] }, start: '07:00', end: '13:00',
+    kind: 'Usato, svuota cantine', checked: 'ok', source: 'Ribello (organizzatore)' },
+
+  { id: 'pissignano', name: "Fiera dell'Antiquariato, dell'Usato e del Collezionismo", city: 'Pissignano, Campello sul Clitunno (PG)',
+    place: 'Via Flaminia, Fonti del Clitunno', lat: 42.8290, lng: 12.7700, exact: false,
+    rule: { type: 'monthly', sunday: 1 }, start: '08:00', end: '20:00', stalls: 400,
+    kind: 'Antiquariato, usato, collezionismo', checked: 'ok', source: 'cosedicasa.com, Comune di Campello' },
+
+  { id: 'arezzo', name: 'Fiera Antiquaria di Arezzo', city: 'Arezzo (AR)', place: 'Piazza Grande e centro storico',
+    lat: 43.4632, lng: 11.8818, exact: true,
+    rule: { type: 'monthly', sunday: 1, saturdayBefore: true }, start: null, end: null,
+    kind: 'Antiquariato', checked: 'check', note: 'Orari da confermare.', source: 'virgilio.it (2025)' },
+
+  { id: 'spoleto', name: 'Mercatino delle Briciole', city: 'Spoleto (PG)', place: 'Piazza Giacomo Matteotti, centro storico',
+    lat: 42.7346, lng: 12.7380, exact: false,
+    rule: { type: 'monthly', sunday: 2 }, start: '08:00', end: '20:00', stalls: 30,
+    kind: 'Piccolo antiquariato, usato, libri', checked: 'ok', source: 'cosedicasa.com, Comune di Spoleto' },
+
+  { id: 'todi', name: 'Anticamente Todi', city: 'Todi (PG)', place: 'Loc. Ponte Rio, vicino all\'uscita E45 Todi-Orvieto',
+    lat: 42.7895, lng: 12.4115, exact: false,
+    rule: { type: 'monthly', sunday: 2 }, start: '09:00', end: '20:00',
+    kind: 'Piccolo antiquariato, collezionismo, vintage', checked: 'ok', source: 'cosedicasa.com (calendario 2026)' },
+
+  { id: 'santa-maria', name: "L'Antico fa Arte", city: 'Santa Maria degli Angeli, Assisi (PG)', place: 'Piazza della Porziuncola',
+    lat: 43.0580, lng: 12.5815, exact: true,
+    rule: { type: 'monthly', sunday: 2 }, start: null, end: null,
+    kind: 'Antiquariato', checked: 'check', note: 'Fonte del 2024: orari e continuità da confermare.', source: 'virgilio.it (2024)' },
+
+  { id: 'terni', name: 'Mercatino delle Anticherie', city: 'Terni (TR)', place: 'Piazzale Filippo Micheli',
+    lat: 42.5636, lng: 12.6427, exact: false,
+    rule: { type: 'monthly', sunday: 2, saturdayBefore: true, exceptMonths: [7, 8] }, start: '10:00', end: '19:00',
+    kind: 'Piccolo antiquariato, modernariato, vintage', checked: 'ok', source: 'cosedicasa.com' },
+
+  { id: 'orvieto', name: 'Anticamente Orvieto', city: 'Orvieto (TR)', place: 'Piazza della Repubblica e centro storico',
+    lat: 42.7183, lng: 12.1103, exact: true,
+    rule: { type: 'monthly', sunday: 3 }, start: '09:00', end: '20:00', stalls: 40,
+    kind: 'Piccolo antiquariato, collezionismo, vintage', checked: 'ok',
+    source: 'cosedicasa.com (agg. luglio 2026)' },
+
+  { id: 'passignano', name: 'Mercatino del Pidocchietto', city: 'Passignano sul Trasimeno (PG)', place: 'Centro storico',
+    lat: 43.1866, lng: 12.1360, exact: false,
+    rule: { type: 'monthly', sunday: 3 }, start: '08:00', end: '20:00', stalls: 40,
+    kind: 'Antiquariato, collezionismo', checked: 'ok', source: 'cosedicasa.com, Comune di Passignano' },
+
+  { id: 'bevagna', name: 'Mercatino di Bevagna', city: 'Bevagna (PG)', place: 'Centro storico (luogo da confermare)',
+    lat: 42.9333, lng: 12.6093, exact: false,
+    rule: { type: 'monthly', sunday: 3 }, start: null, end: null,
+    kind: 'Usato, antiquariato', checked: 'check', note: 'Indicato da Ribello; nessuna fonte online trovata: luogo e orari da confermare.', source: 'Ribello' },
+  { id: 'gubbio', name: 'Gubbio Antico', city: 'Gubbio (PG)', place: 'Corso Garibaldi, centro storico',
+    lat: 43.350864, lng: 12.580950, exact: true,
+    rule: { type: 'monthly', sunday: 3, exceptMonths: [5] }, start: null, end: null, stalls: 50,
+    kind: 'Piccolo antiquariato, vintage', checked: 'ok', note: 'Orari non indicati dalla fonte.', source: 'cosedicasa.com (agg. dicembre 2026)' },
+
+  { id: 'citta-di-castello', name: 'Retrò', city: 'Città di Castello (PG)', place: 'Piazza Matteotti (nov.-dic. piazza Garibaldi)',
+    lat: 43.457385, lng: 12.239430, exact: true,
+    rule: { type: 'monthly', sunday: 3 }, start: '08:30', end: '20:00', stalls: 120,
+    kind: 'Antiquariato, libri, rigatteria, collezionismo', checked: 'ok', source: 'cosedicasa.com, Comune di Città di Castello' },
+
+  { id: 'cortona', name: 'Ritorno al Passato', city: 'Cortona (AR)', place: 'Piazza Signorelli e vie vicine',
+    lat: 43.2752, lng: 11.9860, exact: true,
+    rule: { type: 'monthly', sunday: 4 }, start: '09:00', end: '18:00', stalls: 50,
+    kind: 'Antiquariato, modernariato, collezionismo', checked: 'check', note: 'Fonti del 2020-2024: da riconfermare.', source: 'ilturista.info, virgilio.it' },
+
+  { id: 'trevi', name: 'Mercatino delle Pulci', city: 'Trevi (PG)', place: 'Borgo medioevale, piazza Garibaldi',
+    lat: 42.8770, lng: 12.7480, exact: false,
+    rule: { type: 'monthly', sunday: 4 }, start: '09:00', end: '19:00', stalls: 50,
+    kind: 'Piccolo antiquariato, vintage, rigatteria', checked: 'ok',
+    source: 'cosedicasa.com (maggio 2026)' },
+
+  { id: 'perugia', name: 'Anticamente Perugia', city: 'Perugia (PG)', place: 'Giardini Carducci, piazza Italia, largo della Libertà',
+    lat: 43.1077, lng: 12.3888, exact: true,
+    rule: { type: 'monthly', sunday: 'last', saturdayBefore: true }, start: '09:00', end: '20:00', stalls: 70,
+    kind: 'Antiquariato, collezionismo, modernariato', checked: 'ok', source: 'cosedicasa.com' },
+
 ];
 
 const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const ORD = { 1: 'prima', 2: 'seconda', 3: 'terza', 4: 'quarta', last: 'ultima' };
 
-// --- When is it on next? ----------------------------------------------------------
+// --- Does the market take place on this day? -----------------------------------------
+function isMarketSunday(rule, day) {
+  if (day.getDay() !== 0) return false;
+  if (rule.exceptMonths && rule.exceptMonths.includes(day.getMonth() + 1)) return false;
+  const nth = Math.ceil(day.getDate() / 7);                                   // 1st, 2nd... Sunday of the month
+  const isLast = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 7).getMonth() !== day.getMonth();
+  return rule.sunday === 'last' ? isLast : rule.sunday === nth;
+}
+
+function isMarketDay(market, day) {
+  const r = market.rule;
+  if (r.type === 'weekly') return r.weekdays.includes(day.getDay());
+  if (isMarketSunday(r, day)) return true;
+  if (r.saturdayBefore && day.getDay() === 6) {
+    return isMarketSunday(r, new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1));
+  }
+  return false;
+}
+
 function minutes(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; }
 
 function nextOpening(market, now = new Date()) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  for (let add = 0; add <= 7; add++) {
+  const end = market.end ? minutes(market.end) : 19 * 60;          // unknown hours: assume it ends around 19
+  const start = market.start ? minutes(market.start) : 8 * 60;
+  for (let add = 0; add <= 130; add++) {   // long enough to skip summer breaks
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
-    if (!market.weekdays.includes(day.getDay())) continue;
-    if (add === 0 && nowMin >= minutes(market.end)) continue;          // today, but already over
-    const openNow = add === 0 && nowMin >= minutes(market.start);
-    return { date: day, openNow: openNow, daysAway: add };
+    if (!isMarketDay(market, day)) continue;
+    if (add === 0 && nowMin >= end) continue;
+    return { date: day, daysAway: add, openNow: add === 0 && nowMin >= start };
   }
   return null;
 }
 
-function describeWhen(market, now = new Date()) {
-  const next = nextOpening(market, now);
-  const hours = 'dalle ' + market.start.replace(':', '.') + ' alle ' + market.end.replace(':', '.');
-  const every = 'Ogni ' + market.weekdays.map(d => DAYS[d]).join(' e ') + ', ' + hours;
-  if (!next) return { every, next: '' };
-  if (next.openNow) return { every, next: 'Aperto adesso, fino alle ' + market.end.replace(':', '.'), open: true };
-  const label = next.daysAway === 0 ? 'oggi' : next.daysAway === 1 ? 'domani' :
-    DAYS[next.date.getDay()] + ' ' + next.date.getDate() + ' ' + MONTHS[next.date.getMonth()];
-  return { every, next: 'Prossima volta: ' + label + ', ' + hours };
+// --- Words -------------------------------------------------------------------------
+function hoursText(m) {
+  return m.start ? 'dalle ' + m.start.replace(':', '.') + ' alle ' + m.end.replace(':', '.') : 'orari da confermare';
 }
-
-// --- Map --------------------------------------------------------------------------
-const map = L.map('map').setView([43.07, 12.55], 9);   // Umbria
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  maxZoom: 19,
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-}).addTo(map);
+function ruleText(m) {
+  const r = m.rule;
+  let t = r.type === 'weekly'
+    ? 'Ogni ' + r.weekdays.map(d => DAYS[d]).join(' e ')
+    : ORD[r.sunday][0].toUpperCase() + ORD[r.sunday].slice(1) + ' domenica del mese' + (r.saturdayBefore ? ' e sabato prima' : '');
+  if (r.exceptMonths) t += ' (tranne ' + r.exceptMonths.map(x => MONTHS[x - 1]).join(' e ') + ')';
+  return t + ', ' + hoursText(m);
+}
+function nextText(m, now = new Date()) {
+  const n = nextOpening(m, now);
+  if (!n) return { text: '' };
+  if (n.openNow) return { text: 'Aperto adesso' + (m.end ? ', fino alle ' + m.end.replace(':', '.') : ''), open: true, n };
+  const label = n.daysAway === 0 ? 'oggi' : n.daysAway === 1 ? 'domani' :
+    DAYS[n.date.getDay()] + ' ' + n.date.getDate() + ' ' + MONTHS[n.date.getMonth()];
+  return { text: 'Prossima volta: ' + label, n };
+}
 
 function clean(t) {
   return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 
-const markers = {};
-MARKETS.forEach(m => {
-  const when = describeWhen(m);
-  markers[m.id] = L.marker([m.lat, m.lng]).addTo(map).bindPopup(
-    '<strong>' + clean(m.name) + '</strong><br>' + clean(m.place) + ', ' + clean(m.city) +
-    '<br>' + clean(when.every) + '<br><span class="when' + (when.open ? ' open' : '') + '">' + clean(when.next) + '</span>');
-});
+// --- Map -----------------------------------------------------------------------------
+if (typeof L !== 'undefined') {
+  window.map = L.map('map');
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  window.markers = {};
+  MARKETS.forEach(m => {
+    const w = nextText(m);
+    markers[m.id] = L.marker([m.lat, m.lng]).addTo(map).bindPopup(
+      '<strong>' + clean(m.name) + '</strong><br>' + clean(m.place) + ', ' + clean(m.city) +
+      '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
+      (m.exact ? '' : '<br><em>Posizione indicativa</em>'));
+  });
+  map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+}
 
-document.getElementById('list').innerHTML = MARKETS.map(m => {
-  const when = describeWhen(m);
-  return '<div class="market" data-id="' + m.id + '"><h2>' + clean(m.name) + '</h2>' +
-    clean(m.place) + ', ' + clean(m.city) + '<br>' + clean(when.every) +
-    '<br><span class="when' + (when.open ? ' open' : '') + '">' + clean(when.next) + '</span>' +
-    '<br><span class="tag">' + clean(m.kind) + '</span></div>';
-}).join('');
+// --- List, soonest first -------------------------------------------------------------
+const sorted = MARKETS.map(m => ({ m, w: nextText(m) }))
+  .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
+
+document.getElementById('list').innerHTML = sorted.map(({ m, w }) =>
+  '<div class="market" data-id="' + m.id + '"><h2>' + clean(m.name) + '</h2>' +
+  clean(m.city) + ' · ' + clean(m.place) + '<br>' + clean(ruleText(m)) +
+  '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
+  '<br><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
+  ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span>' +
+  (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
+  '<div class="source">Fonte: ' + clean(m.source) + (m.exact ? '' : ' · posizione indicativa') + '</div></div>'
+).join('');
 
 document.getElementById('list').addEventListener('click', e => {
   const card = e.target.closest('.market');
-  if (!card) return;
+  if (!card || typeof L === 'undefined') return;
   const m = MARKETS.find(x => x.id === card.dataset.id);
-  map.setView([m.lat, m.lng], 16);
+  map.setView([m.lat, m.lng], 15);
   markers[m.id].openPopup();
   window.scrollTo(0, 0);
 });
-
-// With a single market, start already zoomed on it
-if (MARKETS.length === 1) map.setView([MARKETS[0].lat, MARKETS[0].lng], 14);
 </script>
 </body>
 </html>
