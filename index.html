@@ -48,7 +48,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v25): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v27): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -59,7 +59,7 @@
     <input id="basePrice" inputmode="decimal" placeholder="es. 2">
     <button id="startButton">Inizia</button>
     <button class="secondary" id="openListButton">La mia lista (<span id="count">0</span>)</button>
-    <p><a href="mappa.html" style="color:#c2410c">Mappa dei mercatini</a></p>
+    <p><a href="mappa.html#mappa" style="color:#c2410c">Mappa dei mercatini</a> · <a href="mappa.html#calendario" style="color:#c2410c">Calendario</a></p>
   </section>
 
   <!-- 2. Photo 1: cover -->
@@ -124,6 +124,7 @@
 
   <!-- 5. List -->
   <section id="screenList" class="screen">
+    <button class="link" id="listTopBack" style="margin:0 0 6px">&larr; Torna all'inizio</button>
     <h2>La mia lista</h2>
     <p id="listSummary"></p>
     <label for="searchBox">Cerca nel catalogo</label>
@@ -136,7 +137,6 @@
     </table>
 
     <button id="openPublishButton">Metti il mio banco online</button>
-    <button class="secondary" id="csvButton">Scarica l'elenco (per Excel)</button>
     <button class="secondary" id="backToStartButton">Torna all'inizio</button>
 
     <h2>Cambia il prezzo di una scatola intera</h2>
@@ -146,11 +146,13 @@
     <input id="boxPrice" inputmode="decimal" placeholder="es. 1">
     <button id="applyBoxPriceButton">Applica a tutta la scatola</button>
 
+    <p style="margin-top:24px"><button class="link" id="csvButton">Scarica l'elenco per Excel</button></p>
     <button class="link" id="clearButton">Cancella tutta la lista</button>
   </section>
 
   <!-- 6. Edit one saved book -->
   <section id="screenPublish" class="screen">
+    <button class="link" id="publishTopBack" style="margin:0 0 6px">&larr; Torna alla lista</button>
     <h2>Il mio banco online</h2>
     <p class="step">Chi apre la mappa vede i tuoi libri nei mercatini che scegli qui. Il numero della scatola resta solo tuo.</p>
     <label for="stallName">Nome del banco</label>
@@ -827,6 +829,8 @@ function openPublish() {
 }
 $('openPublishButton').addEventListener('click', openPublish);
 $('publishBackButton').addEventListener('click', openList);
+$('publishTopBack').addEventListener('click', openList);
+$('listTopBack').addEventListener('click', () => $('backToStartButton').click());
 $('stallName').addEventListener('input', showStallCode);
 $('publishButton').addEventListener('click', async () => {
   const s = loadSeller();
@@ -840,7 +844,7 @@ $('publishButton').addEventListener('click', async () => {
   const telegram = $('stallTelegram').value.trim().replace(/^@/, '');
   const secret = s.secret || newSecret();
   const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
-    isbn: x.isbn, condition: x.condition, price: x.price, cover: x.cover }));
+    isbn: x.isbn, year: x.year, condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect }));
   $('publishButton').disabled = true;
   $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' libro…' : ' libri…');
   try {

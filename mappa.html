@@ -21,6 +21,13 @@
   .note { font-size: 14px; color: #713f12; margin-top: 6px; }
   .source { font-size: 13px; color: #555; margin-top: 4px; }
   a { color: #c2410c; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 10px; }
+  .tab { flex: 1; text-align: center; padding: 10px 6px; font-size: 16px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; text-decoration: none; cursor: pointer; font-family: inherit; }
+  .tab.on { background: #c2410c; color: #fff; }
+  .calday { margin: 14px 0 6px; font-weight: 700; }
+  .calday::first-letter { text-transform: uppercase; }
+  .calmarket { display: block; width: 100%; text-align: left; border: 1px solid #ddd; border-radius: 6px; padding: 8px 10px; margin: 4px 0; background: #fff; font-size: 15px; cursor: pointer; font-family: inherit; }
+  .calmarket.mine { border-color: #c2410c; }
   .back { background: none; border: 0; color: #c2410c; font-size: 16px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
   .seller { border: 2px solid #c2410c; border-radius: 8px; padding: 12px; margin-top: 8px; }
   .seller h3 { margin: 0 0 4px; }
@@ -28,6 +35,14 @@
   .item { border: 1px solid #ddd; border-radius: 6px; padding: 8px; font-size: 14px; }
   .item img { width: 100%; height: 150px; object-fit: cover; border-radius: 4px; background: #f3f3f3; }
   .item .price { font-weight: 700; color: #c2410c; }
+  .item { cursor: pointer; }
+  #sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: none; z-index: 2000; overflow-y: auto; }
+  #sheet .card { background: #fff; max-width: 560px; margin: 16px auto; border-radius: 10px; padding: 16px; }
+  #sheet .photos { display: flex; gap: 8px; overflow-x: auto; margin: 8px 0; }
+  #sheet .photos figure { margin: 0; flex: 0 0 auto; text-align: center; font-size: 13px; color: #555; }
+  #sheet .photos img { height: 260px; border-radius: 6px; background: #f3f3f3; display: block; }
+  #sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0; }
+  #sheet dt { color: #555; } #sheet dd { margin: 0; }
   .ask { display: inline-block; padding: 4px 10px; border-radius: 14px; color: #fff; text-decoration: none; font-size: 13px; margin: 2px 4px 2px 0; }
   .ask.wa { background: #1f9d55; } .ask.tg { background: #2a8bd0; }
   input[type=search] { font-size: 17px; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; }
@@ -35,11 +50,22 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mappa dei mercatini (v7) · <a href="./">Carica inventario</a></p>
+  <p class="step">Mercatini (v9)</p>
+  <nav class="tabs">
+    <a href="./" class="tab">&larr; Inizio</a>
+    <button class="tab" id="tabMap">Mappa</button>
+    <button class="tab" id="tabCal">Calendario</button>
+  </nav>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
-  <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca un mercatino per vedere espositori e articoli.</p>
-  <div id="list"></div>
+  <div id="list">
+    <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca un mercatino per vedere espositori e articoli.</p>
+    <div id="cards"></div>
+  </div>
+  <section id="calendar" style="display:none">
+    <p class="step">I mercatini delle prossime 8 settimane, giorno per giorno. Tocca un mercatino per vedere espositori e articoli.</p>
+    <div id="calDays"></div>
+  </section>
 
   <!-- Market page: exhibitors and their items (buyer's view) -->
   <section id="detail" style="display:none">
@@ -49,6 +75,7 @@
     <div id="sellers"></div>
   </section>
 
+<div id="sheet"><div class="card" id="sheetCard"></div></div>
 <script>
 // --- The markets -------------------------------------------------------------------
 // rule.type 'weekly': every week on rule.weekdays (0 = domenica ... 6 = sabato)
@@ -219,7 +246,7 @@ if (typeof L !== 'undefined') {
 const sorted = MARKETS.map(m => ({ m, w: nextText(m) }))
   .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
 
-document.getElementById('list').innerHTML = sorted.map(({ m, w }) =>
+document.getElementById('cards').innerHTML = sorted.map(({ m, w }) =>
   '<div class="market" data-id="' + m.id + '"><h2>' + clean(m.name) + '</h2>' +
   clean(m.city) + ' · ' + clean(m.place) + '<br>' + clean(ruleText(m)) +
   '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
@@ -240,14 +267,14 @@ const safeImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test
 async function openMarket(id) {
   const m = MARKETS.find(x => x.id === id);
   if (!m) return;
+  shownMarket = m;
   const w = nextText(m);
   document.getElementById('detailHead').innerHTML =
     '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
     '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>';
   const box = document.getElementById('sellers');
   box.innerHTML = '<p class="step">Carico gli espositori…</p>';
-  document.getElementById('list').style.display = 'none';
-  document.getElementById('detail').style.display = 'block';
+  showView('detail');
   if (typeof L !== 'undefined') { map.setView([m.lat, m.lng], 15); markers[m.id].openPopup(); }
   window.scrollTo(0, 0);
   try {
@@ -276,9 +303,18 @@ async function openMarket(id) {
   document.getElementById('itemSearch').addEventListener('input', e => renderItems(m, e.target.value));
 }
 
+// Date of the next market the seller can still bring the item to (not today: today is too late)
+function askDate(m, now = new Date()) {
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const n = nextOpening(m, tomorrow);
+  if (!n) return '';
+  const d = n.date;
+  return (n.daysAway === 0 ? 'domani, ' : '') + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ';
+}
+
 function askLinks(s, m, b) {
   const text = 'Ciao, ho visto su Ribello ' + (b ? '«' + b.title + '»' + (b.author ? ' di ' + b.author : '') + (b.price ? ' a ' + String(b.price).replace('.', ',') + ' €' : '') : 'il tuo banco') +
-    '. Me lo porti al mercatino «' + m.name + '» (' + m.city + ')?';
+    '. Me lo porti ' + askDate(m) + 'al mercatino «' + m.name + '» (' + m.city.replace(/\s*\([A-Z]{2}\)$/, '') + ')?';
   let html = '';
   if (s.whatsapp) html += '<a class="ask wa" target="_blank" rel="noopener" href="https://wa.me/' + encodeURIComponent(s.whatsapp) + '?text=' + encodeURIComponent(text) + '">WhatsApp</a>';
   if (s.telegram) html += '<a class="ask tg" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(s.telegram) + '">Telegram</a>';
@@ -297,25 +333,98 @@ function renderItems(m, query) {
     return '<div class="seller"><h3>' + clean(s.name) + '</h3>' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') +
       (links ? '<div style="margin-top:6px">Scrivi al venditore: ' + links + '</div>' : '') +
       '<div class="items">' + shown.map(b =>
-        '<div class="item">' + (safeImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<img alt="">') +
+        '<div class="item" data-seller="' + clean(s.seller) + '" data-item="' + clean(String(b.id)) + '">' + (safeImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<img alt="">') +
         '<strong>' + clean(b.title) + '</strong><br>' + clean(b.author) +
         (b.genre ? '<br><span style="color:#555">' + clean(b.genre) + '</span>' : '') +
-        '<br>' + clean(b.condition) + (b.price != null && b.price !== '' ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') +
+        '<br>' + clean(b.condition) + (b.photos > 1 ? ' · ' + b.photos + ' foto' : '') + (b.price != null && b.price !== '' ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') +
         (askLinks(s, m, b) ? '<div style="margin-top:6px">Chiedilo: ' + askLinks(s, m, b) + '</div>' : '') + '</div>'
       ).join('') + '</div></div>';
   }).join('');
   document.getElementById('itemCount').textContent = words.length ? (found ? found + (found === 1 ? ' trovato' : ' trovati') : 'Nessun libro trovato') : '';
 }
 
+// --- Item card: all photos and details ------------------------------------------------
+let shownMarket = null;
+async function openItem(sellerId, itemId) {
+  const s = shownSellers.find(x => x.seller === sellerId);
+  const sheet = document.getElementById('sheet'), card = document.getElementById('sheetCard');
+  card.innerHTML = '<p class="step">Carico le foto…</p>';
+  sheet.style.display = 'block';
+  let b;
+  try {
+    const r = await fetch(API + '/catalog/' + encodeURIComponent(sellerId) + '/item/' + encodeURIComponent(itemId));
+    b = (await r.json()).item;
+  } catch (e) { b = null; }
+  if (!b) { b = s && s.items.find(x => String(x.id) === itemId); }
+  if (!b) { card.innerHTML = '<p>Questo articolo non c\'è più.</p><button id="sheetClose">Chiudi</button>'; return; }
+  const photos = [['Copertina', b.cover], ['Retro', b.back], ['Difetto', b.defect]].filter(p => safeImg(p[1]));
+  const row = (k, v) => v ? '<dt>' + k + '</dt><dd>' + clean(v) + '</dd>' : '';
+  const links = s ? askLinks(s, shownMarket, b) : '';
+  card.innerHTML =
+    '<h2 style="margin:0 0 4px">' + clean(b.title) + '</h2>' + clean(b.author) +
+    (photos.length ? '<div class="photos">' + photos.map(p => '<figure><img src="' + p[1] + '" alt="' + p[0] + '"><figcaption>' + p[0] + '</figcaption></figure>').join('') + '</div>' : '') +
+    '<dl>' + row('Prezzo', b.price != null && b.price !== '' ? String(b.price).replace('.', ',') + ' €' : '') + row('Condizioni', b.condition) +
+    row('Genere', b.genre) + row('Editore', b.publisher) + row('Anno', b.year) + row('ISBN', b.isbn) + row('Venditore', s ? s.name : '') + '</dl>' +
+    (links ? '<p>Chiedilo al venditore: ' + links + '</p>' : '') +
+    '<button id="sheetClose">Chiudi</button>';
+}
+document.getElementById('sheet').addEventListener('click', e => {
+  if (e.target.id === 'sheet' || e.target.id === 'sheetClose') document.getElementById('sheet').style.display = 'none';
+});
+document.getElementById('sellers').addEventListener('click', e => {
+  if (e.target.closest('a')) return;            // WhatsApp / Telegram buttons work on their own
+  const it = e.target.closest('.item');
+  if (it) openItem(it.dataset.seller, it.dataset.item);
+});
+
+// --- Views: Mappa / Calendario / market page --------------------------------------------
+let lastView = 'map';
+function showView(v) {
+  if (v !== 'detail') lastView = v;
+  document.getElementById('map').style.display = v === 'cal' ? 'none' : 'block';
+  document.getElementById('list').style.display = v === 'map' ? 'block' : 'none';
+  document.getElementById('calendar').style.display = v === 'cal' ? 'block' : 'none';
+  document.getElementById('detail').style.display = v === 'detail' ? 'block' : 'none';
+  document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
+  document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
+  document.getElementById('backToList').innerHTML = '&larr; ' + (lastView === 'cal' ? 'Torna al calendario' : 'Tutti i mercatini');
+  if (typeof L !== 'undefined' && v !== 'cal') {
+    map.invalidateSize();
+    if (v === 'map') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+  }
+  if (v !== 'detail') history.replaceState(null, '', v === 'cal' ? '#calendario' : '#mappa');
+  window.scrollTo(0, 0);
+}
+
+function renderCalendar(now = new Date()) {
+  const out = [];
+  for (let add = 0; add < 56; add++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+    const todays = MARKETS.filter(m => isMarketDay(m, day));
+    if (!todays.length) continue;
+    const label = (add === 0 ? 'oggi, ' : add === 1 ? 'domani, ' : '') + DAYS[day.getDay()] + ' ' + day.getDate() + ' ' + MONTHS[day.getMonth()];
+    out.push('<div class="calday">' + label + '</div>' + todays.map(m =>
+      '<button class="calmarket' + (m.mine ? ' mine' : '') + '" data-id="' + m.id + '"><strong>' + clean(m.name) + '</strong><br>' +
+      clean(m.city) + (m.start ? ' · ' + m.start.replace(':', '.') + (m.end ? '-' + m.end.replace(':', '.') : '') : '') +
+      (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') + '</button>').join(''));
+  }
+  document.getElementById('calDays').innerHTML = out.join('') || '<p class="step">Nessun mercatino nelle prossime 8 settimane.</p>';
+}
+renderCalendar();
+
 document.getElementById('list').addEventListener('click', e => {
   const card = e.target.closest('.market');
   if (card) openMarket(card.dataset.id);
 });
-document.getElementById('backToList').addEventListener('click', () => {
-  document.getElementById('detail').style.display = 'none';
-  document.getElementById('list').style.display = 'block';
-  if (typeof L !== 'undefined') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+document.getElementById('calendar').addEventListener('click', e => {
+  const b = e.target.closest('.calmarket');
+  if (b) openMarket(b.dataset.id);
 });
+document.getElementById('tabMap').addEventListener('click', () => showView('map'));
+document.getElementById('tabCal').addEventListener('click', () => showView('cal'));
+document.getElementById('backToList').addEventListener('click', () => showView(lastView));
+showView(location.hash === '#calendario' ? 'cal' : 'map');
+window.addEventListener('hashchange', () => showView(location.hash === '#calendario' ? 'cal' : 'map'));
 </script>
 </body>
 </html>
