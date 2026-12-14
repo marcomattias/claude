@@ -48,7 +48,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v24): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v25): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -135,7 +135,8 @@
       <tbody id="listBody"></tbody>
     </table>
 
-    <button id="csvButton">Scarica l'elenco (per Excel)</button>
+    <button id="openPublishButton">Metti il mio banco online</button>
+    <button class="secondary" id="csvButton">Scarica l'elenco (per Excel)</button>
     <button class="secondary" id="backToStartButton">Torna all'inizio</button>
 
     <h2>Cambia il prezzo di una scatola intera</h2>
@@ -149,6 +150,23 @@
   </section>
 
   <!-- 6. Edit one saved book -->
+  <section id="screenPublish" class="screen">
+    <h2>Il mio banco online</h2>
+    <p class="step">Chi apre la mappa vede i tuoi libri nei mercatini che scegli qui. Il numero della scatola resta solo tuo.</p>
+    <label for="stallName">Nome del banco</label>
+    <input id="stallName" placeholder="es. I libri di Marco" maxlength="60">
+    <p class="step" id="stallCodeLine"></p>
+    <label>Dove porti i libri (anche più di uno)</label>
+    <div id="marketChecks"></div>
+    <label for="stallWhatsapp">WhatsApp, per chi vuole chiederti un libro (facoltativo)</label>
+    <input id="stallWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
+    <label for="stallTelegram">Nome utente Telegram (facoltativo)</label>
+    <input id="stallTelegram" placeholder="es. marcolibri" autocapitalize="off" autocorrect="off">
+    <button id="publishButton">Pubblica il mio banco</button>
+    <p id="publishResult"></p>
+    <button class="secondary" id="publishBackButton">Torna alla lista</button>
+  </section>
+
   <section id="screenEdit" class="screen">
     <h2>Modifica libro</h2>
     <p class="step">Tocca la foto per girarla.</p>
@@ -502,7 +520,7 @@ function renderRows() {
     ? (shown.length ? shown.length + (shown.length === 1 ? ' libro trovato' : ' libri trovati') : 'Nessun libro trovato')
     : '';
   $('listBody').innerHTML = shown.map(x =>
-    '<tr data-id="' + x.id + '" style="cursor:pointer"><td>' + (x.cover ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
+    '<tr data-id="' + x.id + '" style="cursor:pointer"><td>' + (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.cover || '') ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
     '<td><strong>' + clean(x.title) + '</strong><br>' + clean(x.author) + '<br><span style="color:#555">' + clean(x.condition) + (x.genre ? ' · ' + clean(x.genre) : '') + '</span></td>' +
     '<td><strong>' + clean(x.box) + '</strong></td><td>' + (x.price ? clean(x.price.replace('.', ',')) + ' €' : '') + '</td>' +
     '<td><button class="sold" data-sold="' + x.id + '">Venduto</button></td></tr>').join('');
@@ -763,6 +781,89 @@ function toGenre(categories) {
 }
 
 // --- Messages -------------------------------------------------------------------
+// --- Online stall (Ribello server) -------------------------------------------------
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const SELLER_KEY = 'ribello.seller';
+const MARKET_NAMES = [
+  ['bastia', 'Car Boot Sale Umbria, Bastia Umbra'], ['pissignano', 'Pissignano, Campello sul Clitunno'],
+  ['arezzo', 'Fiera Antiquaria di Arezzo'], ['spoleto', 'Mercatino delle Briciole, Spoleto'],
+  ['todi', 'Anticamente Todi'], ['santa-maria', "L'Antico fa Arte, Santa Maria degli Angeli"],
+  ['terni', 'Mercatino delle Anticherie, Terni'], ['orvieto', 'Anticamente Orvieto'],
+  ['passignano', 'Mercatino del Pidocchietto, Passignano'], ['bevagna', 'Mercatino di Bevagna'],
+  ['gubbio', 'Gubbio Antico'], ['citta-di-castello', 'Retrò, Città di Castello'],
+  ['cortona', 'Ritorno al Passato, Cortona'], ['trevi', 'Mercatino delle Pulci, Trevi'],
+  ['perugia', 'Anticamente Perugia']
+];
+function loadSeller() { try { return JSON.parse(localStorage.getItem(SELLER_KEY)) || {}; } catch (e) { return {}; } }
+function saveSeller(x) { try { localStorage.setItem(SELLER_KEY, JSON.stringify(x)); } catch (e) {} }
+function slugify(t) {
+  return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+}
+function newSecret() {
+  const a = new Uint8Array(18); crypto.getRandomValues(a);
+  return [...a].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function stallCode() {
+  const s = loadSeller();
+  return s.code || slugify($('stallName').value);
+}
+function showStallCode() {
+  const c = stallCode();
+  $('stallCodeLine').textContent = c.length >= 3 ? 'Codice del banco: ' + c + (loadSeller().code ? ' (fisso)' : '') : 'Il nome deve avere almeno 3 lettere.';
+}
+function openPublish() {
+  const s = loadSeller();
+  $('stallName').value = s.name || '';
+  $('stallWhatsapp').value = s.whatsapp || '';
+  $('stallTelegram').value = s.telegram || '';
+  const chosen = s.markets || ['bastia'];
+  $('marketChecks').innerHTML = MARKET_NAMES.map(([id, label]) =>
+    '<label style="display:block;font-weight:normal;margin:6px 0"><input type="checkbox" value="' + id + '"' +
+    (chosen.includes(id) ? ' checked' : '') + ' style="width:auto;margin-right:8px">' + label + '</label>').join('');
+  $('publishResult').textContent = s.published ? 'Ultima pubblicazione: ' + new Date(s.published).toLocaleString('it-IT') : '';
+  showStallCode();
+  show('screenPublish');
+}
+$('openPublishButton').addEventListener('click', openPublish);
+$('publishBackButton').addEventListener('click', openList);
+$('stallName').addEventListener('input', showStallCode);
+$('publishButton').addEventListener('click', async () => {
+  const s = loadSeller();
+  const name = $('stallName').value.trim();
+  const code = stallCode();
+  if (code.length < 3) return showMessage('Scrivi il nome del banco (almeno 3 lettere).', true);
+  const markets = [...document.querySelectorAll('#marketChecks input:checked')].map(x => x.value);
+  if (!markets.length) return showMessage('Scegli almeno un mercatino.', true);
+  let whatsapp = $('stallWhatsapp').value.replace(/[^0-9]/g, '');
+  if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
+  const telegram = $('stallTelegram').value.trim().replace(/^@/, '');
+  const secret = s.secret || newSecret();
+  const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+    isbn: x.isbn, condition: x.condition, price: x.price, cover: x.cover }));
+  $('publishButton').disabled = true;
+  $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' libro…' : ' libri…');
+  try {
+    const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
+      body: JSON.stringify({ name, markets, whatsapp, telegram, items }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 403) {
+      $('publishResult').textContent = 'Il codice "' + code + '" è già di un altro banco: cambia il nome.';
+      return;
+    }
+    if (!r.ok) { $('publishResult').textContent = 'Il server ha risposto con un errore (' + r.status + '). Riprova tra poco.'; return; }
+    saveSeller({ code, name, markets, whatsapp, telegram, secret, published: d.updated });
+    $('publishResult').textContent = 'Fatto: ' + d.count + (d.count === 1 ? ' libro online' : ' libri online') +
+      ' in ' + markets.length + (markets.length === 1 ? ' mercatino.' : ' mercatini.') + ' Ripubblica ogni volta che aggiungi o vendi libri.';
+    showStallCode();
+  } catch (e) {
+    $('publishResult').textContent = 'Non riesco a raggiungere il server: controlla la connessione e riprova.';
+  } finally {
+    $('publishButton').disabled = false;
+  }
+});
+
 function showMessage(text, warning) {
   $('message').textContent = text;
   $('message').className = warning ? 'warning' : '';
