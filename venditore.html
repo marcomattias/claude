@@ -46,6 +46,7 @@
   @keyframes flash { from { opacity: .2; } to { opacity: 1; } }
   .mprice { background: #f3f7ff; border: 1px solid #2a81cb; border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 15px; }
   .valert { margin-top: 6px; color: #b91c1c; font-weight: 700; }
+  .remind { background: #fff3c4; border: 2px solid #facc15; border-radius: 8px; padding: 10px; margin: 0 0 10px; font-size: 16px; }
   .ownerbox { border: 2px solid #c2410c; border-radius: 12px; padding: 12px; margin: 12px 0 6px; background: #fffaf6; }
   .profile { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
   .strip { display: flex; gap: 6px; overflow-x: auto; }
@@ -70,7 +71,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Venditore (v34) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Venditore (v36) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -84,9 +85,23 @@
       <input id="basePrice" inputmode="decimal" placeholder="es. 2">
       <button id="startButton">Inizia</button>
     </div>
+    <div class="ownerbox" id="shotBox">
+      <div id="shotReminder"></div>
+      <h3 style="margin:0">Carica le foto del banco</h3>
+      <p class="step" style="margin:2px 0 0">Una foto a ogni mercatino: chi visita la tua scheda vede gli ultimi banchi.</p>
+      <label for="shotMarket">Mercatino</label>
+      <select id="shotMarket"></select>
+      <label for="shotDate">Giorno</label>
+      <input id="shotDate" type="date">
+      <label for="shotInput">Foto (fino a 4)</label>
+      <input type="file" id="shotInput" accept="image/*" multiple>
+      <div class="thumbs" id="shotPreview"></div>
+      <button id="shotSend">Pubblica le foto del banco</button>
+      <p id="shotMsg" class="step"></p>
+    </div>
     <button class="secondary" id="openListButton">La mia lista (<span id="count">0</span>)</button>
-    <button class="secondary" id="startPublishButton">La mia scheda pubblica</button>
-    <p><a href="./" style="color:#c2410c">Home</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa dei mercatini</a> · <a href="mappa.html#calendario" style="color:#c2410c">Calendario</a><span id="adminLink" style="display:none"> · <a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
+    <button class="secondary" id="startPublishButton">Il mio profilo</button>
+    <p><span id="adminLink" style="display:none"><a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
   </section>
 
   <!-- Public seller page, what buyers see (venditore.html?v=code) -->
@@ -195,8 +210,8 @@
 
   <!-- 6. Edit one saved book -->
   <section id="screenPublish" class="screen">
-    <button class="link" id="publishTopBack" style="margin:0 0 6px">&larr; Torna alla lista</button>
-    <h2>La mia scheda pubblica</h2>
+    <button class="link" id="publishTopBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <h2>Il mio profilo</h2>
     <p class="step">È quello che vede chi ti cerca: foto, passioni, dove trovarti e i tuoi oggetti. Il numero della scatola resta solo tuo.</p>
     <label for="stallName">Il tuo nome o quello del banco</label>
     <input id="stallName" placeholder="es. Marco Mattia" maxlength="60">
@@ -214,7 +229,7 @@
     <input id="stallTelegram" placeholder="es. marcolibri" autocapitalize="off" autocorrect="off">
     <button id="publishButton">Pubblica la mia scheda</button>
     <p id="publishResult"></p>
-    <button class="secondary" id="publishBackButton">Torna alla lista</button>
+    <button class="secondary" id="publishBackButton">Indietro</button>
   </section>
 
   <section id="screenEdit" class="screen">
@@ -954,10 +969,13 @@ function openPublish() {
   showStallCode();
   show('screenPublish');
 }
-$('openPublishButton').addEventListener('click', openPublish);
-$('startPublishButton').addEventListener('click', openPublish);
-$('publishBackButton').addEventListener('click', openList);
-$('publishTopBack').addEventListener('click', openList);
+// "Indietro" goes back to where the public card was opened from: the start page or the list
+let publishFrom = 'start';
+$('openPublishButton').addEventListener('click', () => { publishFrom = 'list'; openPublish(); });
+$('startPublishButton').addEventListener('click', () => { publishFrom = 'start'; openPublish(); });
+const publishBack = () => { if (publishFrom === 'list') openList(); else { renderOwnerCard(); refreshCount(); show('screenStart'); } };
+$('publishBackButton').addEventListener('click', publishBack);
+$('publishTopBack').addEventListener('click', publishBack);
 $('listTopBack').addEventListener('click', () => $('backToStartButton').click());
 $('stallName').addEventListener('input', showStallCode);
 $('publishButton').addEventListener('click', async () => {
@@ -988,7 +1006,7 @@ $('publishButton').addEventListener('click', async () => {
     if (!r.ok) { $('publishResult').textContent = 'Il server ha risposto con un errore (' + r.status + '). Riprova tra poco.'; return; }
     saveSeller({ code, name, markets, whatsapp, telegram, passion, stallPhotos, secret, published: d.updated });
     renderOwnerCard();
-    $('publishResult').innerHTML = '<a href="venditore.html?v=' + code + '" style="color:#c2410c">Guarda la tua scheda come la vedono gli altri</a><br>';
+    $('publishResult').innerHTML = '<a href="venditore.html?v=' + code + '" style="color:#c2410c">Guarda il tuo profilo come lo vedono gli altri</a><br>';
     $('publishResult').insertAdjacentText('afterbegin', 'Fatto: ' + d.count + (d.count === 1 ? ' articolo online' : ' articoli online') +
       ' in ' + markets.length + (markets.length === 1 ? ' mercatino.' : ' mercatini.') + ' Ripubblica ogni volta che aggiungi o vendi qualcosa. ');
     showStallCode();
@@ -1018,15 +1036,16 @@ function profileHtml(p, isOwner, between) {
   const wa = String(p.whatsapp || '').replace(/[^0-9]/g, '');
   const cats = {};
   (p.items || []).forEach(b => cats[b.category || 'libri'] = (cats[b.category || 'libri'] || 0) + 1);
+  // order: name, passion, where to find them, contacts, then the rows of objects
   return '<div class="profile">' +
     '<h2 style="margin:0 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
     (p.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(p.passion) + '</p>' : '') +
-    (between || '') +
-    ((p.markets || []).length ? '<h3 style="margin:12px 0 4px">Dove trovarlo</h3><ul class="where">' +
+    ((p.markets || []).length ? '<h3 style="margin:10px 0 4px">Dove trovarlo</h3><ul class="where">' +
       p.markets.map(id => '<li><a href="mappa.html#mappa">' + esc(marketName(id)) + '</a></li>').join('') + '</ul>' : '') +
-    (!isOwner && (wa || p.telegram) ? '<p>Scrivi al venditore: ' +
+    (!isOwner && (wa || p.telegram) ? '<p style="margin:8px 0 0">Scrivi al venditore: ' +
       (wa ? '<a class="askbtn wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao, ho visto la tua scheda su Ribello.') + '">WhatsApp</a>' : '') +
       (p.telegram ? '<a class="askbtn tg" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(p.telegram) + '">Telegram</a>' : '') + '</p>' : '') +
+    (between || '') +
     '</div>';
 }
 function itemCard(b, wa) {
@@ -1055,8 +1074,8 @@ function renderOwnerCard() {
   const s = loadSeller();
   const local = { name: s.name, passion: s.passion, stallPhotos: s.stallPhotos, markets: s.markets, items: loadList() };
   $('ownerCard').innerHTML = s.code
-    ? profileHtml(local, true) + '<p><a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">Guarda la tua scheda come la vedono gli altri →</a></p>'
-    : '<div class="profile"><h2 style="margin:0 0 4px">Venditore</h2><p class="step" style="margin:0">Carica i tuoi oggetti, poi crea la tua scheda pubblica: foto del banco, passioni e dove trovarti.</p></div>';
+    ? profileHtml(local, true) + '<p><a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">Guarda il tuo profilo come lo vedono gli altri →</a></p>'
+    : '<div class="profile"><h2 style="margin:0 0 4px">Venditore</h2><p class="step" style="margin:0">Carica i tuoi oggetti, poi crea il tuo profilo: passioni, foto del banco e dove trovarti.</p></div>';
 }
 // visitor: venditore.html?v=code
 async function openPublicProfile(code) {
@@ -1066,8 +1085,24 @@ async function openPublicProfile(code) {
   let p;
   try { const r = await fetch(API + '/catalog/' + encodeURIComponent(code)); p = await r.json(); } catch (e) { p = null; }
   if (!p || !p.updated) { box.innerHTML = '<p>Questa scheda non esiste o non è ancora pubblicata.</p>'; return; }
-  box.innerHTML = profileHtml(p, false, itemsHtml(p)) + bancoHtml(p) +
+  const own = loadSeller().code === code;
+  box.innerHTML = '<button class="link" id="pubBack" style="margin:0 0 8px">&larr; ' + (own ? 'Torna al tuo profilo' : 'Indietro') + '</button>' +
+    profileHtml(p, false, itemsHtml(p)) + '<div id="shotsArea">' + bancoHtml(p) + '</div>' +
     '<div id="pSheet" class="psheet"><div class="pcard" id="pCard"></div></div>';
+  // photos of the stall at the last markets, newest first
+  fetch(API + '/catalog/' + encodeURIComponent(code) + '/stall').then(r => r.json()).then(d => {
+    if (!d.shots || !d.shots.length) return;
+    $('shotsArea').innerHTML = '<h3 class="rowtitle">Il banco agli ultimi mercatini</h3>' + d.shots.map(x => {
+      const dt = new Date(x.date + 'T12:00');
+      return '<p class="step" style="margin:8px 0 4px"><strong>' + dt.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</strong>' +
+        (x.market ? ' · ' + esc(marketName(x.market)) : '') + '</p><div class="strip stall">' + x.photos.filter(okImg).map(u => '<img src="' + u + '" alt="">').join('') + '</div>';
+    }).join('');
+  }).catch(() => {});
+  $('pubBack').addEventListener('click', () => {
+    if (own) { history.replaceState(null, '', 'venditore.html'); renderOwnerCard(); show('screenStart'); }
+    else if (document.referrer && document.referrer.startsWith(location.origin) && history.length > 1) history.back();
+    else location.href = './';
+  });
   box.addEventListener('click', async e => {
     if (e.target.closest('a')) return;
     if (e.target.id === 'pSheet' || e.target.id === 'pClose') { $('pSheet').style.display = 'none'; return; }
@@ -1091,6 +1126,51 @@ if (wanted && wanted !== loadSeller().code) openPublicProfile(wanted);
 else if (wanted) { renderOwnerCard(); openPublicProfile(wanted); }   // the owner looks at their own page as buyers do
 else renderOwnerCard();
 
+
+// --- Photos of the stall, one set per market day (owner) ------------------------------
+let shots = [];
+function prepShotBox() {
+  const s = loadSeller();
+  const ids = (s.markets && s.markets.length) ? s.markets : MARKET_NAMES.map(x => x[0]);
+  $('shotMarket').innerHTML = ids.map(id => '<option value="' + id + '">' + esc(marketName(id)) + '</option>').join('');
+  const t = new Date();
+  $('shotDate').value = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+}
+function showShots() { $('shotPreview').innerHTML = shots.map((p, i) => '<img src="' + p + '" data-i="' + i + '" alt="">').join(''); }
+$('shotPreview').addEventListener('click', e => { if (e.target.dataset.i !== undefined) { shots.splice(Number(e.target.dataset.i), 1); showShots(); } });
+$('shotInput').addEventListener('change', async e => {
+  for (const f of [...e.target.files].slice(0, 4 - shots.length)) shots.push(resize(await createImageBitmap(f), 700).toDataURL('image/jpeg', 0.7));
+  e.target.value = ''; showShots();
+});
+$('shotSend').addEventListener('click', async () => {
+  const s = loadSeller();
+  if (!s.code || !s.secret) { $('shotMsg').textContent = 'Prima crea il tuo profilo (pulsante "Il mio profilo" qui sotto), poi potrai pubblicare le foto.'; return; }
+  if (!shots.length) { $('shotMsg').textContent = 'Scegli almeno una foto.'; return; }
+  $('shotSend').disabled = true; $('shotMsg').textContent = 'Pubblico…';
+  try {
+    const r = await fetch(API + '/catalog/' + s.code + '/stall', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
+      body: JSON.stringify({ date: $('shotDate').value, market: $('shotMarket').value, photos: shots }) });
+    if (!r.ok) throw new Error(r.status);
+    shots = []; showShots();
+    try { localStorage.setItem('ribello.lastShot', $('shotDate').value); } catch (e) {}
+    $('shotReminder').innerHTML = '';
+    $('shotMsg').innerHTML = 'Fatto! Le foto sono nella tua scheda. <a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">Guardala</a>';
+  } catch (e) { $('shotMsg').textContent = 'Non riesco a pubblicare (' + e.message + '): riprova.'; }
+  finally { $('shotSend').disabled = false; }
+});
+prepShotBox();
+if (location.hash === '#foto') setTimeout(() => $('shotBox').scrollIntoView({ behavior: 'smooth' }), 300);
+// reminder on market day: "you're at the market today, take a photo of your stall"
+(function shotReminder() {
+  let mine = [], last = '';
+  try { mine = JSON.parse(localStorage.getItem('ribello.mybookings')) || []; last = localStorage.getItem('ribello.lastShot') || ''; } catch (e) {}
+  const today = $('shotDate').value;
+  const b = mine.find(x => x.date === today);
+  if (!b || last === today) return;
+  $('shotMarket').value = b.market;
+  $('shotReminder').innerHTML = '<div class="remind">📸 Oggi sei a <strong>' + esc(marketName(b.market)) + '</strong>: fai qualche foto del tuo banco, così chi ti cerca vede cosa porti!</div>';
+})();
 </script>
 </body>
 </html>

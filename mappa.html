@@ -131,7 +131,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v29)</p>
+  <p class="step">Mercatini (v30)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap">Mappa</button>
@@ -930,6 +930,18 @@ function saveAsk(x) { try { localStorage.setItem(ASK_KEY, JSON.stringify(x)); } 
 async function showAsk(now = new Date()) {
   const box = document.getElementById('askBox');
   box.innerHTML = '';
+  // on market day, remind the exhibitor to photograph the stall
+  const today = isoDay(now);
+  let lastShot = '';
+  try { lastShot = localStorage.getItem('ribello.lastShot') || ''; } catch (e) {}
+  const todayBook = myBookings().find(x => x.date === today);
+  if (todayBook && lastShot !== today) {
+    const mk = MARKETS.find(x => x.id === todayBook.market);
+    box.innerHTML = '<div class="ask"><div class="q" style="font-size:19px">📸 Oggi sei a ' + clean(mk ? mk.name : todayBook.market) + '!</div>' +
+      '<div class="step">Fai qualche foto del tuo banco: chi ti cerca vede subito cosa porti.</div>' +
+      '<div class="yn"><a class="send" style="display:block;text-align:center;text-decoration:none;padding:12px" href="venditore.html#foto">Carica le foto del banco</a></div></div>';
+    return;
+  }
   let booker = null;
   try { booker = JSON.parse(localStorage.getItem(BOOKER_KEY)); } catch (e) {}
   if (!booker || !booker.surname) return;                       // only people who booked before
