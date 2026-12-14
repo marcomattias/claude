@@ -55,6 +55,10 @@
   .ask .yn button { flex: 1; padding: 14px; font-size: 20px; font-weight: 700; border-radius: 10px; border: 0; cursor: pointer; font-family: inherit; }
   .ask .yes { background: #1f9d55; color: #fff; } .ask .no { background: #eee; color: #222; }
   .ask .stop { background: none; border: 0; color: #777; text-decoration: underline; font-size: 13px; margin-top: 10px; cursor: pointer; padding: 0; }
+  .leaflet-tooltip.datelabel { padding: 1px 5px; font-size: 12px; font-weight: 700; border-radius: 4px; background: #fff; color: #2a81cb; border: 1px solid #2a81cb; box-shadow: none; }
+  .leaflet-tooltip.datelabel.soon { background: #2a81cb; color: #fff; }
+  .leaflet-tooltip.datelabel::before { display: none; }
+  #map.nolabels .leaflet-tooltip.datelabel { display: none; }
   .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
   .okbanner .tick { font-size: 56px; line-height: 1; }
   .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
@@ -93,7 +97,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v17)</p>
+  <p class="step">Mercatini (v18)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
@@ -355,8 +359,15 @@ if (typeof L !== 'undefined') {
       '<strong>' + clean(m.name) + '</strong><br>' + clean(m.place) + ', ' + clean(m.city) +
       '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
       (m.exact ? '' : '<br><em>Posizione indicativa</em>'));
+    const nx = nextOpening(m);
+    if (nx) markers[m.id].bindTooltip(nx.daysAway === 0 ? 'oggi' : nx.daysAway === 1 ? 'domani' :
+      DAYS[nx.date.getDay()].slice(0, 3) + ' ' + nx.date.getDate(),
+      { permanent: true, direction: 'top', offset: [-16, 0], className: 'datelabel' + (nx.daysAway <= 6 ? ' soon' : '') });
   });
   map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+  // date labels only when zoomed in enough, so they don't pile up
+  const labelZoom = () => document.getElementById('map').classList.toggle('nolabels', map.getZoom() < 8);
+  map.on('zoomend', labelZoom); labelZoom();
 }
 
 // --- List, soonest first -------------------------------------------------------------
