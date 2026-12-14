@@ -21,15 +21,31 @@
   .note { font-size: 14px; color: #713f12; margin-top: 6px; }
   .source { font-size: 13px; color: #555; margin-top: 4px; }
   a { color: #c2410c; }
+  .back { background: none; border: 0; color: #c2410c; font-size: 16px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
+  .seller { border: 2px solid #c2410c; border-radius: 8px; padding: 12px; margin-top: 8px; }
+  .seller h3 { margin: 0 0 4px; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
+  .item { border: 1px solid #ddd; border-radius: 6px; padding: 8px; font-size: 14px; }
+  .item img { width: 100%; height: 150px; object-fit: cover; border-radius: 4px; background: #f3f3f3; }
+  .item .price { font-weight: 700; color: #c2410c; }
+  input[type=search] { font-size: 17px; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; }
 </style>
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mappa dei mercatini (v5) · <a href="./">Carica inventario</a></p>
+  <p class="step">Mappa dei mercatini (v6) · <a href="./">Carica inventario</a></p>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
-  <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca una scheda per vederla sulla mappa.</p>
+  <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca un mercatino per vedere espositori e articoli.</p>
   <div id="list"></div>
+
+  <!-- Market page: exhibitors and their items (buyer's view) -->
+  <section id="detail" style="display:none">
+    <button id="backToList" class="back">&larr; Tutti i mercatini</button>
+    <div id="detailHead"></div>
+    <h2 style="margin-top:20px">Espositori</h2>
+    <div id="sellers"></div>
+  </section>
 
 <script>
 // --- The markets -------------------------------------------------------------------
@@ -42,7 +58,7 @@ const MARKETS = [
   { id: 'bastia', name: 'Car Boot Sale Umbria', city: 'Bastia Umbra (PG)', place: 'Piazza Bakunin',
     lat: 43.0600006, lng: 12.5459915, exact: true,   // from the Google Maps pin of CAR BOOT SALE Umbria
     rule: { type: 'weekly', weekdays: [6] }, start: '07:00', end: '13:00',
-    kind: 'Usato, svuota cantine', checked: 'ok', source: 'Ribello (organizzatore)' },
+    kind: 'Usato, svuota cantine', checked: 'ok', source: 'Ribello (organizzatore)', mine: true },
 
   { id: 'pissignano', name: "Fiera dell'Antiquariato, dell'Usato e del Collezionismo", city: 'Pissignano, Campello sul Clitunno (PG)',
     place: 'Via Flaminia, Fonti del Clitunno', lat: 42.8290, lng: 12.7700, exact: false,
@@ -211,13 +227,62 @@ document.getElementById('list').innerHTML = sorted.map(({ m, w }) =>
   '<div class="source">Fonte: ' + clean(m.source) + (m.exact ? '' : ' · posizione indicativa') + '</div></div>'
 ).join('');
 
+// --- Market page -----------------------------------------------------------------------
+// For now the only exhibitor is you: your books come from "La mia lista" on this phone.
+// When the catalogues go online, every exhibitor at this market will appear here.
+function myBooks() {
+  try { return JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) { return []; }
+}
+function plain(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o'); }
+
+function openMarket(id) {
+  const m = MARKETS.find(x => x.id === id);
+  if (!m) return;
+  const w = nextText(m);
+  document.getElementById('detailHead').innerHTML =
+    '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
+    '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>';
+  const books = m.mine ? myBooks() : [];
+  document.getElementById('sellers').innerHTML = books.length
+    ? '<div class="seller"><h3>Il tuo banco</h3>' + books.length + (books.length === 1 ? ' articolo' : ' articoli') + ' in vendita' +
+      '<input type="search" id="itemSearch" placeholder="Cerca tra i libri: titolo, autore, genere" autocomplete="off">' +
+      '<p id="itemCount" class="step"></p><div class="items" id="items"></div></div>'
+    : '<p class="step">Ancora nessun espositore su Ribello per questo mercatino.' +
+      (m.mine ? ' Carica i tuoi libri da "Carica inventario" e compariranno qui.' : '') + '</p>';
+  if (books.length) {
+    renderItems(books, '');
+    document.getElementById('itemSearch').addEventListener('input', e => renderItems(books, e.target.value));
+  }
+  document.getElementById('list').style.display = 'none';
+  document.getElementById('detail').style.display = 'block';
+  if (typeof L !== 'undefined') { map.setView([m.lat, m.lng], 15); markers[m.id].openPopup(); }
+  window.scrollTo(0, 0);
+}
+
+// What a buyer sees: no box number, no "sold" button
+function renderItems(books, query) {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const shown = books.filter(b => {
+    const text = plain([b.title, b.author, b.genre, b.isbn].join(' '));
+    return words.every(w => text.includes(w));
+  });
+  document.getElementById('itemCount').textContent = words.length ? (shown.length ? shown.length + (shown.length === 1 ? ' trovato' : ' trovati') : 'Nessun libro trovato') : '';
+  document.getElementById('items').innerHTML = shown.map(b =>
+    '<div class="item">' + (b.cover ? '<img src="' + b.cover + '" alt="">' : '<img alt="">') +
+    '<strong>' + clean(b.title) + '</strong><br>' + clean(b.author) +
+    (b.genre ? '<br><span style="color:#555">' + clean(b.genre) + '</span>' : '') +
+    '<br>' + clean(b.condition) + (b.price ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') + '</div>'
+  ).join('');
+}
+
 document.getElementById('list').addEventListener('click', e => {
   const card = e.target.closest('.market');
-  if (!card || typeof L === 'undefined') return;
-  const m = MARKETS.find(x => x.id === card.dataset.id);
-  map.setView([m.lat, m.lng], 15);
-  markers[m.id].openPopup();
-  window.scrollTo(0, 0);
+  if (card) openMarket(card.dataset.id);
+});
+document.getElementById('backToList').addEventListener('click', () => {
+  document.getElementById('detail').style.display = 'none';
+  document.getElementById('list').style.display = 'block';
+  if (typeof L !== 'undefined') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
 });
 </script>
 </body>
