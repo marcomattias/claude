@@ -49,6 +49,12 @@
   .calmarket.waiting { border: 2px solid #facc15; background: #fffbea; }
   #myCal .box { border: 2px solid #1f9d55; border-radius: 8px; padding: 10px 12px; margin: 6px 0 14px; }
   #myCal h3 { margin: 0 0 6px; }
+  .ask { background: #fff7e6; border: 2px solid #c2410c; border-radius: 12px; padding: 14px; margin: 4px 0 10px; }
+  .ask .q { font-size: 22px; font-weight: 800; margin: 2px 0 6px; }
+  .ask .yn { display: flex; gap: 10px; margin-top: 10px; }
+  .ask .yn button { flex: 1; padding: 14px; font-size: 20px; font-weight: 700; border-radius: 10px; border: 0; cursor: pointer; font-family: inherit; }
+  .ask .yes { background: #1f9d55; color: #fff; } .ask .no { background: #eee; color: #222; }
+  .ask .stop { background: none; border: 0; color: #777; text-decoration: underline; font-size: 13px; margin-top: 10px; cursor: pointer; padding: 0; }
   .okbanner { background: #1f9d55; color: #fff; border-radius: 12px; padding: 28px 16px; text-align: center; margin-top: 8px; }
   .okbanner .tick { font-size: 56px; line-height: 1; }
   .okbanner .big { font-size: 32px; font-weight: 800; margin-top: 8px; }
@@ -87,7 +93,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v16)</p>
+  <p class="step">Mercatini (v17)</p>
   <nav class="tabs">
     <a href="./" class="tab">&larr; Inizio</a>
     <button class="tab" id="tabMap">Mappa</button>
@@ -96,6 +102,7 @@
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
   <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#c2410c;margin-left:10px"></span>Segnalati: mercatini <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi</p>
+  <div id="askBox"></div>
   <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un centro del riuso o un negozio</button>
   <div id="list">
     <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca un mercatino per vedere espositori e articoli.</p>
@@ -684,7 +691,8 @@ document.getElementById('bSend').addEventListener('click', async () => {
     const r = await fetch(API + '/booking/' + bookMarket.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
-      try { localStorage.setItem(BOOKER_KEY, JSON.stringify({ surname: body.surname, name: body.name, phone: body.phone, email: body.email })); } catch (e) {}
+      try { localStorage.setItem(BOOKER_KEY, JSON.stringify({ surname: body.surname, name: body.name, phone: body.phone, email: body.email,
+        rentals: bookCounts, markets: [...new Set([...(JSON.parse(localStorage.getItem(BOOKER_KEY) || '{}').markets || []), bookMarket.id])] })); } catch (e) {}
       const m = bookMarket, b = m.booking;
       const rented = b.rentals.filter(r => bookCounts[r.id]).map(r => bookCounts[r.id] + ' × ' + clean(r.label) + ' (' + r.price * bookCounts[r.id] + ' €)');
       const tot = b.stand + b.rentals.reduce((sum, r) => sum + r.price * (bookCounts[r.id] || 0), 0);
@@ -759,6 +767,65 @@ async function decorateCalendar() {
     '</div>';
 }
 
+// --- "Ci sei sabato?": for regulars, shown in the app in the days before the market -------
+const ASK_KEY = 'ribello.ask';          // { off: [marketIds], answered: { 'market|date': 'yes'|'no' } }
+function askState() { try { return JSON.parse(localStorage.getItem(ASK_KEY)) || { off: [], answered: {} }; } catch (e) { return { off: [], answered: {} }; } }
+function saveAsk(x) { try { localStorage.setItem(ASK_KEY, JSON.stringify(x)); } catch (e) {} }
+async function showAsk(now = new Date()) {
+  const box = document.getElementById('askBox');
+  box.innerHTML = '';
+  let booker = null;
+  try { booker = JSON.parse(localStorage.getItem(BOOKER_KEY)); } catch (e) {}
+  if (!booker || !booker.surname) return;                       // only people who booked before
+  const st = askState();
+  for (const m of MARKETS.filter(x => x.booking && (booker.markets || ['bastia']).includes(x.id) && !st.off.includes(x.id))) {
+    const n = nextOpening(m, now);
+    if (!n || n.daysAway > 2) continue;                          // from two days before (Thursday for Saturday)
+    const date = isoDay(n.date), key = m.id + '|' + date;
+    if (st.answered[key] || myBookings().some(x => x.market === m.id && x.date === date)) continue;
+    let cfg;
+    try { cfg = await (await fetch(API + '/booking/' + m.id + '?date=' + date)).json(); } catch (e) { continue; }
+    if (!cfg.open || (cfg.limit && cfg.count >= cfg.limit)) continue;
+    const when = n.daysAway === 0 ? 'oggi' : n.daysAway === 1 ? 'domani' : DAYS[n.date.getDay()];
+    const rent = m.booking.rentals.filter(r => (booker.rentals || {})[r.id]).map(r => booker.rentals[r.id] + ' ' + r.label.toLowerCase());
+    const tot = m.booking.stand + m.booking.rentals.reduce((sum, r) => sum + r.price * ((booker.rentals || {})[r.id] || 0), 0);
+    box.innerHTML = '<div class="ask"><div class="step">' + clean(m.name) + ' · ' + dayLabel(n.date) + '</div>' +
+      '<div class="q">Ciao ' + clean(booker.name) + ', ci sei ' + when + '?</div>' +
+      '<div class="step">Come l\'ultima volta: banco' + (rent.length ? ' + ' + clean(rent.join(', ')) : '') + ' · ' + tot + ' € sul posto</div>' +
+      '<div class="yn"><button class="yes" id="askYes">Sì</button><button class="no" id="askNo">No</button></div>' +
+      '<button class="stop" id="askStop">Non chiedermelo più per questo mercatino</button><div id="askMsg" class="step"></div></div>';
+    document.getElementById('askYes').addEventListener('click', async () => {
+      const msg = document.getElementById('askMsg');
+      msg.textContent = 'Prenoto…';
+      try {
+        const r = await fetch(API + '/booking/' + m.id, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ date, surname: booker.surname, name: booker.name, phone: booker.phone, email: booker.email,
+            rentals: booker.rentals || {}, note: 'Confermato da "Ci sei?"', consent: true }) });
+        const d = await r.json().catch(() => ({}));
+        if (r.ok) {
+          saveMyBookings([...myBookings(), { market: m.id, date, id: d.id, token: d.token, summary: ['Banco'].concat(rent).join(' · ') + ' · ' + tot + ' €' }]);
+          const s2 = askState(); s2.answered[key] = 'yes'; saveAsk(s2);
+          box.innerHTML = '<div class="okbanner" style="padding:16px"><div class="big" style="font-size:24px">✓ Ci vediamo ' + when + '!</div>' +
+            '<div class="when" style="font-size:17px">' + clean(m.name) + ', ' + dayLabel(n.date) + (m.start ? ' dalle ' + m.start.replace(':', '.') : '') + ' · ' + tot + ' € sul posto</div></div>';
+        } else if (d.error === 'already booked') {
+          const s2 = askState(); s2.answered[key] = 'yes'; saveAsk(s2);
+          msg.textContent = 'Risulti già prenotato: a ' + when + '!';
+        } else msg.textContent = 'Non riesco a prenotare (' + r.status + '): prova dalla pagina del mercatino.';
+      } catch (e) { msg.textContent = 'Non riesco a raggiungere il server: riprova.'; }
+    });
+    document.getElementById('askNo').addEventListener('click', () => {
+      const s2 = askState(); s2.answered[key] = 'no'; saveAsk(s2);
+      box.innerHTML = '<p class="step">Va bene, sarà per la prossima volta!</p>';
+    });
+    document.getElementById('askStop').addEventListener('click', () => {
+      const s2 = askState(); s2.off = [...new Set([...s2.off, m.id])]; saveAsk(s2);
+      box.innerHTML = '<p class="step">Ok, non te lo chiederemo più per ' + clean(m.name) + '. Puoi sempre prenotare dalla sua pagina.</p>';
+    });
+    return;                                                      // one question at a time
+  }
+}
+showAsk();
+
 // --- Views: Mappa / Calendario / market page --------------------------------------------
 let lastView = 'map';
 function showView(v) {
@@ -772,6 +839,7 @@ function showView(v) {
   document.getElementById('booked').style.display = v === 'booked' ? 'block' : 'none';
   if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
+  document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
   document.getElementById('legend').style.display = v === 'map' || v === 'detail' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
