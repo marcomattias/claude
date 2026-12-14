@@ -31,6 +31,7 @@
   table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
   th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; vertical-align: top; }
   td img { width: 40px; }
+  button.sold { background: #2f6f3e; font-size: 14px; padding: 8px 10px; margin: 0; }
   .hidden { display: none !important; }
   .shoot-view { position: relative; margin-top: 8px; }
   .shoot-view video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 8px; background: #000; display: block; }
@@ -47,7 +48,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Passo 3 (v22): carica inventario, percorso guidato</p>
+  <p class="step">Passo 3 (v23): carica inventario, percorso guidato</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -124,6 +125,15 @@
   <section id="screenList" class="screen">
     <h2>La mia lista</h2>
     <p id="listSummary"></p>
+    <label for="searchBox">Cerca nel catalogo</label>
+    <input id="searchBox" type="search" placeholder="Scrivi o detta titolo, autore, genere o ISBN" autocomplete="off">
+    <p id="searchCount" class="step"></p>
+
+    <table>
+      <thead><tr><th></th><th>Libro (tocca per modificare)</th><th>Scatola</th><th>Prezzo</th><th></th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table>
+
     <button id="csvButton">Scarica l'elenco (per Excel)</button>
     <button class="secondary" id="backToStartButton">Torna all'inizio</button>
 
@@ -134,10 +144,6 @@
     <input id="boxPrice" inputmode="decimal" placeholder="es. 1">
     <button id="applyBoxPriceButton">Applica a tutta la scatola</button>
 
-    <table>
-      <thead><tr><th></th><th>Libro (tocca per modificare)</th><th>Scatola</th><th>Prezzo</th></tr></thead>
-      <tbody id="listBody"></tbody>
-    </table>
     <button class="link" id="clearButton">Cancella tutta la lista</button>
   </section>
 
@@ -163,6 +169,7 @@
     <input id="editPrice" inputmode="decimal">
     <button id="editSaveButton">Salva le modifiche</button>
     <button class="secondary" id="editCancelButton">Annulla</button>
+    <button class="sold" id="editSoldButton" style="font-size:18px;padding:12px 18px;margin-top:12px">Venduto</button>
     <button class="link" id="editDeleteButton">Elimina questo libro</button>
   </section>
 
@@ -181,6 +188,7 @@ import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3
 // Google Books key: restricted to marcomattias.github.io and to the Books API only
 const GOOGLE_KEY = 'AIzaSyCy2iNSlFdx0auEHorBtraXHyaJU4Bxi4o';
 const STORAGE_KEY = 'ribello.inventory';
+const SOLD_KEY = 'ribello.sold';
 const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
 const $ = id => document.getElementById(id);
 
@@ -215,7 +223,7 @@ $('startButton').addEventListener('click', () => {
   session = { box: box, basePrice: $('basePrice').value.trim().replace(',', '.') };
   newBook();
 });
-$('openListButton').addEventListener('click', openList);
+$('openListButton').addEventListener('click', () => { $('searchBox').value = ''; openList(); });
 $('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); show('screenStart'); });
 
 // --- In-page camera: shoot without the iPhone "Use photo" step ------------------
@@ -445,7 +453,7 @@ $('saveButton').addEventListener('click', () => {
   stopScan();
   const b = current.book || {};
   const item = {
-    id: Date.now(), date: new Date().toISOString().slice(0, 10), box: session.box,
+    id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10), box: session.box,
     isbn: current.isbn, title: title, author: $('author').value.trim(),
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
@@ -462,19 +470,59 @@ $('skipButton').addEventListener('click', () => { stopScan(); newBook(); });
 // --- List ----------------------------------------------------------------------
 function openList() {
   const list = loadList();
+  const sold = loadSold();
   const total = list.reduce((sum, x) => sum + (parseFloat(x.price) || 0), 0);
+  const cashed = sold.reduce((sum, x) => sum + (parseFloat(x.price) || 0), 0);
   const boxes = new Set(list.map(x => x.box)).size;
-  $('listSummary').textContent = list.length + (list.length === 1 ? ' libro' : ' libri') + ' in ' + boxes + (boxes === 1 ? ' scatola' : ' scatole') + ' · valore totale ' + total.toFixed(2).replace('.', ',') + ' €';
-  $('listBody').innerHTML = list.slice().reverse().map(x =>
-    '<tr data-id="' + x.id + '" style="cursor:pointer"><td>' + (x.cover ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
-    '<td><strong>' + clean(x.title) + '</strong><br>' + clean(x.author) + '<br><span style="color:#555">' + clean(x.condition) + (x.genre ? ' · ' + clean(x.genre) : '') + '</span></td>' +
-    '<td>' + clean(x.box) + '</td><td>' + (x.price ? clean(x.price.replace('.', ',')) + ' €' : '') + '</td></tr>').join('');
+  $('listSummary').textContent = list.length + (list.length === 1 ? ' libro' : ' libri') + ' in ' + boxes + (boxes === 1 ? ' scatola' : ' scatole') +
+    ' · valore totale ' + euro(total) +
+    (sold.length ? ' · venduti ' + sold.length + ' per ' + euro(cashed) : '');
+  renderRows();
   // Boxes for the "change price" menu
   const boxList = [...new Set(list.map(x => x.box))].sort((a, b) => a.localeCompare(b, 'it', { numeric: true }));
   $('priceBox').innerHTML = boxList.map(b => { const n = list.filter(x => x.box === b).length;
     return '<option value="' + clean(b) + '">Scatola ' + clean(b) + ' (' + n + (n === 1 ? ' libro' : ' libri') + ')</option>'; }).join('');
   show('screenList');
 }
+
+function euro(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+
+// Lower case, no accents: "Nesbø" and "nesbo", "Città" and "citta" match
+function plain(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o'); }
+
+function renderRows() {
+  const list = loadList();
+  const words = plain($('searchBox').value).split(/\s+/).filter(Boolean);
+  const shown = list.slice().reverse().filter(x => {
+    const text = plain([x.title, x.author, x.genre, x.isbn, x.publisher].join(' '));
+    return words.every(w => text.includes(w));
+  });
+  $('searchCount').textContent = words.length
+    ? (shown.length ? shown.length + (shown.length === 1 ? ' libro trovato' : ' libri trovati') : 'Nessun libro trovato')
+    : '';
+  $('listBody').innerHTML = shown.map(x =>
+    '<tr data-id="' + x.id + '" style="cursor:pointer"><td>' + (x.cover ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
+    '<td><strong>' + clean(x.title) + '</strong><br>' + clean(x.author) + '<br><span style="color:#555">' + clean(x.condition) + (x.genre ? ' · ' + clean(x.genre) : '') + '</span></td>' +
+    '<td><strong>' + clean(x.box) + '</strong></td><td>' + (x.price ? clean(x.price.replace('.', ',')) + ' €' : '') + '</td>' +
+    '<td><button class="sold" data-sold="' + x.id + '">Venduto</button></td></tr>').join('');
+}
+$('searchBox').addEventListener('input', renderRows);
+
+// --- Sold: take the book out of the catalogue, keep a record of the sale ---------
+function markSold(id) {
+  const list = loadList();
+  const item = list.find(x => x.id === id);
+  if (!item) return false;
+  if (!confirm('Venduto: ' + item.title + (item.price ? ' a ' + item.price.replace('.', ',') + ' €' : '') + '?\nLo tolgo dal catalogo.')) return false;
+  const sold = loadSold();
+  sold.push({ id: item.id, title: item.title, author: item.author, isbn: item.isbn, box: item.box, price: item.price,
+              soldDate: new Date().toISOString().slice(0, 10) });   // no photos: they take space and are no longer needed
+  saveSold(sold);
+  saveList(list.filter(x => x.id !== id));
+  return item;
+}
+function loadSold() { try { return JSON.parse(localStorage.getItem(SOLD_KEY)) || []; } catch (e) { return []; } }
+function saveSold(list) { try { localStorage.setItem(SOLD_KEY, JSON.stringify(list)); } catch (e) {} }
 
 $('applyBoxPriceButton').addEventListener('click', () => {
   const box = $('priceBox').value;
@@ -506,6 +554,12 @@ $('csvButton').addEventListener('click', () => {
 // --- Edit one book --------------------------------------------------------------
 let editingId = null;
 $('listBody').addEventListener('click', e => {
+  const soldId = e.target.dataset && e.target.dataset.sold;
+  if (soldId) {
+    const item = markSold(Number(soldId));
+    if (item) { openList(); showMessage('Venduto: ' + item.title + '. Tolto dal catalogo.'); }
+    return;
+  }
   const row = e.target.closest('tr');
   if (!row) return;
   const item = loadList().find(x => String(x.id) === row.dataset.id);
@@ -534,6 +588,10 @@ $('editSaveButton').addEventListener('click', () => {
   showMessage('Modifiche salvate: ' + title);
 });
 $('editCancelButton').addEventListener('click', openList);
+$('editSoldButton').addEventListener('click', () => {
+  const item = markSold(editingId);
+  if (item) { openList(); showMessage('Venduto: ' + item.title + '. Tolto dal catalogo.'); }
+});
 $('editDeleteButton').addEventListener('click', () => {
   if (!confirm('Eliminare questo libro dalla lista?')) return;
   saveList(loadList().filter(x => x.id !== editingId));
