@@ -79,6 +79,10 @@
   .orow .acts button, .orow .acts a { margin: 0; padding: 6px 8px; font-size: 13px; border-radius: 8px; text-align: center; text-decoration: none; }
   .orow.done { opacity: .5; }
   .ostate { display: inline-block; font-size: 12px; padding: 1px 6px; border-radius: 6px; color: #fff; }
+  .untilbadge { display: inline-block; margin: 0 0 10px; padding: 6px 10px; border-radius: 8px; background: #fef2f2; color: #b91c1c; font-weight: 700; font-size: 14px; }
+  .inline { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+  .inline label { margin: 0; white-space: nowrap; }
+  .inline input { margin: 0; flex: 1; min-width: 0; }
   .twobtn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .soldbtn { background: #fff; color: #1f9d55; border: 2px solid #1f9d55; }
   .soldcam { position: relative; border-radius: 12px; overflow: hidden; background: #111; margin: 0 0 10px; height: 180px; }
@@ -139,7 +143,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v68) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v70) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -194,6 +198,13 @@
     <button class="link" id="addBack" style="margin:0 0 6px">&larr; Indietro</button>
     <h2 style="margin-bottom:8px">Aggiungi</h2>
     <input type="checkbox" id="recSwitch" class="hidden" checked>
+    <!-- clearance: a house, a garage, a box of books... everything must go by a date -->
+    <label class="recog" for="untilSwitch">🧹 Via tutto entro il…
+      <input type="checkbox" id="untilSwitch" class="ios"></label>
+    <div id="untilRow" class="hidden" style="margin:6px 0 0">
+      <input type="date" id="untilDate">
+      <p class="step" style="margin:4px 0 0">Gli oggetti che aggiungi adesso compaiono negli <strong>Sgomberi</strong> fino a quel giorno.</p>
+    </div>
     <div class="choice bigchoice">
       <button type="button" class="otile" id="chooseSingle">🪑<br>Oggetto singolo<br><span class="sub">mobili, biciclette…</span></button>
       <button type="button" class="otile" id="chooseMany">📚<br>Più oggetti<br><span class="sub">libri, vestiti, dischi</span></button>
@@ -209,8 +220,10 @@
         <button type="button" data-kind="cartoline">✉️ Cartoline</button>
         <button type="button" data-kind="altro">📦 Altro</button>
       </div>
-      <label for="box">In quale scatola?</label>
-      <input id="box" inputmode="numeric" placeholder="es. 1">
+      <div class="inline">
+        <label for="box">Scatola numero:</label>
+        <input id="box" inputmode="numeric" placeholder="es. 1">
+      </div>
       <label class="recog" for="samePrice" style="margin-top:12px">Stesso prezzo per tutti gli articoli?
         <input type="checkbox" id="samePrice" class="ios"></label>
       <div id="samePriceRow" class="hidden">
@@ -565,7 +578,27 @@ try { $('box').value = localStorage.getItem('ribello.lastBox') || ''; } catch (e
 function readRec() { return true; }   // automatic recognition always on: the photo suggests name and category
 function drawRec() { $('recSwitch').checked = readRec(); }
 $('recSwitch').addEventListener('change', e => { try { localStorage.setItem('ribello.recog', e.target.checked ? '1' : '0'); } catch (err) {} });
-function openAdd() { drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
+// "via tutto entro il": remembered while it is on, put on every piece added
+function untilDate() {
+  try { const u = localStorage.getItem('ribello.until') || ''; return u && u >= new Date().toISOString().slice(0, 10) ? u : ''; } catch (e) { return ''; }
+}
+function drawUntil() {
+  const u = untilDate();
+  $('untilSwitch').checked = !!u; $('untilRow').classList.toggle('hidden', !u);
+  $('untilDate').min = new Date().toISOString().slice(0, 10);
+  if (u) $('untilDate').value = u;
+}
+$('untilSwitch').addEventListener('change', e => {
+  if (e.target.checked) {
+    const d = new Date(); d.setDate(d.getDate() + 15);
+    $('untilDate').value = $('untilDate').value || d.toISOString().slice(0, 10);
+    try { localStorage.setItem('ribello.until', $('untilDate').value); } catch (err) {}
+  } else { try { localStorage.removeItem('ribello.until'); } catch (err) {} }
+  drawUntil();
+});
+$('untilDate').addEventListener('change', e => { try { localStorage.setItem('ribello.until', e.target.value); } catch (err) {} drawUntil(); });
+function openAdd() {
+  drawUntil(); drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
 $('addButton').addEventListener('click', openAdd);
 $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
@@ -898,7 +931,7 @@ $('saveButton').addEventListener('click', () => {
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
     category: $('category').value || 'libri',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
-    cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length
+    cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length, until: untilDate()
   };
   savePhotos(item.id, (current.bigs || []).filter(Boolean));
   const list = loadList();
@@ -1233,7 +1266,7 @@ async function syncNow() {
   try {
     const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0 }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
       body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
@@ -1444,7 +1477,7 @@ async function goOnline(auto) {
   try {
     const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0 }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
       body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
@@ -1541,7 +1574,7 @@ $('publishButton').addEventListener('click', async () => {
   const secret = s.secret || newSecret();
   const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0 }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
   $('publishButton').disabled = true;
   $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' articolo…' : ' articoli…');
   try {
@@ -1723,6 +1756,8 @@ async function openPublicProfile(code) {
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
       '<p>' + [b.condition, b.publisher, b.year, b.isbn ? 'ISBN ' + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
+      (b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
+        new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
       (own || !(p.markets || []).length ? '' : '<button type="button" id="orderOpen" class="secondary">📦 Portamelo al mercatino</button>' +
         '<div id="orderForm" class="hidden">' +
         '<label for="oMarket">A quale mercatino</label><select id="oMarket">' + p.markets.map(m => '<option value="' + esc(m) + '">' + esc(marketName(m)) + '</option>').join('') + '</select>' +
@@ -2027,7 +2062,7 @@ $('objSave').addEventListener('click', () => {
   list.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10),
     box, isbn: '', title, author: details, publisher: '', year: '', genre: '', dims: dims.some(Boolean) ? { w: dims[0], d: dims[1], h: dims[2] } : null,
     category: $('objCategory').value, condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
-    cover: objPhotos[0].thumb, back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length });
+    cover: objPhotos[0].thumb, back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate() });
   savePhotos(list[list.length - 1].id, objPhotos.map(x => x.big));
   if (!saveList(list)) return showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true);
   refreshCount();
