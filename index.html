@@ -51,7 +51,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v12)</p>
+<p class="step">Home (v13)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -147,8 +147,30 @@ function drawRows() {
         (x.dims ? '<span class="who">' + [x.dims.w, x.dims.d, x.dims.h].join('×') + ' cm</span>' : '') +
         '<br><span class="who">' + esc(x.sellerName) + '</span></a>').join('') + '</div>').join('');
 }
-fetch(API + '/latest').then(r => r.json()).then(d => { items = d.items || []; drawRows(); })
-  .catch(() => { $('rows').innerHTML = '<p class="step">Non riesco a caricare i nuovi arrivi adesso.</p>'; });
+// new arrivals from the server; if it has none yet (or is an older server), build them from the sellers of each market
+async function fromMarkets() {
+  const sellers = new Map();
+  await Promise.all(Object.keys(MARKET_POS).map(async m => {
+    try {
+      const d = await (await fetch(API + '/market/' + m)).json();
+      (d.sellers || []).forEach(x => { const s = sellers.get(x.seller) || { name: x.name, markets: [] }; s.markets.push(m); sellers.set(x.seller, s); });
+    } catch (e) {}
+  }));
+  const out = [];
+  await Promise.all([...sellers].slice(0, 20).map(async ([code, s]) => {
+    try {
+      const d = await (await fetch(API + '/catalog/' + encodeURIComponent(code))).json();
+      (d.items || []).filter(x => x.cover).forEach(x => out.push({ seller: code, sellerName: d.name || s.name, id: x.id, title: x.title,
+        price: x.price, category: x.category, cover: x.cover, dims: x.dims, markets: s.markets }));
+    } catch (e) {}
+  }));
+  return out.sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 40);
+}
+(async () => {
+  try { const r = await fetch(API + '/latest'); if (r.ok) items = (await r.json()).items || []; } catch (e) {}
+  if (!items.length) items = await fromMarkets();
+  drawRows();
+})();
 $('fbOpen').addEventListener('click', () => { const b = $('fbBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; if (b.style.display === 'block') $('fbText').focus(); });
 // suggestions about the app, they reach the organizer's page
 $('fbSend').addEventListener('click', async () => {

@@ -65,6 +65,18 @@
   .measures.big { border-color: #c2410c; background: #fff7ed; }
   .invlink { display: block; width: 100%; text-align: left; margin: 12px 0 4px; font-size: 17px; }
   .rowtitle .catopen { font-size: 14px; margin-left: 6px; }
+  .twobtn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .soldbtn { background: #fff; color: #1f9d55; border: 2px solid #1f9d55; }
+  .soldcam { position: relative; border-radius: 12px; overflow: hidden; background: #111; margin: 0 0 10px; height: 180px; }
+  .soldcam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .soldcam span { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; color: #fff; font-size: 14px; text-shadow: 0 1px 2px #000; }
+  .soldrow { display: flex; gap: 10px; align-items: center; padding: 8px; border: 1px solid #e5e7eb; border-radius: 10px; margin: 6px 0; }
+  .soldrow.hit { border: 2px solid #1f9d55; background: #f0fdf4; }
+  .soldrow img, .soldrow .noimg { width: 52px; height: 52px; object-fit: cover; border-radius: 6px; background: #f3f3f3; flex: 0 0 auto; }
+  .soldrow .t { flex: 1; min-width: 0; font-size: 15px; }
+  .soldrow button { margin: 0; flex: 0 0 auto; background: #1f9d55; padding: 10px 12px; }
+  .undo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; background: #ecfdf5; margin: 8px 0; font-size: 15px; }
+  .undo button { margin: 0; background: #fff; color: #333; border: 1px solid #d1d5db; padding: 6px 10px; }
   .addbtn { display: block; width: 100%; margin: 10px 0 4px; padding: 16px; font-size: 20px; font-weight: 700; border-radius: 12px; }
   .ownerhead { display: flex; gap: 14px; align-items: flex-start; }
   .avatarcol { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; }
@@ -108,12 +120,15 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v49) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v54) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
-    <button id="addButton" class="addbtn">＋ Aggiungi</button>
+    <div class="twobtn">
+      <button id="addButton" class="addbtn">＋ Aggiungi</button>
+      <button id="soldButton" class="addbtn soldbtn">✔ Venduto</button>
+    </div>
     <div id="myBookings"></div>
     <div class="ownerbox" id="shotBox" style="display:none">
       <div id="shotReminder"></div>
@@ -130,6 +145,20 @@
     </div>
     <button class="secondary" id="openListButton" style="display:none">La mia lista (<span id="count">0</span>)</button>
     <p><span id="adminLink" style="display:none"><a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
+  </section>
+
+  <!-- Sold at the stall: scan the barcode or search, one tap takes it out (with undo) -->
+  <section id="screenSold" class="screen">
+    <button class="link" id="soldBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <h2 style="margin-bottom:4px">Venduto</h2>
+    <p class="step" style="margin:0 0 8px">Inquadra il codice a barre, oppure cerca l'oggetto.</p>
+    <div id="soldCamBox" class="soldcam"><video id="soldVideo" playsinline muted></video><span id="soldCamNote">Inquadra il codice a barre</span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="soldSearch" placeholder="Cerca: titolo, autore, scatola…" autocomplete="off" style="flex:1;margin:0">
+      <button type="button" id="soldMic" style="margin:0;flex:0 0 auto;padding:10px 14px" aria-label="Detta">🎤</button>
+    </div>
+    <div id="soldUndo"></div>
+    <div id="soldResults"></div>
   </section>
 
   <!-- Add: one object, or many (libri, vestiti...) with the box; automatic recognition on or off -->
@@ -324,7 +353,7 @@
     <button id="applyBoxPriceButton">Applica a tutta la scatola</button>
 
     <p style="margin-top:24px"><button class="link" id="csvButton">Scarica l'elenco per Excel</button></p>
-    <button class="link" id="clearButton">Cancella tutta la lista</button>
+    <button class="link hidden" id="clearButton">Cancella tutta la lista</button>
   </section>
 
   <!-- 6. Edit one saved book -->
@@ -901,6 +930,89 @@ function markSold(id) {
   saveList(list.filter(x => x.id !== id));
   return item;
 }
+// quick version for the stall: no question, but "Annulla" right after
+let lastSold = null;
+function sellNow(id) {
+  const list = loadList(), item = list.find(x => String(x.id) === String(id));
+  if (!item) return null;
+  const sold = loadSold();
+  sold.push({ id: item.id, title: item.title, author: item.author, isbn: item.isbn, box: item.box, price: item.price,
+              soldDate: new Date().toISOString().slice(0, 10) });
+  saveSold(sold);
+  saveList(list.filter(x => x.id !== item.id));
+  lastSold = item;
+  return item;
+}
+function undoSold() {
+  if (!lastSold) return;
+  const it = lastSold; lastSold = null;
+  saveSold(loadSold().filter(x => x.id !== it.id));
+  const list = loadList(); list.push(it); saveList(list);
+}
+let soldStream = null, soldScanning = false, soldCode = '';
+async function openSold() {
+  soldCode = ''; lastSold = null;
+  $('soldSearch').value = ''; $('soldUndo').innerHTML = ''; drawSold();
+  show('screenSold');
+  try {
+    soldStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false });
+    $('soldVideo').srcObject = soldStream; await $('soldVideo').play();
+    $('soldCamBox').classList.remove('hidden');
+    soldScanning = true; soldLoop();
+  } catch (e) { $('soldCamBox').classList.add('hidden'); }
+}
+function closeSold() {
+  soldScanning = false;
+  if (soldStream) soldStream.getTracks().forEach(t => t.stop());
+  soldStream = null;
+}
+async function soldLoop() {
+  if (!soldScanning) return;
+  try {
+    const found = await detector.detect($('soldVideo'));
+    const code = found.length ? String(found[0].rawValue).replace(/[^0-9X]/gi, '') : '';
+    if (code && code !== soldCode) {
+      soldCode = code;
+      const hits = loadList().filter(x => (x.isbn || '').replace(/[^0-9X]/gi, '') === code);
+      $('soldCamNote').textContent = hits.length ? '✓ Trovato' : 'Codice ' + code + ': non è nel tuo inventario';
+      if (navigator.vibrate) navigator.vibrate(60);
+      $('soldSearch').value = '';
+      drawSold(hits);
+    }
+  } catch (e) {}
+  setTimeout(soldLoop, 200);
+}
+function drawSold(hits) {
+  const q = plain($('soldSearch').value.trim());
+  const list = hits || (q.length >= 2 ? loadList().filter(x => plain([x.title, x.author, x.box ? 'scatola ' + x.box : '', x.isbn].join(' ')).includes(q)) : []);
+  $('soldResults').innerHTML = list.slice(0, 20).map(x => '<div class="soldrow' + (hits ? ' hit' : '') + '">' +
+    (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<div class="noimg"></div>') +
+    '<div class="t"><strong>' + clean(x.title) + '</strong><br><span class="step" style="margin:0">' +
+    [x.price ? String(x.price).replace('.', ',') + ' €' : '', x.box ? 'scatola ' + clean(x.box) : ''].filter(Boolean).join(' · ') + '</span></div>' +
+    '<button type="button" data-sell="' + x.id + '">✔ Venduto</button></div>').join('') ||
+    (q.length >= 2 ? '<p class="step">Nessun oggetto trovato.</p>' : '');
+}
+$('soldSearch').addEventListener('input', () => { soldCode = ''; drawSold(); });
+$('soldResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-sell]'); if (!b) return;
+  const it = sellNow(b.dataset.sell); if (!it) return;
+  for (let i = 0; i < (it.pics || 0); i++) delPhoto(it.id + ':' + i).catch(() => {});
+  $('soldUndo').innerHTML = '<div class="undo"><span>✔ Venduto: <strong>' + clean(it.title) + '</strong></span><button type="button" id="undoBtn">Annulla</button></div>';
+  $('soldSearch').value = ''; soldCode = ''; $('soldCamNote').textContent = 'Inquadra il prossimo'; drawSold();
+});
+$('soldUndo').addEventListener('click', e => {
+  if (e.target.id !== 'undoBtn') return;
+  undoSold(); $('soldUndo').innerHTML = '<div class="undo"><span>Annullato: è di nuovo nell\'inventario.</span></div>';
+});
+$('soldMic').addEventListener('click', async () => {
+  if (!Rec) { $('soldSearch').focus(); return showMessage('Qui il telefono non ascolta: usa il microfono della tastiera.', true); }
+  $('soldMic').textContent = '…';
+  const r = await listen();
+  $('soldMic').textContent = '🎤';
+  if (r.texts && r.texts.length) { $('soldSearch').value = r.texts[0]; soldCode = ''; drawSold(); }
+});
+$('soldButton').addEventListener('click', openSold);
+$('soldBack').addEventListener('click', () => { closeSold(); renderOwnerCard(); show('screenStart'); });
 function loadSold() { try { return JSON.parse(localStorage.getItem(SOLD_KEY)) || []; } catch (e) { return []; } }
 function saveSold(list) { try { localStorage.setItem(SOLD_KEY, JSON.stringify(list)); } catch (e) {} }
 
@@ -1005,9 +1117,62 @@ $('editCover').addEventListener('click', async () => {
 function loadList() {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { return []; }
 }
-function saveList(list) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); return true; } catch (e) { return false; }
+function saveList(list, quiet) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) { return false; }
+  if (!quiet) scheduleSync();
+  return true;
 }
+// Once the stall is online, every change goes online by itself (a few seconds after the last one)
+let syncTimer = null, syncing = false;
+function scheduleSync() {
+  const s = loadSeller();
+  if (!s.code || !s.secret) { if (slugify(s.name || '').length >= 3) { clearTimeout(syncTimer); syncTimer = setTimeout(() => goOnline(true), 3000); } return; }
+  try { localStorage.setItem('ribello.dirty', '1'); } catch (e) {}
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNow, 3000);
+}
+async function syncNow() {
+  const s = loadSeller();
+  if (syncing || !s.code || !s.secret) return;
+  syncing = true;
+  try {
+    const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+      isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
+      dims: x.dims || null, pics: x.pics || 0 }));
+    const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
+        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json().catch(() => ({}));
+    saveSeller({ ...loadSeller(), published: d.updated });
+    await sendPhotos(s.code, s.secret);
+    try { localStorage.removeItem('ribello.dirty'); } catch (e) {}
+  } catch (e) { /* stays "dirty": tried again at the next change or visit */ }
+  finally { syncing = false; }
+}
+// sharp photos not sent yet
+async function sendPhotos(code, secret, progress) {
+  const all = loadList(), todo = all.filter(x => (x.pics || 0) > (x.upPics || 0));
+  let sent = 0;
+  for (const x of todo) {
+    if (progress) progress(++sent, todo.length);
+    let ok = true;
+    for (let n = x.upPics || 0; n < x.pics; n++) {
+      const img = await getPhoto(x.id + ':' + n).catch(() => null);
+      if (!img) continue;
+      const pr = await fetch(API + '/catalog/' + code + '/photo', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
+        body: JSON.stringify({ item: String(x.id), n, image: img }) }).catch(() => null);
+      if (!pr || !pr.ok) { ok = false; break; }
+    }
+    if (ok) { x.upPics = x.pics; saveList(all, true); }
+  }
+}
+try {
+  const s0 = loadSeller();
+  if (localStorage.getItem('ribello.dirty') || (!s0.code && slugify(s0.name || '').length >= 3 && loadList().length)) setTimeout(() => goOnline(true), 1500);
+} catch (e) {}
 function countInBox(box) { return loadList().filter(x => x.box === box).length; }
 function refreshCount() { $('count').textContent = loadList().length; }
 refreshCount();
@@ -1166,6 +1331,34 @@ function slugify(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 }
+// "Metti online": one tap; who you are and where you sell come from "Il mio Ribello"
+async function goOnline(auto) {
+  const s = loadSeller();
+  if (s.code && s.secret) { syncNow(); return; }
+  const code = slugify(s.name || '');
+  if (code.length < 3) {
+    if (auto) return;
+    $('message').innerHTML = 'Prima scrivi chi sei e i mercatini dove vai in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>, poi torna qui.';
+    $('message').className = 'warning'; return;
+  }
+  const secret = newSecret();
+  if (!auto) showMessage('Metto online il tuo banco…');
+  try {
+    const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+      isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
+      dims: x.dims || null, pics: x.pics || 0 }));
+    const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
+      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
+        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
+    if (r.status === 403 && auto) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a> e i tuoi oggetti andranno online.'; $('message').className = 'warning'; return; }
+    if (r.status === 403) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>.'; $('message').className = 'warning'; return; }
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json().catch(() => ({}));
+    saveSeller({ ...loadSeller(), code, secret, published: d.updated });
+    await sendPhotos(code, secret);
+    if ($('screenStart').classList.contains('active')) renderOwnerCard();
+  } catch (e) { try { localStorage.setItem('ribello.dirty', '1'); } catch (err) {} }
+}
 function newSecret() {
   const a = new Uint8Array(18); crypto.getRandomValues(a);
   return [...a].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -1264,26 +1457,11 @@ $('publishButton').addEventListener('click', async () => {
     }
     if (!r.ok) { $('publishResult').textContent = 'Il server ha risposto con un errore (' + r.status + '). Riprova tra poco.'; return; }
     saveSeller({ ...loadSeller(), code, name, markets, whatsapp, telegram, passion, stallPhotos, secret, published: d.updated });
-    // then the sharp photos not sent yet
-    const all = loadList(), todo = all.filter(x => (x.pics || 0) > (x.upPics || 0));
-    let sent = 0;
-    for (const x of todo) {
-      $('publishResult').textContent = 'Invio le foto… ' + (++sent) + ' di ' + todo.length;
-      let ok = true;
-      for (let n = x.upPics || 0; n < x.pics; n++) {
-        const img = await getPhoto(x.id + ':' + n).catch(() => null);
-        if (!img) continue;
-        const pr = await fetch(API + '/catalog/' + code + '/photo', { method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-          body: JSON.stringify({ item: String(x.id), n, image: img }) }).catch(() => null);
-        if (!pr || !pr.ok) { ok = false; break; }
-      }
-      if (ok) { x.upPics = x.pics; saveList(all); }
-    }
+    await sendPhotos(code, secret, (i, n) => { $('publishResult').textContent = 'Invio le foto… ' + i + ' di ' + n; });
     renderOwnerCard();
     $('publishResult').innerHTML = '<a href="venditore.html?v=' + code + '" style="color:#c2410c">Guarda il tuo profilo come lo vedono gli altri</a><br>';
     $('publishResult').insertAdjacentText('afterbegin', 'Fatto: ' + d.count + (d.count === 1 ? ' articolo online' : ' articoli online') +
-      ' in ' + markets.length + (markets.length === 1 ? ' mercatino.' : ' mercatini.') + ' Ripubblica ogni volta che aggiungi o vendi qualcosa. ');
+      ' in ' + markets.length + (markets.length === 1 ? ' mercatino.' : ' mercatini.') + ' D\'ora in poi ogni oggetto che aggiungi, cambi o vendi va online da solo. ');
     showStallCode();
   } catch (e) {
     $('publishResult').textContent = 'Non riesco a raggiungere il server: controlla la connessione e riprova.';
@@ -1370,15 +1548,16 @@ function renderOwnerCard() {
   const local = { name: s.name, passion: s.passion, stallPhotos: s.stallPhotos, markets: s.markets, items: loadList() };
   // photo with "Profilo" under it, name and passion beside; then the inventory
   $('ownerCard').innerHTML = '<div class="ownerhead"><div class="avatarcol">' + avatarHtml(s.avatar, s.name, '') +
-      '<button type="button" class="small" id="profileBtn">Metti online</button></div>' +
+      '</div>' +
     '<div style="min-width:0"><h2 style="margin:4px 0 2px">' + esc(s.name || 'Il tuo banco') + '</h2>' +
       (s.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(s.passion) + '</p>' : '') +
       '<p style="margin:6px 0 0"><a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>' +
       (s.code ? ' · <a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">👀 Come ti vedono gli altri</a>' : '') + '</p>' +
-      (s.name ? '' : '<p class="step" style="margin:6px 0 0">Scrivi chi sei in Il mio Ribello, poi Metti online.</p>') + '</div></div>' +
+      '<p class="step" style="margin:6px 0 0">' + (s.code ? '🟢 Il tuo inventario è online e si aggiorna da solo.'
+        : s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p></div></div>' +
     '<button type="button" class="secondary invlink" id="manageList">📦 Inventario (' + local.items.length + ') →</button>';
   $('manageList').addEventListener('click', openInventory);
-  $('profileBtn').addEventListener('click', () => { publishFrom = 'start'; openPublish(); });
+
 }
 // owner: my inventory, one row per category; tap a category for its list, a piece to change it
 function openInventory() {

@@ -40,13 +40,16 @@
   .flabel { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 15px; }
   .finput { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; }
   .avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #fde7d9; color: #c2410c; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; border: 2px solid #c2410c; }
+  .mkres { display: block; width: 100%; text-align: left; padding: 10px; margin: 4px 0 0; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; font-size: 15px; font-family: inherit; }
+  .mknone { margin: 8px 0 0; padding: 10px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 15px; }
+  .mknone a { color: #c2410c; font-weight: 700; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v2)</p>
+<p class="step">Il mio Ribello (v4)</p>
 
 <!-- Who you are: what the others see next to your things -->
 <div class="setup">
@@ -64,6 +67,10 @@
   <input class="finput" id="pWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
   <label class="flabel" for="pTelegram">Nome utente Telegram (facoltativo)</label>
   <input class="finput" id="pTelegram" placeholder="es. mariolibri" autocapitalize="off" autocorrect="off">
+  <label class="flabel" for="mkSearch">Dove ti trovano: i mercatini dove vai a vendere (se vendi)</label>
+  <div class="likes" id="mkChosen"></div>
+  <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
+  <div id="mkResults"></div>
   <p class="step" id="whoMsg" style="margin:8px 0 0"></p>
 </div>
 <h3 style="margin:18px 0 0">Cosa ti interessa e dove</h3>
@@ -140,7 +147,46 @@ function saveSeller(x) { try { localStorage.setItem(SELLER_KEY, JSON.stringify(x
 function avatarHtml(src, name) {
   return okImg(src) ? '<img class="avatar" src="' + src + '" alt="">' : '<div class="avatar">' + esc((String(name || '').trim()[0] || '🙂').toUpperCase()) + '</div>';
 }
+const MARKET_NAMES = [
+  ['bastia', 'Car Boot Sale Umbria, Bastia Umbra'], ['pissignano', 'Pissignano, Campello sul Clitunno'],
+  ['arezzo', 'Fiera Antiquaria di Arezzo'], ['spoleto', 'Mercatino delle Briciole, Spoleto'],
+  ['todi', 'Anticamente Todi'], ['santa-maria', "L'Antico fa Arte, Santa Maria degli Angeli"],
+  ['terni', 'Mercatino delle Anticherie, Terni'], ['orvieto', 'Anticamente Orvieto'],
+  ['passignano', 'Mercatino del Pidocchietto, Passignano'], ['bevagna', 'Mercatino di Bevagna'],
+  ['gubbio', 'Gubbio Antico'], ['citta-di-castello', 'Retrò, Città di Castello'],
+  ['cortona', 'Ritorno al Passato, Cortona'], ['trevi', 'Mercatino delle Pulci, Trevi'],
+  ['perugia', 'Anticamente Perugia']
+];
 const me = loadSeller();
+// markets: search by name or town; chosen ones are chips; not found -> report it or invite the organizer
+let myMarkets = (me.markets || []).slice();
+const allMarkets = MARKET_NAMES.map(([id, label]) => ({ id, label }));
+fetch(API + '/places').then(r => r.json()).then(d => (d.places || []).filter(x => x.type === 'mercatino')
+  .forEach(x => allMarkets.push({ id: 'p-' + x.id, label: x.name + (x.city ? ', ' + x.city : '') }))).catch(() => {});
+const labelOf = id => (allMarkets.find(m => m.id === id) || { label: id }).label;
+function drawChosen() {
+  $('mkChosen').innerHTML = myMarkets.map(id => '<button type="button" class="like on" data-rm="' + esc(id) + '">' + esc(labelOf(id)) + ' ✕</button>').join('') ||
+    '<span class="step" style="margin:0">Nessuno per ora.</span>';
+}
+function drawResults() {
+  const q = plain($('mkSearch').value.trim());
+  if (q.length < 2) { $('mkResults').innerHTML = ''; return; }
+  const hits = allMarkets.filter(m => plain(m.label).includes(q) && !myMarkets.includes(m.id)).slice(0, 6);
+  const invite = 'https://wa.me/?text=' + encodeURIComponent('Ciao! Ti consiglio Ribello: mappa dei mercatini dell\'usato e oggetti dei venditori. Puoi inserire il tuo mercatino qui: https://marcomattias.github.io/claude/mappa.html#segnala');
+  $('mkResults').innerHTML = hits.map(m => '<button type="button" class="mkres" data-add="' + esc(m.id) + '">＋ ' + esc(m.label) + '</button>').join('') +
+    (hits.length ? '' : '<div class="mknone">Non lo troviamo ancora. <a href="mappa.html#segnala">📍 Segnalalo</a> oppure ' +
+      '<a href="' + invite + '" target="_blank" rel="noopener">📲 invita l\'organizzatore su WhatsApp</a>.</div>');
+}
+$('mkSearch').addEventListener('input', drawResults);
+$('mkResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  myMarkets.push(b.dataset.add); $('mkSearch').value = ''; drawResults(); drawChosen();
+});
+$('mkChosen').addEventListener('click', e => {
+  const b = e.target.closest('[data-rm]'); if (!b) return;
+  myMarkets = myMarkets.filter(x => x !== b.dataset.rm); drawChosen();
+});
+drawChosen();
 $('pName').value = me.name || ''; $('pPassion').value = me.passion || '';
 $('pWhatsapp').value = me.whatsapp || ''; $('pTelegram').value = me.telegram || '';
 $('avatarBox').innerHTML = avatarHtml(me.avatar, me.name);
@@ -157,7 +203,8 @@ async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
   const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(),
-    whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, '') };
+    whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
+    markets: myMarkets.slice() };
   saveSeller(s);
   if (!s.code || !s.secret) return true;
   // already online: send the same catalogue with the new details
