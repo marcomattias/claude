@@ -155,7 +155,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v42)</p>
+  <p class="step">Mercatini (v43)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -493,6 +493,13 @@ const nearMarkets = () => MARKETS.filter(near);
 
 // --- Filters: when (next 15/30/60 days or from–to) and where (near me or another place, within N km) ---
 let fDays = 15, fFrom = null, fTo = null, placeName = '', gpsPos = myPos;
+// start from what was chosen in the Home ("Il tuo Ribello"): distance and place
+try {
+  const hk = Number(localStorage.getItem('ribello.homeKm')) || 0, hp = JSON.parse(localStorage.getItem('ribello.homePos') || 'null');
+  if (hk) maxKm = hk;
+  if (hp && !hp.gps) { myPos = { lat: hp.lat, lng: hp.lng }; placeName = hp.name; }
+  else if (hp && !myPos) myPos = { lat: hp.lat, lng: hp.lng };
+} catch (e) {}
 function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function rangeNow(now = new Date()) {
   if (fDays === 'range' && fFrom && fTo) return [fFrom, fTo];

@@ -35,6 +35,8 @@
   .fb { margin: 0 0 10px; padding: 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; }
   .fb textarea, .fb input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; margin-bottom: 8px; }
   .fb button { font-size: 16px; padding: 10px 18px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
+  .setup { margin: 10px 0 4px; padding: 14px; border-radius: 14px; border: 2px solid #c2410c; background: #fffaf6; }
+  .donebtn { font-size: 16px; padding: 10px 20px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
@@ -44,9 +46,12 @@
     <h1>Ribello</h1>
     <p class="payoff">L'unica novità nel mondo dell'usato</p>
   </div>
-  <button type="button" class="sharebtn" id="shareBtn">📣 Condividi</button>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+    <button type="button" class="sharebtn" id="shareBtn">📣 Condividi</button>
+    <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
+  </div>
 </div>
-<p class="step">Home (v6)</p>
+<p class="step">Home (v11)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -54,18 +59,13 @@
 </form>
 
 <nav class="chips">
-  <a class="chip main" href="mappa.html#mappa">🗺️ Mercatini</a>
-  <a class="chip" href="venditore.html">🛍️ Venditore</a>
+  <a class="chip" href="mappa.html#mappa">Mercatini</a>
+  <a class="chip" href="venditore.html">Venditore</a>
   <a class="chip" href="mappa.html#segnala">📍 Segnala</a>
-  <a class="chip" id="adminChip" href="admin.html" style="display:none">🔑 Organizzatore</a>
+  <a class="chip" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
 </nav>
 
-<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:14px">
-  <h2 style="margin:0">Nuovi arrivi</h2>
-  <button type="button" class="linkbtn" id="likesBtn">★ Cosa ti piace</button>
-</div>
-<div class="likes" id="likes" style="display:none"></div>
-<div id="rows"><p class="step">Carico…</p></div>
+<div id="rows" style="margin-top:6px"><p class="step">Carico…</p></div>
 
 <p style="text-align:center;margin:26px 0 8px"><button type="button" class="linkbtn" id="fbOpen">💡 Hai un suggerimento per Ribello?</button></p>
 <div class="fb" id="fbBox" style="display:none">
@@ -101,6 +101,23 @@ $('shareBtn').addEventListener('click', async () => {
   else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank');
 });
 
+const MARKET_POS = { 'bastia': [43.06, 12.546], 'pissignano': [42.829, 12.77], 'arezzo': [43.4632, 11.8818], 'spoleto': [42.7346, 12.738], 'todi': [42.7895, 12.4115], 'santa-maria': [43.058, 12.5815], 'terni': [42.5636, 12.6427], 'orvieto': [42.7183, 12.1103], 'passignano': [43.1866, 12.136], 'bevagna': [42.9333, 12.6093], 'gubbio': [43.3509, 12.5809], 'citta-di-castello': [43.4574, 12.2394], 'cortona': [43.2752, 11.986], 'trevi': [42.877, 12.748], 'perugia': [43.1077, 12.3888] };
+// where the markets are: a piece is "near" when one of its seller's markets is
+function prefs() {
+  try { return { km: Number(localStorage.getItem('ribello.homeKm')) || 0, pos: JSON.parse(localStorage.getItem('ribello.homePos') || 'null') }; }
+  catch (e) { return { km: 0, pos: null }; }
+}
+function setPref(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} }
+function kmBetween(a, b) {
+  const R = 6371, r = x => x * Math.PI / 180, dLat = r(b[0] - a[0]), dLng = r(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function isNear(x) {
+  const { km, pos } = prefs();
+  if (!km || !pos) return true;
+  return (x.markets || []).some(m => MARKET_POS[m] && kmBetween([pos.lat, pos.lng], MARKET_POS[m]) <= km);
+}
 // what this person likes: chosen here, or taken from their seller profile
 function liked() {
   try {
@@ -110,29 +127,18 @@ function liked() {
     return passion ? Object.keys(INTEREST).filter(k => INTEREST[k].test(passion)) : [];
   } catch (e) { return []; }
 }
-function drawLikes() {
-  const on = liked();
-  $('likes').innerHTML = Object.keys(CATS).filter(k => k !== 'altro').map(k =>
-    '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + CATS[k] + '</button>').join('');
-}
-$('likesBtn').addEventListener('click', () => { drawLikes(); $('likes').style.display = $('likes').style.display === 'none' ? 'flex' : 'none'; });
-$('likes').addEventListener('click', e => {
-  const b = e.target.closest('.like'); if (!b) return;
-  const on = liked(), k = b.dataset.k;
-  const next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
-  try { localStorage.setItem('ribello.interests', JSON.stringify(next)); } catch (err) {}
-  drawLikes(); drawRows();
-});
-
 // new arrivals, one sideways row per category; what you like comes first
 let items = [];
 function drawRows() {
   if (!items.length) { $('rows').innerHTML = '<p class="step">Ancora nessun oggetto online. I primi venditori stanno caricando!</p>'; return; }
-  const like = liked(), groups = {};
-  items.forEach(x => (groups[x.category || 'altro'] = groups[x.category || 'altro'] || []).push(x));
-  $('rows').innerHTML = Object.entries(groups)
-    .sort((a, b) => (like.includes(b[0]) - like.includes(a[0])) || b[1].length - a[1].length)
-    .map(([k, list]) => '<h3 class="rowtitle">' + (CATS[k] || k) + (like.includes(k) ? ' <span class="forme">★ per te</span>' : '') + '</h3>' +
+  const like = liked(), groups = {}, near = items.filter(isNear), { km, pos } = prefs();
+  if (!near.length) { $('rows').innerHTML = '<p class="step">Niente di nuovo entro ' + km + ' km da ' + esc(pos.name) + '. <a class="linkbtn" href="profilo.html">Allarga la distanza</a></p>'; return; }
+  near.forEach(x => (groups[x.category || 'altro'] = groups[x.category || 'altro'] || []).push(x));
+  // first row: new arrivals of every kind, the ones you like first, newest first; then one row per category
+  const mixed = near.slice().sort((a, b) => (like.includes(b.category) - like.includes(a.category)) || Number(b.id) - Number(a.id)).slice(0, 15);
+  const rows = [['__new', mixed], ...Object.entries(groups).sort((a, b) => (like.includes(b[0]) - like.includes(a[0])) || b[1].length - a[1].length)];
+  $('rows').innerHTML = rows
+    .map(([k, list]) => '<h3 class="rowtitle">' + (k === '__new' ? '✨ Nuovi arrivi' : (CATS[k] || k) + (like.includes(k) ? ' <span class="forme">★ per te</span>' : '')) + '</h3>' +
       '<div class="prow">' + list.map(x =>
         '<a class="card" href="venditore.html?v=' + encodeURIComponent(x.seller) + '&i=' + encodeURIComponent(x.id) + '">' +
         (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<img alt="">') +

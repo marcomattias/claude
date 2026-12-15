@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Il mio Ribello</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; color: #222; }
+  h1 { color: #c2410c; margin: 0; font-size: 34px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .payoff { margin: 4px 0 2px; color: #444; font-size: 16px; }
+  .step { color: #777; font-size: 13px; margin: 0 0 12px; }
+  .sharebtn { font-size: 14px; padding: 8px 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; border-radius: 10px; font-weight: 700; white-space: nowrap; margin-top: 6px; }
+  .search { display: flex; gap: 8px; margin: 0 0 12px; }
+  .search input { flex: 1; font-size: 17px; padding: 12px; border: 2px solid #c2410c; border-radius: 10px; min-width: 0; }
+  .search button { font-size: 17px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; }
+  /* row of buttons under the search, sideways like Amazon */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 0 -16px 8px; padding-left: 16px; padding-right: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; border: 2px solid #c2410c;
+          background: #fff; color: #c2410c; text-decoration: none; font-size: 16px; font-weight: 700; }
+  .chip.main { background: #c2410c; color: #fff; }
+  h2 { font-size: 20px; margin: 18px 0 4px; }
+  .rowtitle { font-size: 17px; margin: 14px 0 6px; }
+  .prow { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .card { flex: 0 0 42%; scroll-snap-align: start; text-decoration: none; color: #222; font-size: 14px; border: 1px solid #ddd; border-radius: 8px; padding: 8px; }
+  .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 6px; background: #f3f3f3; display: block; margin-bottom: 6px; }
+  .card strong { display: block; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .card .price { color: #c2410c; font-weight: 700; }
+  .card .who { color: #777; font-size: 12px; }
+  .forme { color: #c2410c; font-size: 13px; font-weight: 400; }
+  .likes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  .like { padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; }
+  .like.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
+  .fb { margin: 0 0 10px; padding: 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; }
+  .fb textarea, .fb input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; margin-bottom: 8px; }
+  .fb button { font-size: 16px; padding: 10px 18px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
+  .setup { margin: 10px 0 4px; padding: 14px; border-radius: 14px; border: 2px solid #c2410c; background: #fffaf6; }
+  .donebtn { font-size: 16px; padding: 10px 20px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
+  .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
+</style>
+</head>
+<body>
+<p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
+<h1 style="font-size:28px">Il mio Ribello</h1>
+<p class="step">Il mio Ribello (v1)</p>
+<!-- "Il tuo Ribello": what you like, how far, from where; asked at the first visit -->
+<div class="setup" id="setup" >
+  
+  <p class="step" style="margin:0 0 8px">Scegli cosa ti interessa e dove: in Home vedrai prima quello.</p>
+  <strong>Cosa ti interessa?</strong>
+  <div class="likes" id="likes"></div>
+  <strong style="display:block;margin-top:12px">Quanto lontano?</strong>
+  <div class="likes" id="kms">
+    <button type="button" class="like" data-km="10">10 km</button><button type="button" class="like" data-km="20">20 km</button>
+    <button type="button" class="like" data-km="50">50 km</button><button type="button" class="like" data-km="100">100 km</button>
+    <button type="button" class="like" data-km="0">Ovunque</button>
+  </div>
+  <div id="whereRow" style="margin-top:10px">
+    <strong>Da dove?</strong> <span id="whereName" class="step"></span>
+    <div class="likes">
+      <button type="button" class="like" id="useGps">📍 La mia posizione</button>
+      <input id="cityInput" placeholder="oppure una città" style="flex:1;min-width:120px;font-size:16px;padding:6px 10px;border:1px solid #d1d5db;border-radius:999px">
+      <button type="button" class="like" id="cityGo">Cerca</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
+    <button type="button" class="donebtn" id="setupDone">Fatto</button>
+    <button type="button" class="linkbtn" id="setupSkip">Indietro</button>
+  </div>
+</div>
+
+<script>
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const $ = id => document.getElementById(id);
+const CATS = { libri: '📚 Libri', dischi: '💿 Dischi e CD', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
+  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Casa e oggetti', altro: '📦 Altro' };
+// words in "Appassionato di" that point to a category
+const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
+  giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
+  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr/ };
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
+const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+function prefs() {
+  try { return { km: Number(localStorage.getItem('ribello.homeKm')) || 0, pos: JSON.parse(localStorage.getItem('ribello.homePos') || 'null') }; }
+  catch (e) { return { km: 0, pos: null }; }
+}
+function setPref(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} }
+// what this person likes: chosen here, or taken from their seller profile
+function liked() {
+  try {
+    const own = JSON.parse(localStorage.getItem('ribello.interests') || 'null');
+    if (Array.isArray(own)) return own;
+    const passion = plain((JSON.parse(localStorage.getItem('ribello.seller') || '{}')).passion);
+    return passion ? Object.keys(INTEREST).filter(k => INTEREST[k].test(passion)) : [];
+  } catch (e) { return []; }
+}
+function drawLikes() {
+  const on = liked();
+  $('likes').innerHTML = Object.keys(CATS).filter(k => k !== 'altro').map(k =>
+    '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + CATS[k] + '</button>').join('');
+}
+function drawSetup() {
+  drawLikes();
+  const { km, pos } = prefs();
+  document.querySelectorAll('#kms .like').forEach(b => b.classList.toggle('on', Number(b.dataset.km) === km));
+  $('whereName').textContent = pos ? '· ' + pos.name : '';
+  $('useGps').classList.toggle('on', !!(pos && pos.gps));
+}
+function openSetup() { drawSetup(); $('setup').style.display = 'block'; }
+function closeSetup() { setPref('ribello.setupDone', '1'); location.href = './'; }
+$('setupDone').addEventListener('click', closeSetup);
+$('setupSkip').addEventListener('click', closeSetup);
+$('kms').addEventListener('click', e => {
+  const b = e.target.closest('[data-km]'); if (!b) return;
+  setPref('ribello.homeKm', b.dataset.km);
+  if (Number(b.dataset.km) && !prefs().pos) askGps();
+  drawSetup(); 
+});
+function askGps() {
+  if (!navigator.geolocation) { $('whereName').textContent = '· scrivi una città'; return; }
+  $('whereName').textContent = '· cerco dove sei…';
+  navigator.geolocation.getCurrentPosition(p => {
+    setPref('ribello.homePos', { lat: p.coords.latitude, lng: p.coords.longitude, name: 'la tua posizione', gps: true });
+    drawSetup(); 
+  }, () => { $('whereName').textContent = '· posizione non disponibile: scrivi una città'; });
+}
+$('useGps').addEventListener('click', askGps);
+async function findCity() {
+  const q = $('cityInput').value.trim(); if (!q) return;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&accept-language=it&q=' + encodeURIComponent(q));
+    const d = (await r.json())[0];
+    if (!d) { $('whereName').textContent = '· non trovata, prova un altro nome'; return; }
+    setPref('ribello.homePos', { lat: Number(d.lat), lng: Number(d.lon), name: d.display_name.split(',')[0] });
+    $('cityInput').value = ''; drawSetup(); 
+  } catch (e) { $('whereName').textContent = '· non riesco a cercare adesso'; }
+}
+$('cityGo').addEventListener('click', findCity);
+$('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } });
+$('likes').addEventListener('click', e => {
+  const b = e.target.closest('.like'); if (!b) return;
+  const on = liked(), k = b.dataset.k;
+  const next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
+  try { localStorage.setItem('ribello.interests', JSON.stringify(next)); } catch (err) {}
+  drawSetup(); 
+});
+
+drawSetup();
+</script>
+</body>
+</html>
