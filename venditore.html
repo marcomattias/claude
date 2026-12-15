@@ -89,7 +89,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Venditore (v44) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Venditore (v45) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -98,11 +98,17 @@
       <button type="button" class="otile" data-open="invBox">📦<br>Carica l'inventario</button>
     </div>
     <div class="ownerbox" id="invBox" style="display:none">
-      <label for="box" style="margin-top:0">In quale scatola lo metti?</label>
-      <input id="box" inputmode="numeric" placeholder="es. 1">
-      <label for="basePrice">Prezzo base per pezzo, in euro (facoltativo)</label>
-      <input id="basePrice" inputmode="decimal" placeholder="es. 2">
-      <button id="startButton">📷 Scatta la foto</button>
+      <div class="choice" style="margin-top:0">
+        <button type="button" class="otile" id="chooseBox">📦<br>In una scatola<br><span class="sub">libri, dischi, DVD…</span></button>
+        <button type="button" class="otile" id="chooseSingle">🪑<br>Oggetto singolo<br><span class="sub">un mobile, una lampada…</span></button>
+      </div>
+      <div id="boxFields" style="display:none">
+        <label for="box">Numero della scatola</label>
+        <input id="box" inputmode="numeric" placeholder="es. 1">
+        <label for="basePrice">Prezzo base per pezzo, in euro (facoltativo)</label>
+        <input id="basePrice" inputmode="decimal" placeholder="es. 2">
+        <button id="startButton">📷 Scatta la foto</button>
+      </div>
     </div>
     <button class="secondary" id="startPublishButton">Il mio profilo</button>
     <div id="myBookings"></div>
@@ -162,7 +168,7 @@
     <select id="objCondition"><option>Come nuovo</option><option selected>Buono</option><option>Usurato</option><option>Con difetti</option></select>
     <label for="objPrice">Prezzo in euro</label>
     <input id="objPrice" inputmode="decimal">
-    <label for="objBox">Scatola</label>
+    <label for="objBox">Scatola (vuoto se non è in una scatola)</label>
     <input id="objBox" inputmode="numeric">
     <button id="objSave">Salva e passa al prossimo</button>
     <button class="link" id="objDone">Ho finito</button>
@@ -377,7 +383,7 @@ let current = null;   // the book being loaded right now
 function show(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId));
   if (screenId === 'screenStart') { try { renderOwnerCard(); } catch (e) {} }   // keep the inventory on top up to date
-  document.querySelectorAll('.bookLabel').forEach(el => el.textContent = 'Scatola ' + session.box + ' · Pezzo ' + (countInBox(session.box) + 1));
+  document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1));
   showMessage('');
   window.scrollTo(0, 0);
 }
@@ -410,6 +416,16 @@ $('openListButton').addEventListener('click', () => { $('searchBox').value = '';
 $('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); show('screenStart'); });
 const endLabel = () => $('endButton1').textContent = 'Ho finito';
 try { $('box').value = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
+// two ways in: pieces that go in a box (number asked), or a single object (camera at once)
+$('chooseBox').addEventListener('click', () => {
+  $('boxFields').style.display = 'block'; $('chooseBox').classList.add('on'); $('chooseSingle').classList.remove('on');
+  $('box').focus();
+});
+$('chooseSingle').addEventListener('click', () => {
+  $('boxFields').style.display = 'none'; $('chooseSingle').classList.add('on'); $('chooseBox').classList.remove('on');
+  session = { box: '', basePrice: '' };
+  newBook();
+});
 
 // --- In-page camera: shoot without the iPhone "Use photo" step ------------------
 let camStream = null, camStep = '', autoScanning = false;
@@ -1532,7 +1548,6 @@ $('objSave').addEventListener('click', () => {
   if (!title) return showMessage('Scrivi che cos\'è l\'oggetto.', true);
   if (!objPhotos.length) return showMessage('Fai almeno una foto dell\'oggetto.', true);
   const box = $('objBox').value.trim();
-  if (!box) { $('objBox').focus(); return showMessage('Scrivi il numero della scatola.', true); }
   const dims = ['objW', 'objD', 'objH'].map(id => Number($(id).value.trim().replace(',', '.')) || 0);
   const dimText = dims.some(Boolean) ? 'L ' + dims[0] + ' × P ' + dims[1] + ' × A ' + dims[2] + ' cm' : '';
   const details = [$('objDetails').value.trim(), dimText].filter(Boolean).join(' · ');
