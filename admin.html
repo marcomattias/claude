@@ -39,7 +39,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v8) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa</a></p>
+<p class="step noprint">Organizzatore (v9) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -80,6 +80,8 @@
   <div id="pending"></div>
   <h2 style="margin-top:28px">Già sulla mappa (<span id="nPlaces">0</span>)</h2>
   <div id="places"></div>
+  <h2 style="margin-top:28px">Suggerimenti sull'app (<span id="nFeedback">0</span>)</h2>
+  <div id="feedback"></div>
   <button class="grey" id="logout">Esci</button>
   </div>
 </div>
@@ -177,13 +179,20 @@ $('mAdd').addEventListener('click', async () => {
   loadBookings();
 });
 
+async function loadFeedback() {
+  const { status, d } = await api('/admin/feedback');
+  if (status !== 200) return;
+  $('nFeedback').textContent = d.feedback.length;
+  $('feedback').innerHTML = d.feedback.length ? d.feedback.map(f => '<div class="card"><div class="step">' + new Date(f.date).toLocaleString('it-IT') +
+    (f.by ? ' · ' + clean(f.by) : '') + '</div>' + clean(f.text).replace(/\n/g, '<br>') + '</div>').join('') : '<p class="step">Nessun suggerimento per ora.</p>';
+}
 async function load() {
   const { status, d } = await api('/admin/reports');
   if (status === 403) { $('loginMsg').textContent = 'Chiave sbagliata.'; $('login').style.display = 'block'; $('panel').style.display = 'none'; return; }
   if (status !== 200) { $('loginMsg').textContent = 'Il server non risponde (' + status + ').'; return; }
   try { localStorage.setItem(KEY, key); } catch (e) {}
   $('login').style.display = 'none'; $('panel').style.display = 'block';
-  loadBookings();
+  loadBookings(); loadFeedback();
   $('nPending').textContent = d.reports.length; $('nPlaces').textContent = d.places.length;
   $('pending').innerHTML = d.reports.length ? d.reports.map(r => {
     const id = r.id;

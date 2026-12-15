@@ -21,6 +21,11 @@
   .market h2 { margin: 0 0 4px; font-size: 19px; }
   .when { font-weight: 600; }
   .open { color: #2f6f3e; }
+  .votes { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .votes button { font-size: 14px; padding: 7px 10px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; font-family: inherit; }
+  .votes .yes { border-color: #1f9d55; color: #1f9d55; font-weight: 700; }
+  .tag.pending { background: #f3f4f6; border-color: #9ca3af; color: #4b5563; }
+  .tag.okay { background: #ecfdf5; border-color: #1f9d55; color: #166534; }
   .tag { display: inline-block; background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 13px; margin-top: 6px; }
   .ok { background: #eef7f0; border-color: #2f6f3e; color: #2f6f3e; }
   .check { background: #fff8e1; border-color: #a16207; color: #713f12; }
@@ -119,6 +124,15 @@
   .send { width: 100%; margin-top: 18px; padding: 14px; font-size: 18px; background: #c2410c; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
   .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
   .legend { font-size: 14px; color: #444; margin: 6px 0 0; }
+  .invite { margin: 8px 0 0; padding: 12px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 15px; line-height: 1.4; }
+  .invitebtn { display: block; margin-top: 8px; padding: 11px; border-radius: 10px; background: #25d366; color: #fff; text-align: center; font-weight: 700; text-decoration: none; }
+  .fbar { display: flex; gap: 6px; overflow-x: auto; margin: 8px -16px 0; padding: 0 16px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .fbar::-webkit-scrollbar { display: none; }
+  .fchip { flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; font-family: inherit; cursor: pointer; }
+  .fchip.on { border-color: #c2410c; background: #c2410c; color: #fff; font-weight: 700; }
+  .frow { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; flex-wrap: wrap; font-size: 14px; }
+  .frow input { font-size: 16px; padding: 7px; border: 1px solid #d1d5db; border-radius: 8px; font-family: inherit; }
+  .frow button { font-size: 15px; padding: 8px 12px; border: 0; border-radius: 8px; background: #c2410c; color: #fff; font-family: inherit; }
   .back { background: none; border: 0; color: #c2410c; font-size: 16px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
   .seller { border: 2px solid #c2410c; border-radius: 8px; padding: 12px; margin-top: 8px; }
   .seller h3 { margin: 0 0 4px; }
@@ -141,7 +155,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v38)</p>
+  <p class="step">Mercatini (v42)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -151,8 +165,31 @@
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
   <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi dell'usato <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso</p>
+  <div id="filters">
+    <div class="fbar" id="whenBar">
+      <button type="button" class="fchip" data-days="15">Prossimi 15 giorni</button>
+      <button type="button" class="fchip" data-days="30">30 giorni</button>
+      <button type="button" class="fchip" data-days="60">60 giorni</button>
+      <button type="button" class="fchip" data-days="range">📆 Dal… al…</button>
+    </div>
+    <div class="frow" id="rangeRow" style="display:none">
+      Dal <input type="date" id="fromDay"> al <input type="date" id="toDay">
+    </div>
+    <div class="fbar" id="whereBar">
+      <button type="button" class="fchip" id="placeChip">📍 La mia posizione ▾</button>
+      <button type="button" class="fchip" data-km="0">Ovunque</button>
+      <button type="button" class="fchip" data-km="20">20 km</button>
+      <button type="button" class="fchip" data-km="50">50 km</button>
+      <button type="button" class="fchip" data-km="100">100 km</button>
+    </div>
+    <form class="frow" id="placeRow" style="display:none">
+      <input type="search" id="placeInput" placeholder="Città o paese, es. Firenze" style="flex:1;min-width:0">
+      <button type="submit">Cerca</button>
+      <button type="button" id="myPlaceBtn" style="background:#555">📍 La mia posizione</button>
+    </form>
+  </div>
   <div id="askBox"></div>
-  <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un centro del riuso o un negozio</button>
+  <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un negozio dell'usato o un centro del riuso</button>
   <div id="list">
     <div id="cards"></div>
     <div id="placeCards"></div>
@@ -203,14 +240,18 @@
   <!-- Report a place -->
   <section id="report" style="display:none">
     <button class="back" id="reportBack">&larr; Torna indietro</button>
-    <h2 style="margin:4px 0 0">Segnala un…</h2>
+    <div class="invite">
+      <strong>Conosci l'organizzatore?</strong> Mandagli l'invito: lo inserisce lui, con tutte le informazioni giuste.
+      <a class="invitebtn" id="inviteOrg" target="_blank" rel="noopener" href="#">📲 Invita l'organizzatore su WhatsApp</a>
+    </div>
+    <h2 style="margin:14px 0 0">Oppure segnala tu un…</h2>
     <div class="types">
       <label><input type="radio" name="ptype" value="mercatino"> Mercatino dell'usato</label>
-      <label><input type="radio" name="ptype" value="riuso"> Centro del riuso</label>
       <label><input type="radio" name="ptype" value="negozio"> Negozio dell'usato</label>
+      <label><input type="radio" name="ptype" value="riuso"> Centro del riuso</label>
     </div>
-    <label for="pName">Nome</label><input id="pName" maxlength="120" placeholder="es. Mercatino del Pidocchietto">
-    <label for="pCity">Comune</label><input id="pCity" maxlength="80" placeholder="es. Passignano sul Trasimeno">
+    <label for="pName">Nome</label><input id="pName" maxlength="120" placeholder="es. Mercatino dell'usato">
+    <label for="pCity">Comune</label><input id="pCity" maxlength="80" placeholder="es. Roma">
     <label for="pPlace">Indirizzo o piazza (facoltativo)</label><input id="pPlace" maxlength="160">
     <label for="pWhen">Quando: giorni, orari, date (facoltativo)</label><input id="pWhen" maxlength="300" placeholder="es. terza domenica del mese, 8-20">
     <label>Dove si trova sulla mappa (facoltativo)</label>
@@ -221,6 +262,8 @@
     <label for="pLink">Link: pagina Facebook, Instagram o sito (facoltativo)</label><input id="pLink" maxlength="300" inputmode="url" placeholder="https://…" autocapitalize="off">
     <label for="pNote">Altro da sapere (facoltativo)</label><textarea id="pNote" maxlength="600" rows="3"></textarea>
     <label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120">
+    <label class="consent" style="font-weight:400"><input type="checkbox" id="pOrg"> Sono l'organizzatore (o il titolare) di questo posto</label>
+    <p class="step" style="margin:6px 0 0">Con la posizione sulla mappa compare subito, come "da confermare": diventa confermato quando 3 persone dicono che esiste, o quando lo conferma l'organizzatore.</p>
     <button id="sendReport" class="send">Invia la segnalazione</button>
     <p id="reportResult"></p>
 
@@ -432,8 +475,11 @@ let myPos = null, maxKm = null;
 try { const n = JSON.parse(localStorage.getItem(NEAR_KEY)) || {}; myPos = n.pos || null; } catch (e) {}
 // ask once where I am, only to show "12 km" on each market (no filtering)
 if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => {
-  myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
-  try { localStorage.setItem(NEAR_KEY, JSON.stringify({ pos: myPos })); } catch (e) {}
+  const here = { lat: p.coords.latitude, lng: p.coords.longitude };
+  try { localStorage.setItem(NEAR_KEY, JSON.stringify({ pos: here })); } catch (e) {}
+  if (typeof gpsPos !== 'undefined') gpsPos = here;
+  if (typeof placeName !== 'undefined' && placeName) return;
+  myPos = here;
   renderCards(); if (typeof loadMarketCats === 'function') loadMarketCats();
 }, () => {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 1800000 });
 function kmFrom(lat, lng) {
@@ -445,11 +491,43 @@ function kmFrom(lat, lng) {
 function near(m) { if (!maxKm || !myPos) return true; const k = kmFrom(m.lat, m.lng); return k === null || k <= maxKm; }
 const nearMarkets = () => MARKETS.filter(near);
 
+// --- Filters: when (next 15/30/60 days or from–to) and where (near me or another place, within N km) ---
+let fDays = 15, fFrom = null, fTo = null, placeName = '', gpsPos = myPos;
+function dayStart(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function rangeNow(now = new Date()) {
+  if (fDays === 'range' && fFrom && fTo) return [fFrom, fTo];
+  const n = typeof fDays === 'number' ? fDays : 15;
+  return [dayStart(now), new Date(now.getFullYear(), now.getMonth(), now.getDate() + n)];
+}
+// first market day inside the chosen period, shaped like nextText()
+function whenInRange(m, now = new Date()) {
+  const [from, to] = rangeNow(now), today = dayStart(now);
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const end = m.end ? minutes(m.end) : 19 * 60, start = m.start ? minutes(m.start) : 8 * 60;
+  for (let d = new Date(Math.max(from, today)); d <= to; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+    if (!isMarketDay(m, d)) continue;
+    const add = Math.round((d - today) / 86400000);
+    if (add === 0 && nowMin >= end) continue;
+    const n = { date: d, daysAway: add, openNow: add === 0 && nowMin >= start };
+    if (n.openNow) return { text: 'Aperto adesso', open: true, n };
+    return { text: 'Prossima volta: ' + DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()], n };
+  }
+  return null;
+}
+function drawFilters() {
+  document.querySelectorAll('#whenBar .fchip').forEach(b => b.classList.toggle('on', String(fDays) === b.dataset.days));
+  document.querySelectorAll('#whereBar [data-km]').forEach(b => b.classList.toggle('on', String(maxKm || 0) === b.dataset.km));
+  document.getElementById('rangeRow').style.display = fDays === 'range' ? 'flex' : 'none';
+  document.getElementById('placeChip').textContent = '📍 ' + (placeName || 'La mia posizione') + ' ▾';
+}
+
 // --- List, soonest first -------------------------------------------------------------
 const hours = m => m.start ? m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '';
 function renderCards() {
-  const sorted = nearMarkets().map(m => ({ m, w: nextText(m) }))
-    .sort((a, b) => (a.w.n ? a.w.n.daysAway : 999) - (b.w.n ? b.w.n.daysAway : 999));
+  if (typeof drawFilters === 'function') drawFilters();
+  const sorted = nearMarkets().map(m => ({ m, w: whenInRange(m) })).filter(x => x.w)
+    .sort((a, b) => (a.w.n.daysAway - b.w.n.daysAway) || ((kmFrom(a.m.lat, a.m.lng) || 0) - (kmFrom(b.m.lat, b.m.lng) || 0)));
+  const shown = new Set(sorted.map(x => x.m.id));
   // short card in the list: name, town, day and time; everything else is in the market page
   document.getElementById('cards').innerHTML = sorted.length ? sorted.map(({ m, w }) => {
     const k = kmFrom(m.lat, m.lng);
@@ -458,10 +536,57 @@ function renderCards() {
       clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') + 
       (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
       '<div class="cats" data-cats="' + m.id + '"></div></div>';
-  }).join('') : '<p class="step">Nessun mercatino entro ' + maxKm + ' km. Prova una distanza più grande.</p>';
-  if (typeof markers !== 'undefined') MARKETS.forEach(m => markers[m.id] && markers[m.id].setOpacity(near(m) ? 1 : 0.25));
+  }).join('') : '<p class="step">Nessun mercatino' + (maxKm ? ' entro ' + maxKm + ' km' : '') + ' in questo periodo. Prova un periodo più lungo' + (maxKm ? ' o una distanza più grande' : '') + '.</p>';
+  if (typeof markers !== 'undefined') MARKETS.forEach(m => markers[m.id] && markers[m.id].setOpacity(shown.has(m.id) ? 1 : 0.25));
 }
 renderCards();
+document.getElementById('whenBar').addEventListener('click', e => {
+  const b = e.target.closest('[data-days]'); if (!b) return;
+  fDays = b.dataset.days === 'range' ? 'range' : Number(b.dataset.days);
+  if (fDays === 'range' && !fFrom) {
+    const t = new Date(); document.getElementById('fromDay').value = isoDay(t);
+    document.getElementById('toDay').value = isoDay(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 7));
+    readRange();
+  }
+  renderCards(); if (typeof loadMarketCats === 'function') loadMarketCats();
+});
+function readRange() {
+  const f = document.getElementById('fromDay').value, t = document.getElementById('toDay').value;
+  fFrom = f ? new Date(f + 'T00:00') : null; fTo = t ? new Date(t + 'T00:00') : null;
+  if (fFrom && fTo && fTo < fFrom) [fFrom, fTo] = [fTo, fFrom];
+}
+['fromDay', 'toDay'].forEach(id => document.getElementById(id).addEventListener('change', () => { readRange(); renderCards(); if (typeof loadMarketCats === 'function') loadMarketCats(); }));
+document.getElementById('whereBar').addEventListener('click', e => {
+  if (e.target.id === 'placeChip') { const r = document.getElementById('placeRow'); r.style.display = r.style.display === 'none' ? 'flex' : 'none'; return; }
+  const b = e.target.closest('[data-km]'); if (!b) return;
+  maxKm = Number(b.dataset.km) || null;
+  if (maxKm && !myPos) document.getElementById('placeRow').style.display = 'flex';
+  renderCards(); zoomToPlace(); if (typeof loadMarketCats === 'function') loadMarketCats();
+});
+// another place (holidays): find it on OpenStreetMap, then distances count from there
+document.getElementById('placeRow').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = document.getElementById('placeInput').value.trim(); if (!q) return;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&accept-language=it&q=' + encodeURIComponent(q));
+    const d = (await r.json())[0];
+    if (!d) { document.getElementById('placeInput').value = ''; document.getElementById('placeInput').placeholder = 'Non trovato: prova un altro nome'; return; }
+    myPos = { lat: Number(d.lat), lng: Number(d.lon) }; placeName = d.display_name.split(',')[0];
+    if (!maxKm) maxKm = 50;
+    document.getElementById('placeRow').style.display = 'none';
+    renderCards(); zoomToPlace(); if (typeof loadMarketCats === 'function') loadMarketCats();
+  } catch (err) { document.getElementById('placeInput').placeholder = 'Non riesco a cercare adesso'; document.getElementById('placeInput').value = ''; }
+});
+document.getElementById('myPlaceBtn').addEventListener('click', () => {
+  placeName = ''; myPos = gpsPos;
+  document.getElementById('placeRow').style.display = 'none';
+  renderCards(); zoomToPlace(); if (typeof loadMarketCats === 'function') loadMarketCats();
+});
+function zoomToPlace() {
+  if (typeof L === 'undefined' || !myPos) return;
+  if (maxKm) map.fitBounds(L.latLng(myPos.lat, myPos.lng).toBounds(maxKm * 2000), { padding: [10, 10] });
+  else map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+}
 
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
 const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Dischi e CD'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
@@ -665,24 +790,66 @@ document.getElementById('sellers').addEventListener('click', e => {
 // --- Approved places from the server (reported by users, checked by Ribello) -----------
 const PLACE_COLORS = { mercatino: '#2a81cb', riuso: '#1f9d55', negozio: '#7c3aed' };
 const PLACE_NAMES = { mercatino: 'Mercatino segnalato', riuso: 'Centro del riuso', negozio: 'Negozio dell\'usato' };
+// one id per phone, so each phone counts once when it says "it exists"
+function deviceId() {
+  try {
+    let d = localStorage.getItem('ribello.device');
+    if (!d) { d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('ribello.device', d); }
+    return d;
+  } catch (e) { return 'nostorage-' + Math.random().toString(36).slice(2); }
+}
+let voted = null;
+function votedIds() { if (!voted) { try { voted = JSON.parse(localStorage.getItem('ribello.voted')) || []; } catch (e) { voted = []; } } return voted; }
+function saveVoted() { try { localStorage.setItem('ribello.voted', JSON.stringify(votedIds().slice(-200))); } catch (e) {} return true; }
+let placeLayer = null;
+function placeTag(p) {
+  if (p.status === 'organizer') return '<span class="tag okay">✓ Confermato dall\'organizzatore</span>';
+  if (p.status === 'pending') return '<span class="tag pending">Da confermare · ' + (p.confirms || 0) + ' su 3</span>';
+  return '<span class="tag okay">✓ Confermato</span>';
+}
+function voteButtons(p) {
+  if (p.status !== 'pending' || votedIds().includes(p.id)) return '';
+  return '<div class="votes" data-place="' + p.id + '"><button class="yes" data-vote="yes">✓ Ci sono stato, esiste</button>' +
+    '<button data-vote="no">✗ Non esiste</button><button data-vote="org">Sono l\'organizzatore</button></div>';
+}
+document.getElementById('placeCards').addEventListener('click', async e => {
+  const b = e.target.closest('[data-vote]'); if (!b) return;
+  const box = b.closest('[data-place]'), id = box.dataset.place;
+  if (b.dataset.vote === 'org' && !confirm('Confermi di essere l\'organizzatore o il titolare di questo posto?')) return;
+  box.innerHTML = '<span class="step">Invio…</span>';
+  try {
+    const r = await fetch(API + '/places/' + id + '/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ device: deviceId(), vote: b.dataset.vote }) });
+    if (!r.ok) throw new Error(r.status);
+    votedIds().push(id); saveVoted();
+    box.innerHTML = '<span class="step">Grazie!</span>';
+    setTimeout(loadPlaces, 600);
+  } catch (err) { box.innerHTML = '<span class="step">Non riesco a inviarlo adesso, riprova più tardi.</span>'; }
+});
 async function loadPlaces() {
   let places = [];
   try { places = (await (await fetch(API + '/places')).json()).places || []; } catch (e) { return; }
   const safeLink = u => /^https?:\/\//.test(u || '') ? u : '';
   const info = p => '<strong>' + clean(p.name) + '</strong><br>' + clean(PLACE_NAMES[p.type] || '') + '<br>' +
     clean([p.place, p.city].filter(Boolean).join(', ')) + (p.when ? '<br>' + clean(p.when) : '');
-  if (typeof L !== 'undefined') places.forEach(p => {
-    if (p.lat == null || p.lng == null) return;
-    L.circleMarker([p.lat, p.lng], { radius: 9, color: '#fff', weight: 2, fillColor: PLACE_COLORS[p.type] || '#555', fillOpacity: 1 })
-      .addTo(map).bindPopup(info(p));
-  });
+  if (typeof L !== 'undefined') {
+    if (placeLayer) placeLayer.remove();
+    placeLayer = L.layerGroup().addTo(map);
+    places.forEach(p => {
+      if (p.lat == null || p.lng == null) return;
+      const todo = p.status === 'pending';   // to be confirmed: paler, dashed edge
+      L.circleMarker([p.lat, p.lng], { radius: 9, color: todo ? '#6b7280' : '#fff', weight: 2, dashArray: todo ? '3 3' : null,
+        fillColor: PLACE_COLORS[p.type] || '#555', fillOpacity: todo ? 0.35 : 1 })
+        .addTo(placeLayer).bindPopup(info(p) + '<br>' + placeTag(p));
+    });
+  }
   if (!places.length) return;
   document.getElementById('placeCards').innerHTML = '<h2 style="margin-top:24px">Segnalati dagli utenti</h2>' + places.map(p =>
     '<div class="market place" style="border-left:6px solid ' + (PLACE_COLORS[p.type] || '#555') + '">' + info(p) +
     (p.note ? '<div class="note">' + clean(p.note) + '</div>' : '') +
     (safeLink(p.link) ? '<div><a href="' + clean(p.link) + '" target="_blank" rel="noopener">Pagina o sito</a></div>' : '') +
     (safeImg(p.photo) ? '<img src="' + p.photo + '" alt="Locandina" style="max-width:100%;max-height:260px;margin-top:6px;border-radius:6px">' : '') +
-    '<br><span class="tag">Segnalato da un utente</span></div>').join('');
+    '<br>' + placeTag(p) + voteButtons(p) + '</div>').join('');
 }
 loadPlaces();
 loadMarketCats();
@@ -703,8 +870,18 @@ function openReport() {
   }
   if (pickMap) setTimeout(() => pickMap.invalidateSize(), 50);
 }
-document.getElementById('openReport').addEventListener('click', openReport);
-document.getElementById('reportBack').addEventListener('click', () => showView(lastView));
+document.getElementById('openReport').addEventListener('click', () => { reportFromOutside = false; openReport(); });
+// invite the organizer: WhatsApp opens, you choose the contact
+document.getElementById('inviteOrg').href = 'https://wa.me/?text=' + encodeURIComponent(
+  'Ciao! Ho visto il tuo mercatino e ti consiglio Ribello: mappa dei mercatini dell\'usato, prenotazioni degli espositori e oggetti dei venditori. ' +
+  'Puoi inserire il tuo mercatino qui: https://marcomattias.github.io/claude/mappa.html#segnala');
+// opened straight from the Home (#segnala): going back means going back to the Home
+let reportFromOutside = false;
+function leavePage() {
+  if (document.referrer && document.referrer.startsWith(location.origin) && history.length > 1) history.back();
+  else location.href = './';
+}
+document.getElementById('reportBack').addEventListener('click', () => reportFromOutside ? leavePage() : showView(lastView));
 document.getElementById('hereBtn').addEventListener('click', () => {
   if (!navigator.geolocation) return;
   document.getElementById('pickNote').textContent = 'Cerco la tua posizione…';
@@ -728,18 +905,25 @@ document.getElementById('sendReport').addEventListener('click', async () => {
   const val = id => document.getElementById(id).value.trim();
   const type = (document.querySelector('input[name=ptype]:checked') || {}).value;
   const out = document.getElementById('reportResult');
-  if (!type) { out.textContent = 'Scegli che cos\'è: mercatino, centro del riuso o negozio.'; return; }
+  if (!type) { out.textContent = 'Scegli che cos\'è: mercatino, negozio o centro del riuso.'; return; }
   if (val('pName').length < 2 || val('pCity').length < 2) { out.textContent = 'Scrivi almeno il nome e il comune.'; return; }
   let link = val('pLink');
   if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
   const body = { type, name: val('pName'), city: val('pCity'), place: val('pPlace'), when: val('pWhen'), link,
-    note: val('pNote'), by: val('pBy'), photo: pickPhoto, lat: pickPos ? pickPos.lat : null, lng: pickPos ? pickPos.lng : null };
+    note: val('pNote'), by: val('pBy'), photo: pickPhoto, lat: pickPos ? pickPos.lat : null, lng: pickPos ? pickPos.lng : null,
+    organizer: document.getElementById('pOrg').checked };
   const btn = document.getElementById('sendReport');
   btn.disabled = true; out.textContent = 'Invio…';
   try {
     const r = await fetch(API + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!r.ok) throw new Error(r.status);
-    out.textContent = 'Grazie! La segnalazione è arrivata: la controlliamo e poi compare sulla mappa.';
+    const d = await r.json();
+    if (d.onMap) votedIds().push(d.id) && saveVoted();      // who reports it does not confirm it too
+    out.textContent = !d.onMap ? 'Grazie! È arrivata. Senza la posizione sulla mappa la controlliamo noi, poi compare.'
+      : d.status === 'organizer' ? 'Grazie! È già sulla mappa, confermato da te come organizzatore.'
+      : 'Grazie! È già sulla mappa come "da confermare": diventa confermato quando altre 3 persone dicono che esiste.';
+    document.getElementById('pOrg').checked = false;
+    if (d.onMap) loadPlaces();
     ['pName', 'pCity', 'pPlace', 'pWhen', 'pLink', 'pNote'].forEach(id => document.getElementById(id).value = '');
     document.querySelectorAll('input[name=ptype]').forEach(x => x.checked = false);
     pickPhoto = ''; document.getElementById('pPhotoPreview').style.display = 'none'; document.getElementById('pPhoto').value = '';
@@ -1131,13 +1315,14 @@ function showView(v) {
   document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
   document.getElementById('legend').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
+  document.getElementById('filters').style.display = v === 'map' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
   document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
   document.getElementById('backToList').innerHTML = '&larr; ' + (lastView === 'cal' ? 'Torna al calendario' : lastView === 'search' ? 'Torna alla ricerca' : 'Tutti i mercatini');
   if (typeof L !== 'undefined' && (v === 'map' || v === 'cal' || v === 'detail')) {
     map.invalidateSize();
-    if (v === 'map' || v === 'cal') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+    if (v === 'map' || v === 'cal') { if (myPos && maxKm) zoomToPlace(); else map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] }); }
   }
   if (v === 'map' || v === 'cal' || v === 'search') history.replaceState(null, '', v === 'cal' ? '#calendario' : v === 'search' ? '#cerca=' : '#mappa');
   window.scrollTo(0, 0);
@@ -1212,15 +1397,15 @@ document.getElementById('calendar').addEventListener('click', e => {
 document.getElementById('navBack').addEventListener('click', () => {
   const v = ['detail', 'report', 'booking', 'booked'].find(x => document.getElementById(x === 'detail' ? 'detail' : x).style.display === 'block');
   if (v === 'booking' || v === 'booked') return openMarket(bookMarket.id);
+  if (v === 'report' && reportFromOutside) return leavePage();
   if (v) return showView(lastView);
-  if (document.referrer && document.referrer.startsWith(location.origin) && history.length > 1) history.back();
-  else location.href = './';
+  leavePage();
 });
 document.getElementById('tabMap').addEventListener('click', () => showView('map'));
 document.getElementById('tabCal').addEventListener('click', () => { showView('cal'); renderCalendar(); decorateCalendar(); });
 document.getElementById('backToList').addEventListener('click', () => showView(lastView));
 const startHash = location.hash;
-if (startHash === '#segnala') openReport();
+if (startHash === '#segnala') { reportFromOutside = true; openReport(); }
 else if (startHash.startsWith('#cerca')) openSearch(decodeURIComponent(startHash.slice(7)));
 else showView('map');
 decorateCalendar();

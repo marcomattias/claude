@@ -7,59 +7,152 @@
 <style>
   body { font-family: -apple-system, system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; color: #222; }
   h1 { color: #c2410c; margin: 0; font-size: 34px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .payoff { margin: 4px 0 2px; color: #444; font-size: 16px; }
-  .step { color: #777; font-size: 13px; margin: 0 0 16px; }
-  .search { display: flex; gap: 8px; margin: 0 0 16px; }
+  .step { color: #777; font-size: 13px; margin: 0 0 12px; }
+  .sharebtn { font-size: 14px; padding: 8px 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; border-radius: 10px; font-weight: 700; white-space: nowrap; margin-top: 6px; }
+  .search { display: flex; gap: 8px; margin: 0 0 12px; }
   .search input { flex: 1; font-size: 17px; padding: 12px; border: 2px solid #c2410c; border-radius: 10px; min-width: 0; }
   .search button { font-size: 17px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .tile { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 6px;
-          min-height: 128px; padding: 12px; border: 2px solid #c2410c; border-radius: 14px; background: #fff;
-          color: #c2410c; text-decoration: none; font-size: 19px; font-weight: 700; }
-  .tile .ico { font-size: 40px; line-height: 1; }
-  .tile .sub { font-size: 13px; font-weight: 400; color: #555; }
-  .tile.main { background: #c2410c; color: #fff; }
-  .tile.main .sub { color: #ffe9dc; }
-  .tile.wide { grid-column: 1 / -1; min-height: 96px; flex-direction: row; gap: 14px; }
-  .tile.wide .txt { text-align: left; }
-  .share { text-align: center; margin: 22px 0 8px; color: #444; }
-  .share p { margin: 0 0 8px; }
-  .share button { font-size: 16px; padding: 10px 18px; border: 2px solid #c2410c; background: #fff; color: #c2410c; border-radius: 10px; font-weight: 700; }
+  /* row of buttons under the search, sideways like Amazon */
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 0 -16px 8px; padding-left: 16px; padding-right: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; border: 2px solid #c2410c;
+          background: #fff; color: #c2410c; text-decoration: none; font-size: 16px; font-weight: 700; }
+  .chip.main { background: #c2410c; color: #fff; }
+  h2 { font-size: 20px; margin: 18px 0 4px; }
+  .rowtitle { font-size: 17px; margin: 14px 0 6px; }
+  .prow { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; }
+  .card { flex: 0 0 40%; scroll-snap-align: start; text-decoration: none; color: #222; font-size: 14px; }
+  .card img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; background: #f3f4f6; display: block; }
+  .card strong { display: block; margin-top: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .card .price { color: #c2410c; font-weight: 700; }
+  .card .who { color: #777; font-size: 12px; }
+  .forme { color: #c2410c; font-size: 13px; font-weight: 400; }
+  .likes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  .like { padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; }
+  .like.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
+  .fb { margin: 26px 0 10px; padding: 14px; border-radius: 14px; background: #fffaf6; border: 2px solid #c2410c; }
+  .fb textarea, .fb input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; margin-bottom: 8px; }
+  .fb button { font-size: 16px; padding: 10px 18px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
+  .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
 <body>
-<h1>Ribello</h1>
-<p class="payoff">L'unica novità nel mondo dell'usato</p>
-<p class="step">Home (v3)</p>
+<div class="top">
+  <div>
+    <h1>Ribello</h1>
+    <p class="payoff">L'unica novità nel mondo dell'usato</p>
+  </div>
+  <button type="button" class="sharebtn" id="shareBtn">📣 Condividi</button>
+</div>
+<p class="step">Home (v5)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
   <button type="submit">Cerca</button>
 </form>
 
-<nav class="tiles">
-  <a class="tile main wide" href="mappa.html#mappa"><span class="ico">🗺️</span><span class="txt">Mercatini<br><span class="sub">Mappa e calendario: mercatini, centri del riuso e negozi</span></span></a>
-  <a class="tile" href="venditore.html"><span class="ico">🛍️</span>Venditore<span class="sub">Inventario, lista e banco online</span></a>
-  <a class="tile" href="mappa.html#segnala"><span class="ico">📍</span>Segnala<span class="sub">Un mercatino, un centro del riuso o un negozio</span></a>
-  <a class="tile wide" id="adminTile" href="admin.html" style="display:none"><span class="ico">🔑</span><span class="txt">Organizzatore<br><span class="sub">Prenotazioni, presenze e segnalazioni</span></span></a>
+<nav class="chips">
+  <a class="chip main" href="mappa.html#mappa">🗺️ Mercatini</a>
+  <a class="chip" href="venditore.html">🛍️ Venditore</a>
+  <a class="chip" href="mappa.html#segnala">📍 Segnala</a>
+  <a class="chip" id="adminChip" href="admin.html" style="display:none">🔑 Organizzatore</a>
 </nav>
 
-<div class="share">
-  <p>Vuoi far conoscere Ribello a un amico?</p>
-  <button type="button" id="shareBtn">Condividi Ribello</button>
+<h2>Nuovi arrivi</h2>
+<p class="step" style="margin:0">Prima le cose che ti piacciono. <button type="button" class="linkbtn" id="likesBtn">Scegli cosa ti piace</button></p>
+<div class="likes" id="likes" style="display:none"></div>
+<div id="rows"><p class="step">Carico…</p></div>
+
+<div class="fb">
+  <h2 style="margin-top:0">💡 Suggerimenti</h2>
+  <p class="step" style="margin:0 0 8px">Cosa aggiungere, cosa tenere, cosa migliorare? Scrivici: leggiamo tutto.</p>
+  <textarea id="fbText" rows="3" maxlength="2000" placeholder="Il tuo suggerimento"></textarea>
+  <input id="fbBy" maxlength="120" placeholder="Nome o contatto, se vuoi una risposta (facoltativo)">
+  <button type="button" id="fbSend">Invia</button>
+  <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
 <script>
-document.getElementById('searchForm').addEventListener('submit', e => {
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const $ = id => document.getElementById(id);
+const CATS = { libri: '📚 Libri', dischi: '💿 Dischi e CD', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
+  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Casa e oggetti', altro: '📦 Altro' };
+// words in "Appassionato di" that point to a category
+const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
+  giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
+  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr/ };
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
+const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+$('searchForm').addEventListener('submit', e => {
   e.preventDefault();
-  location.href = 'mappa.html#cerca=' + encodeURIComponent(document.getElementById('q').value.trim());
+  location.href = 'mappa.html#cerca=' + encodeURIComponent($('q').value.trim());
 });
-// the Organizzatore box only on phones where the organizer key was entered once
-try { if (localStorage.getItem('ribello.adminKey')) document.getElementById('adminTile').style.display = 'flex'; } catch (e) {}
-document.getElementById('shareBtn').addEventListener('click', async () => {
+// the Organizzatore button only on phones where the organizer key was entered once
+try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}
+$('shareBtn').addEventListener('click', async () => {
   const data = { title: 'Ribello', text: 'Ribello: mercatini dell\'usato, centri del riuso e negozi, con gli oggetti dei venditori.', url: 'https://marcomattias.github.io/claude/' };
   if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
   else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank');
+});
+
+// what this person likes: chosen here, or taken from their seller profile
+function liked() {
+  try {
+    const own = JSON.parse(localStorage.getItem('ribello.interests') || 'null');
+    if (Array.isArray(own)) return own;
+    const passion = plain((JSON.parse(localStorage.getItem('ribello.seller') || '{}')).passion);
+    return passion ? Object.keys(INTEREST).filter(k => INTEREST[k].test(passion)) : [];
+  } catch (e) { return []; }
+}
+function drawLikes() {
+  const on = liked();
+  $('likes').innerHTML = Object.keys(CATS).filter(k => k !== 'altro').map(k =>
+    '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + CATS[k] + '</button>').join('');
+}
+$('likesBtn').addEventListener('click', () => { drawLikes(); $('likes').style.display = $('likes').style.display === 'none' ? 'flex' : 'none'; });
+$('likes').addEventListener('click', e => {
+  const b = e.target.closest('.like'); if (!b) return;
+  const on = liked(), k = b.dataset.k;
+  const next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
+  try { localStorage.setItem('ribello.interests', JSON.stringify(next)); } catch (err) {}
+  drawLikes(); drawRows();
+});
+
+// new arrivals, one sideways row per category; what you like comes first
+let items = [];
+function drawRows() {
+  if (!items.length) { $('rows').innerHTML = '<p class="step">Ancora nessun oggetto online. I primi venditori stanno caricando!</p>'; return; }
+  const like = liked(), groups = {};
+  items.forEach(x => (groups[x.category || 'altro'] = groups[x.category || 'altro'] || []).push(x));
+  $('rows').innerHTML = Object.entries(groups)
+    .sort((a, b) => (like.includes(b[0]) - like.includes(a[0])) || b[1].length - a[1].length)
+    .map(([k, list]) => '<h3 class="rowtitle">' + (CATS[k] || k) + (like.includes(k) ? ' <span class="forme">★ per te</span>' : '') + '</h3>' +
+      '<div class="prow">' + list.map(x =>
+        '<a class="card" href="venditore.html?v=' + encodeURIComponent(x.seller) + '&i=' + encodeURIComponent(x.id) + '">' +
+        (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<img alt="">') +
+        '<strong>' + esc(x.title) + '</strong>' +
+        (x.price != null ? '<span class="price">' + esc(String(x.price).replace('.', ',')) + ' €</span> ' : '') +
+        (x.dims ? '<span class="who">' + [x.dims.w, x.dims.d, x.dims.h].join('×') + ' cm</span>' : '') +
+        '<br><span class="who">' + esc(x.sellerName) + '</span></a>').join('') + '</div>').join('');
+}
+fetch(API + '/latest').then(r => r.json()).then(d => { items = d.items || []; drawRows(); })
+  .catch(() => { $('rows').innerHTML = '<p class="step">Non riesco a caricare i nuovi arrivi adesso.</p>'; });
+// suggestions about the app, they reach the organizer's page
+$('fbSend').addEventListener('click', async () => {
+  const text = $('fbText').value.trim();
+  if (text.length < 3) { $('fbMsg').textContent = 'Scrivi il tuo suggerimento.'; return; }
+  $('fbSend').disabled = true; $('fbMsg').textContent = 'Invio…';
+  try {
+    const r = await fetch(API + '/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, by: $('fbBy').value.trim(), page: 'home' }) });
+    if (!r.ok) throw new Error(r.status);
+    $('fbText').value = ''; $('fbMsg').textContent = 'Grazie! L\'abbiamo ricevuto.';
+  } catch (e) { $('fbMsg').textContent = 'Non riesco a inviarlo adesso: riprova tra poco.'; }
+  finally { $('fbSend').disabled = false; }
 });
 </script>
 </body>
