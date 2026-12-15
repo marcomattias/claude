@@ -107,8 +107,8 @@
 </style>
 </head>
 <body>
-  <h1>Ribello</h1>
-  <p class="step">Venditore (v48) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <h1>Vendite</h1>
+  <p class="step">Vendite (v49) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -330,25 +330,18 @@
   <!-- 6. Edit one saved book -->
   <section id="screenPublish" class="screen">
     <button class="link" id="publishTopBack" style="margin:0 0 6px">&larr; Indietro</button>
-    <h2>Profilo</h2>
-    <p class="step">È quello che vede chi ti cerca: foto, passioni, dove trovarti e i tuoi oggetti. Il numero della scatola resta solo tuo.</p>
-    <label for="avatarInput">Foto del profilo (facoltativa)</label>
-    <div style="display:flex;align-items:center;gap:12px"><div id="avatarPreview"></div>
-      <label class="link-file" for="avatarInput" style="margin:0">Scegli o scatta una foto</label></div>
-    <input type="file" id="avatarInput" accept="image/*" class="hidden">
-    <label for="stallName">Il tuo nome o quello del banco</label>
-    <input id="stallName" placeholder="es. Marco Mattia" maxlength="60">
+    <h2>Metti online</h2>
+    <p class="step">Chi ti cerca vede chi sei, dove trovarti e i tuoi oggetti. Il numero della scatola resta solo tuo.</p>
+    <div id="whoCard" class="ownerbox" style="margin:0 0 8px"></div>
+    <div class="hidden">
+      <div id="avatarPreview"></div><input type="file" id="avatarInput">
+      <input id="stallName"><input id="stallPassion"><input id="stallWhatsapp"><input id="stallTelegram">
+    </div>
     <p class="step" id="stallCodeLine"></p>
-    <label for="stallPassion">Appassionato di (facoltativo)</label>
-    <input id="stallPassion" placeholder="es. monete, francobolli, gialli, vinili" maxlength="120">
     <div id="stallPhotosPreview" style="display:none"></div><input type="file" id="stallPhotosInput" style="display:none">
     <label>Dove trovarti: i mercatini dove vai (anche più di uno)</label>
     <div id="marketChecks"></div>
-    <label for="stallWhatsapp">WhatsApp, per chi vuole chiederti un libro (facoltativo)</label>
-    <input id="stallWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
-    <label for="stallTelegram">Nome utente Telegram (facoltativo)</label>
-    <input id="stallTelegram" placeholder="es. marcolibri" autocapitalize="off" autocorrect="off">
-    <button id="publishButton">Pubblica la mia scheda</button>
+    <button id="publishButton">Pubblica</button>
     <p id="publishResult"></p>
     <button class="secondary" id="publishBackButton">Indietro</button>
   </section>
@@ -1217,6 +1210,12 @@ function openPublish() {
     (chosen.includes(id) ? ' checked' : '') + ' style="width:auto;margin-right:8px">' + label + '</label>').join('');
   $('publishResult').textContent = s.published ? 'Ultima pubblicazione: ' + new Date(s.published).toLocaleString('it-IT') : '';
   $('avatarPreview').innerHTML = avatarHtml(s.avatar, s.name, '');
+  // who you are comes from "Il mio Ribello"
+  $('whoCard').innerHTML = '<div class="ownerhead">' + avatarHtml(s.avatar, s.name, '') + '<div style="min-width:0">' +
+    (s.name ? '<strong style="font-size:18px">' + esc(s.name) + '</strong>' : '<strong style="color:#b91c1c">Manca il tuo nome</strong>') +
+    (s.passion ? '<br>Appassionato di: ' + esc(s.passion) : '') +
+    '<br><span class="step">' + [s.whatsapp ? 'WhatsApp ✓' : '', s.telegram ? 'Telegram ✓' : ''].filter(Boolean).join(' · ') + '</span>' +
+    '<br><a href="profilo.html" style="color:#c2410c">Modifica in 👤 Il mio Ribello →</a></div></div>';
   showStallCode();
   show('screenPublish');
 }
@@ -1241,10 +1240,10 @@ $('publishButton').addEventListener('click', async () => {
   const s = loadSeller();
   const name = $('stallName').value.trim();
   const code = stallCode();
-  if (code.length < 3) return showMessage('Scrivi il nome del banco (almeno 3 lettere).', true);
+  if (code.length < 3) return showMessage('Prima scrivi il tuo nome in 👤 Il mio Ribello (almeno 3 lettere).', true);
   const markets = [...document.querySelectorAll('#marketChecks input:checked')].map(x => x.value);
   if (!markets.length) return showMessage('Scegli almeno un mercatino.', true);
-  let whatsapp = $('stallWhatsapp').value.replace(/[^0-9]/g, '');
+  let whatsapp = String($('stallWhatsapp').value).replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
   const telegram = $('stallTelegram').value.trim().replace(/^@/, '');
   const passion = $('stallPassion').value.trim();
@@ -1371,11 +1370,12 @@ function renderOwnerCard() {
   const local = { name: s.name, passion: s.passion, stallPhotos: s.stallPhotos, markets: s.markets, items: loadList() };
   // photo with "Profilo" under it, name and passion beside; then the inventory
   $('ownerCard').innerHTML = '<div class="ownerhead"><div class="avatarcol">' + avatarHtml(s.avatar, s.name, '') +
-      '<button type="button" class="small" id="profileBtn">Profilo</button></div>' +
+      '<button type="button" class="small" id="profileBtn">Metti online</button></div>' +
     '<div style="min-width:0"><h2 style="margin:4px 0 2px">' + esc(s.name || 'Il tuo banco') + '</h2>' +
       (s.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(s.passion) + '</p>' : '') +
-      (s.code ? '<p style="margin:6px 0 0"><a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">👀 Come ti vedono gli altri</a></p>'
-        : '<p class="step" style="margin:6px 0 0">Tocca Profilo per farti trovare.</p>') + '</div></div>' +
+      '<p style="margin:6px 0 0"><a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>' +
+      (s.code ? ' · <a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">👀 Come ti vedono gli altri</a>' : '') + '</p>' +
+      (s.name ? '' : '<p class="step" style="margin:6px 0 0">Scrivi chi sei in Il mio Ribello, poi Metti online.</p>') + '</div></div>' +
     '<button type="button" class="secondary invlink" id="manageList">📦 Inventario (' + local.items.length + ') →</button>';
   $('manageList').addEventListener('click', openInventory);
   $('profileBtn').addEventListener('click', () => { publishFrom = 'start'; openPublish(); });
@@ -1469,7 +1469,7 @@ $('shotInput').addEventListener('change', async e => {
 });
 $('shotSend').addEventListener('click', async () => {
   const s = loadSeller();
-  if (!s.code || !s.secret) { $('shotMsg').textContent = 'Prima crea il tuo profilo (pulsante "Il mio profilo" qui sotto), poi potrai pubblicare le foto.'; return; }
+  if (!s.code || !s.secret) { $('shotMsg').textContent = 'Prima metti online il tuo banco (pulsante "Metti online" in alto), poi potrai pubblicare le foto.'; return; }
   if (!shots.length) { $('shotMsg').textContent = 'Scegli almeno una foto.'; return; }
   $('shotSend').disabled = true; $('shotMsg').textContent = 'Pubblico…';
   try {

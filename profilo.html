@@ -37,13 +37,36 @@
   .fb button { font-size: 16px; padding: 10px 18px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
   .setup { margin: 10px 0 4px; padding: 14px; border-radius: 14px; border: 2px solid #c2410c; background: #fffaf6; }
   .donebtn { font-size: 16px; padding: 10px 20px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
+  .flabel { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 15px; }
+  .finput { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; }
+  .avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #fde7d9; color: #c2410c; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; border: 2px solid #c2410c; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v1)</p>
+<p class="step">Il mio Ribello (v2)</p>
+
+<!-- Who you are: what the others see next to your things -->
+<div class="setup">
+  <h3 style="margin:0 0 8px">Chi sei</h3>
+  <div style="display:flex;align-items:center;gap:14px">
+    <div id="avatarBox"></div>
+    <label class="linkbtn" for="avatarInput" style="cursor:pointer">Scegli o scatta una foto</label>
+    <input type="file" id="avatarInput" accept="image/*" style="display:none">
+  </div>
+  <label class="flabel" for="pName">Nome (il tuo o quello del banco)</label>
+  <input class="finput" id="pName" maxlength="60" placeholder="es. Mario Rossi">
+  <label class="flabel" for="pPassion">Appassionato di (facoltativo)</label>
+  <input class="finput" id="pPassion" maxlength="120" placeholder="es. monete, gialli, vinili">
+  <label class="flabel" for="pWhatsapp">WhatsApp, per chi vuole chiederti qualcosa (facoltativo)</label>
+  <input class="finput" id="pWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
+  <label class="flabel" for="pTelegram">Nome utente Telegram (facoltativo)</label>
+  <input class="finput" id="pTelegram" placeholder="es. mariolibri" autocapitalize="off" autocorrect="off">
+  <p class="step" id="whoMsg" style="margin:8px 0 0"></p>
+</div>
+<h3 style="margin:18px 0 0">Cosa ti interessa e dove</h3>
 <!-- "Il tuo Ribello": what you like, how far, from where; asked at the first visit -->
 <div class="setup" id="setup" >
   
@@ -65,7 +88,7 @@
     </div>
   </div>
   <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
-    <button type="button" class="donebtn" id="setupDone">Fatto</button>
+    <button type="button" class="donebtn" id="setupDone">Salva</button>
     <button type="button" class="linkbtn" id="setupSkip">Indietro</button>
   </div>
 </div>
@@ -110,9 +133,52 @@ function drawSetup() {
   $('useGps').classList.toggle('on', !!(pos && pos.gps));
 }
 function openSetup() { drawSetup(); $('setup').style.display = 'block'; }
-function closeSetup() { setPref('ribello.setupDone', '1'); location.href = './'; }
+// --- Who you are: kept on the phone; if your stall is already online, it is updated there too ---
+const SELLER_KEY = 'ribello.seller';
+function loadSeller() { try { return JSON.parse(localStorage.getItem(SELLER_KEY)) || {}; } catch (e) { return {}; } }
+function saveSeller(x) { try { localStorage.setItem(SELLER_KEY, JSON.stringify(x)); } catch (e) {} }
+function avatarHtml(src, name) {
+  return okImg(src) ? '<img class="avatar" src="' + src + '" alt="">' : '<div class="avatar">' + esc((String(name || '').trim()[0] || '🙂').toUpperCase()) + '</div>';
+}
+const me = loadSeller();
+$('pName').value = me.name || ''; $('pPassion').value = me.passion || '';
+$('pWhatsapp').value = me.whatsapp || ''; $('pTelegram').value = me.telegram || '';
+$('avatarBox').innerHTML = avatarHtml(me.avatar, me.name);
+if (me.code) $('whoMsg').textContent = 'Il tuo banco online: ' + me.code + ' (il codice resta questo anche se cambi il nome).';
+$('avatarInput').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const bmp = await createImageBitmap(f), side = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
+  c.width = c.height = 320;
+  c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 320, 320);
+  me.avatar = c.toDataURL('image/jpeg', 0.82);
+  $('avatarBox').innerHTML = avatarHtml(me.avatar, $('pName').value);
+});
+async function saveWho() {
+  let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
+  if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(),
+    whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, '') };
+  saveSeller(s);
+  if (!s.code || !s.secret) return true;
+  // already online: send the same catalogue with the new details
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) {}
+  const items = list.map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+    isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
+    dims: x.dims || null, pics: x.pics || 0 }));
+  $('whoMsg').textContent = 'Aggiorno il tuo banco online…';
+  try {
+    const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion,
+        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
+    if (!r.ok) throw new Error(r.status);
+    saveSeller({ ...loadSeller(), published: (await r.json()).updated });
+    return true;
+  } catch (e) { $('whoMsg').textContent = 'Salvato sul telefono. Non riesco ad aggiornarlo online adesso: riprova da Vendite → Metti online.'; return false; }
+}
+async function closeSetup() { setPref('ribello.setupDone', '1'); if (await saveWho()) location.href = './'; }
 $('setupDone').addEventListener('click', closeSetup);
-$('setupSkip').addEventListener('click', closeSetup);
+$('setupSkip').addEventListener('click', () => { location.href = './'; });
 $('kms').addEventListener('click', e => {
   const b = e.target.closest('[data-km]'); if (!b) return;
   setPref('ribello.homeKm', b.dataset.km);
