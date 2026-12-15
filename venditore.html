@@ -82,7 +82,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Venditore (v42) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Venditore (v43) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -1299,7 +1299,7 @@ $('chooseBox').addEventListener('click', () => {
   $('boxFields').style.display = 'block'; $('chooseBox').classList.add('on'); $('chooseSingle').classList.remove('on');
   $('box').focus();
 });
-$('chooseSingle').addEventListener('click', () => openObject());
+$('chooseSingle').addEventListener('click', () => { openObject(); $('objPhotos').click(); });
 let objPhotos = [];
 function openObject() {
   objPhotos = [];
@@ -1326,7 +1326,7 @@ async function recognize(img) {
     const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: img }) });
     if (r.status === 503) { $('objGuess').textContent = 'Il riconoscimento automatico non è ancora attivo: scrivi tu che cos\'è.'; return; }
     const d = await r.json();
-    if (!r.ok) throw new Error(d.error);
+    if (!r.ok) { $('objGuess').textContent = 'Google non risponde (' + (d.detail || d.error || r.status) + '): scrivi tu che cos\'è.'; return; }
     const words = [d.guess, ...(d.entities || []), ...(d.labels || [])].filter(Boolean);
     if (!words.length) { $('objGuess').textContent = 'Non l\'ho riconosciuto: scrivi tu che cos\'è.'; return; }
     if (!$('objTitle').value) $('objTitle').value = d.guess || (d.entities || [])[0] || (d.labels || [])[0];
