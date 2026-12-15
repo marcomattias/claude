@@ -56,7 +56,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v8)</p>
+<p class="step">Il mio Ribello (v9)</p>
 
 <!-- Who you are: what the others see next to your things -->
 <div class="setup">
@@ -74,9 +74,9 @@
   <input class="finput" id="pWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
   <label class="flabel" for="pTelegram">Nome utente Telegram (facoltativo)</label>
   <input class="finput" id="pTelegram" placeholder="es. mariolibri" autocapitalize="off" autocorrect="off">
-  <label class="flabel sw" for="pClears">🚚 Fai sgomberi?
+  <label class="flabel sw" for="pClears" style="display:none">🚚 Fai sgomberi?
     <input type="checkbox" id="pClears" class="ios"></label>
-  <div id="clearMore" class="hidden">
+  <div id="clearMore" class="hidden" style="display:none">
     <input class="finput" id="pClearArea" maxlength="80" placeholder="Dove: es. Perugia e provincia">
     <label class="flabel sw" for="pClearFir" style="font-weight:400">Hai il formulario per i rifiuti (ferro, rame…)?
       <input type="checkbox" id="pClearFir" class="ios"></label>
@@ -112,6 +112,7 @@
     <button type="button" class="donebtn" id="setupDone">Salva</button>
     <button type="button" class="linkbtn" id="setupSkip">Indietro</button>
   </div>
+  <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
 <script>
@@ -158,6 +159,14 @@ function openSetup() { drawSetup(); $('setup').style.display = 'block'; }
 const SELLER_KEY = 'ribello.seller';
 function loadSeller() { try { return JSON.parse(localStorage.getItem(SELLER_KEY)) || {}; } catch (e) { return {}; } }
 function saveSeller(x) { try { localStorage.setItem(SELLER_KEY, JSON.stringify(x)); } catch (e) {} }
+// at the bottom: your public page, as the others see it
+function drawSeeAs() {
+  const s = loadSeller();
+  document.getElementById('seeAs').innerHTML = s.code
+    ? '<a href="venditore.html?v=' + encodeURIComponent(s.code) + '" style="color:#c2410c;font-weight:700">👀 Come ti vedono gli altri →</a>'
+    : '<span class="step">👀 Come ti vedono gli altri: la tua pagina pubblica compare dopo il primo oggetto.</span>';
+}
+setTimeout(drawSeeAs, 0);
 function avatarHtml(src, name) {
   return okImg(src) ? '<img class="avatar" src="' + src + '" alt="">' : '<div class="avatar">' + esc((String(name || '').trim()[0] || '🙂').toUpperCase()) + '</div>';
 }

@@ -53,7 +53,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v18)</p>
+<p class="step">Home (v19)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -140,8 +140,8 @@ function drawRows() {
   const mixed = near.slice().sort((a, b) => (like.includes(b.category) - like.includes(a.category)) || Number(b.id) - Number(a.id)).slice(0, 15);
   // clearances ("sgomberi"): things that must go by a date, the nearest date first
   const today = new Date().toISOString().slice(0, 10);
-  const clear = near.filter(x => x.until && x.until >= today).sort((a, b) => a.until.localeCompare(b.until));
-  $('clearChip').style.display = clear.length || clearers.length ? 'flex' : 'none';
+  const clear = !SGOMBERI ? [] : near.filter(x => x.until && x.until >= today).sort((a, b) => a.until.localeCompare(b.until));
+  $('clearChip').style.display = SGOMBERI && (clear.length || clearers.length) ? 'flex' : 'none';
   const rows = [['__new', mixed], ...(clear.length ? [['__clear', clear]] : []), ...Object.entries(groups).sort((a, b) => (like.includes(b[0]) - like.includes(a[0])) || b[1].length - a[1].length)];
   $('rows').innerHTML = rows.filter(([, l]) => l.length)
     .map(([k, list]) => '<h3 class="rowtitle"' + (k === '__clear' ? ' id="sgomberi"' : '') + '>' +
@@ -152,10 +152,10 @@ function drawRows() {
         '<strong>' + esc(x.title) + '</strong>' +
         (x.price != null ? '<span class="price">' + esc(String(x.price).replace('.', ',')) + ' €</span> ' : '') +
         (x.dims ? '<span class="who">' + [x.dims.w, x.dims.d, x.dims.h].join('×') + ' cm</span>' : '') +
-        (x.until && x.until >= today ? '<br><span class="until">🧹 entro ' + new Date(x.until + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
+        (SGOMBERI && x.until && x.until >= today ? '<br><span class="until">🧹 entro ' + new Date(x.until + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
         '<br><span class="who">' + esc(x.sellerName) + '</span></a>').join('') + '</div>').join('');
   // who does house clearances, near you first
-  const cl = clearers.filter(c => isNear(c));
+  const cl = SGOMBERI ? clearers.filter(c => isNear(c)) : [];
   if (cl.length) {
     const html = '<h3 class="rowtitle"' + (clear.length ? '' : ' id="sgomberi"') + '>🚚 Chi fa sgomberi</h3><div class="prow">' + cl.map(c =>
       '<a class="card clearer" href="venditore.html?v=' + encodeURIComponent(c.seller) + '">' +
@@ -188,6 +188,8 @@ async function fromMarkets() {
   return out.sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 40);
 }
 let clearers = [];
+// house clearances ("sgomberi") are kept for later: false = nobody sees them
+var SGOMBERI = false;
 (async () => {
   try { const r = await fetch(API + '/clearers'); if (r.ok) clearers = (await r.json()).clearers || []; } catch (e) {}
   try { const r = await fetch(API + '/latest'); if (r.ok) items = (await r.json()).items || []; } catch (e) {}

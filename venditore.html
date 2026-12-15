@@ -144,7 +144,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v72) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v73) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -200,9 +200,9 @@
     <h2 style="margin-bottom:8px">Aggiungi</h2>
     <input type="checkbox" id="recSwitch" class="hidden" checked>
     <!-- clearance: a house, a garage, a box of books... everything must go by a date -->
-    <label class="recog" for="untilSwitch">🧹 Via tutto entro il…
+    <label class="recog" for="untilSwitch" style="display:none">🧹 Via tutto entro il…
       <input type="checkbox" id="untilSwitch" class="ios"></label>
-    <div id="untilRow" class="hidden" style="margin:6px 0 0">
+    <div id="untilRow" class="hidden" style="margin:6px 0 0;display:none">
       <input type="date" id="untilDate">
       <p class="step" style="margin:4px 0 0">Gli oggetti che aggiungi adesso compaiono negli <strong>Sgomberi</strong> fino a quel giorno.</p>
     </div>
@@ -586,7 +586,10 @@ function readRec() { return true; }   // automatic recognition always on: the ph
 function drawRec() { $('recSwitch').checked = readRec(); }
 $('recSwitch').addEventListener('change', e => { try { localStorage.setItem('ribello.recog', e.target.checked ? '1' : '0'); } catch (err) {} });
 // "via tutto entro il": remembered while it is on, put on every piece added
+// house clearances ("sgomberi") are kept for later: false = nobody sees them
+var SGOMBERI = false;
 function untilDate() {
+  if (!SGOMBERI) return '';
   try { const u = localStorage.getItem('ribello.until') || ''; return u && u >= new Date().toISOString().slice(0, 10) ? u : ''; } catch (e) { return ''; }
 }
 function drawUntil() {
@@ -1622,6 +1625,7 @@ const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function marketName(id) { const m = MARKET_NAMES.find(x => x[0] === id); return m ? m[1] : id; }
 function clearsHtml(p) {
+  if (!SGOMBERI) return '';
   return p.clears ? '<p class="clearsbadge">🚚 Fa sgomberi' + (p.clearArea ? ' · ' + esc(p.clearArea) : '') +
     (p.clearFir ? '<br><span style="font-weight:400">✓ con formulario rifiuti (ferro, rame…)</span>' : '') + '</p>' : '';
 }
@@ -1696,10 +1700,6 @@ function renderOwnerCard() {
       (s.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(s.passion) + '</p>' : '') +
       '<p class="step" style="margin:6px 0 0">' + (s.code ? '🟢 Il tuo inventario è online e si aggiorna da solo.'
         : s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p></div></div>' +
-    // two boxes: who you are, and your page as the others see it
-    '<div class="boxes2"><a class="box2" href="profilo.html"><span class="ic">👤</span>Il mio Ribello<small>chi sei, cosa ti piace</small></a>' +
-      (s.code ? '<a class="box2" href="venditore.html?v=' + esc(s.code) + '"><span class="ic">👀</span>Come ti vedono gli altri<small>la tua pagina pubblica</small></a>'
-        : '<span class="box2 off"><span class="ic">👀</span>Come ti vedono gli altri<small>dopo il primo oggetto</small></span>') + '</div>' +
     '<button type="button" class="secondary invlink" id="manageList">📦 Inventario (' + local.items.length + ') →</button>';
   $('manageList').addEventListener('click', openInventory);
 
@@ -1768,7 +1768,7 @@ async function openPublicProfile(code) {
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
       '<p>' + [b.condition, b.publisher, b.year, b.isbn ? 'ISBN ' + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
-      (b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
+      (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
       (own || !(p.markets || []).length ? '' : '<button type="button" id="orderOpen" class="secondary">📦 Portamelo al mercatino</button>' +
         '<div id="orderForm" class="hidden">' +
