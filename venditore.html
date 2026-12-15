@@ -56,6 +56,8 @@
   .namephoto img { width: 96px; height: 72px; object-fit: cover; border-radius: 6px; }
   .namephoto span { font-size: 12px; color: #777; }
   .profile::after { content: ''; display: block; clear: both; }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 4px; }
+  .otile .sub { font-size: 12px; font-weight: 400; }
   .ownerbox { border: 2px solid #c2410c; border-radius: 12px; padding: 12px; margin: 12px 0 6px; background: #fffaf6; }
   .profile { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
   .strip { display: flex; gap: 6px; overflow-x: auto; }
@@ -80,7 +82,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Venditore (v41) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Venditore (v42) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -90,12 +92,18 @@
     </div>
     <div class="ownerbox" id="invBox" style="display:none">
       <h3 style="margin:0">Carica l'inventario</h3>
-      <p class="step" style="margin:2px 0 0">Lo vedi solo tu.</p>
-      <label for="box">Numero della scatola (facoltativo)</label>
-      <input id="box" inputmode="numeric" placeholder="es. 1 · vuoto se non è in una scatola">
-      <label for="basePrice">Prezzo base per libro, in euro (facoltativo)</label>
-      <input id="basePrice" inputmode="decimal" placeholder="es. 2">
-      <button id="startButton">Inizia</button>
+      <p class="step" style="margin:2px 0 0">Che cosa carichi?</p>
+      <div class="choice">
+        <button type="button" class="otile" id="chooseBox">📦<br>Oggetti in una scatola<br><span class="sub">libri, dischi, DVD…</span></button>
+        <button type="button" class="otile" id="chooseSingle">🪑<br>Oggetto singolo<br><span class="sub">un mobile, una lampada…</span></button>
+      </div>
+      <div id="boxFields" style="display:none">
+        <label for="box">Numero della scatola</label>
+        <input id="box" inputmode="numeric" placeholder="es. 1">
+        <label for="basePrice">Prezzo base per pezzo, in euro (facoltativo)</label>
+        <input id="basePrice" inputmode="decimal" placeholder="es. 2">
+        <button id="startButton">Inizia</button>
+      </div>
     </div>
     <button class="secondary" id="startPublishButton">Il mio profilo</button>
     <div id="myBookings"></div>
@@ -116,6 +124,39 @@
     <p style="margin:4px 0 12px"><button type="button" class="link" id="otherShots">📸 Carica le foto del banco</button></p>
     <button class="secondary" id="openListButton" style="display:none">La mia lista (<span id="count">0</span>)</button>
     <p><span id="adminLink" style="display:none"><a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
+  </section>
+
+  <!-- Single object (no barcode): photos, automatic recognition, or written by hand -->
+  <section id="screenObject" class="screen">
+    <button class="link" id="objBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <h2>Oggetto singolo</h2>
+    <label for="objPhotos">Foto dell'oggetto (fino a 3: la prima è quella principale)</label>
+    <input type="file" id="objPhotos" accept="image/*" capture="environment" multiple>
+    <div class="thumbs" id="objPreview"></div>
+    <p id="objGuess" class="step"></p>
+    <label for="objTitle">Che cos'è</label>
+    <input id="objTitle" placeholder="Scrivi o detta: es. lampada da tavolo in ottone">
+    <label for="objDetails">Marca, misure, epoca (facoltativo)</label>
+    <input id="objDetails" placeholder="es. anni '70, altezza 45 cm">
+    <label for="objCategory">Categoria</label>
+    <select id="objCategory">
+      <option value="libri">Libri</option>
+      <option value="dischi">Dischi e CD</option>
+      <option value="film">Film e DVD</option>
+      <option value="giochi">Giochi e videogiochi</option>
+      <option value="abbigliamento">Abbigliamento e accessori</option>
+      <option value="antiquariato">Antiquariato</option>
+      <option value="collezionismo">Collezionismo</option>
+      <option value="casa">Casa e oggetti</option>
+      <option value="altro">Altro</option>
+    </select>
+    <label for="objCondition">Condizioni</label>
+    <select id="objCondition"><option>Come nuovo</option><option selected>Buono</option><option>Usurato</option><option>Con difetti</option></select>
+    <label for="objPrice">Prezzo in euro</label>
+    <input id="objPrice" inputmode="decimal">
+    <label for="objBox">Numero della scatola (facoltativo)</label>
+    <input id="objBox" inputmode="numeric" placeholder="vuoto se non è in una scatola">
+    <button id="objSave">Salva l'oggetto</button>
   </section>
 
   <!-- Public seller page, what buyers see (venditore.html?v=code) -->
@@ -1252,6 +1293,76 @@ function openShots(market, date) {
 $('myBookings').addEventListener('click', e => { const b = e.target.closest('.shotfor'); if (b) openShots(b.dataset.market, b.dataset.date); });
 $('otherShots').addEventListener('click', () => openShots());
 if (location.hash === '#foto' || $('shotReminder').innerHTML) $('shotBox').style.display = 'block';
+
+// --- Inventory: objects in a box (barcode flow) or a single object -----------------------
+$('chooseBox').addEventListener('click', () => {
+  $('boxFields').style.display = 'block'; $('chooseBox').classList.add('on'); $('chooseSingle').classList.remove('on');
+  $('box').focus();
+});
+$('chooseSingle').addEventListener('click', () => openObject());
+let objPhotos = [];
+function openObject() {
+  objPhotos = [];
+  ['objTitle', 'objDetails', 'objPrice', 'objBox'].forEach(id => $(id).value = '');
+  $('objCategory').value = 'casa'; $('objCondition').value = 'Buono';
+  $('objPreview').innerHTML = ''; $('objGuess').textContent = 'Scatta o scegli una foto: provo a riconoscere l\'oggetto. Se non ci riesco, lo scrivi tu.';
+  show('screenObject');
+}
+$('objBack').addEventListener('click', () => show('screenStart'));
+// words in the recognition that tell the category
+const CAT_HINTS = [
+  ['abbigliamento', /cloth|shirt|dress|jacket|coat|jeans|shoe|boot|bag|handbag|hat|scarf|sweater|t-shirt|abbigl|giacca|vestit|scarp|borsa/i],
+  ['dischi', /vinyl|record|gramophone|lp|compact disc|cd\b|disco|vinile/i],
+  ['film', /dvd|vhs|videocassette|blu-ray|film/i],
+  ['giochi', /toy|game|lego|puzzle|doll|console|nintendo|playstation|giocattol|gioco/i],
+  ['libri', /book|novel|libro|fumett|comic/i],
+  ['collezionismo', /coin|stamp|banknote|medal|postcard|figurin|moneta|francoboll|cartolin/i],
+  ['antiquariato', /antique|vintage furniture|porcelain|ceramic|silver|brass|bronze|antic|porcellan|argento|ottone/i],
+  ['casa', /lamp|light|chair|table|furniture|vase|mirror|clock|kitchen|sofa|shelf|lampad|sedia|tavol|mobil|vaso|specchio/i],
+];
+async function recognize(img) {
+  $('objGuess').textContent = 'Riconosco l\'oggetto…';
+  try {
+    const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: img }) });
+    if (r.status === 503) { $('objGuess').textContent = 'Il riconoscimento automatico non è ancora attivo: scrivi tu che cos\'è.'; return; }
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error);
+    const words = [d.guess, ...(d.entities || []), ...(d.labels || [])].filter(Boolean);
+    if (!words.length) { $('objGuess').textContent = 'Non l\'ho riconosciuto: scrivi tu che cos\'è.'; return; }
+    if (!$('objTitle').value) $('objTitle').value = d.guess || (d.entities || [])[0] || (d.labels || [])[0];
+    if (!$('objDetails').value && (d.logos || []).length) $('objDetails').value = d.logos.join(', ');
+    const all = words.join(' ') + ' ' + (d.text || '');
+    const hit = CAT_HINTS.find(([, re]) => re.test(all));
+    if (hit) $('objCategory').value = hit[0];
+    $('objGuess').textContent = 'Mi sembra: ' + (d.guess || words[0]) + '. Controlla e correggi se serve.';
+  } catch (e) {
+    $('objGuess').textContent = 'Non riesco a riconoscerlo adesso: scrivi tu che cos\'è.';
+  }
+}
+$('objPhotos').addEventListener('change', async e => {
+  const files = [...e.target.files].slice(0, 3 - objPhotos.length);
+  for (const f of files) {
+    const bmp = await createImageBitmap(f);
+    objPhotos.push({ thumb: resize(bmp, 240).toDataURL('image/jpeg', 0.8), big: resize(bmp, 800).toDataURL('image/jpeg', 0.75) });
+  }
+  e.target.value = '';
+  $('objPreview').innerHTML = objPhotos.map(p => '<img src="' + p.thumb + '" alt="">').join('');
+  if (objPhotos.length && !$('objTitle').value) recognize(objPhotos[0].big);
+});
+$('objSave').addEventListener('click', () => {
+  const title = $('objTitle').value.trim();
+  if (!title) return showMessage('Scrivi che cos\'è l\'oggetto.', true);
+  if (!objPhotos.length) return showMessage('Fai almeno una foto dell\'oggetto.', true);
+  const list = loadList();
+  list.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10),
+    box: $('objBox').value.trim(), isbn: '', title, author: $('objDetails').value.trim(), publisher: '', year: '', genre: '',
+    category: $('objCategory').value, condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
+    cover: objPhotos[0].thumb, back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '' });
+  if (!saveList(list)) return showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true);
+  refreshCount();
+  showMessage('Salvato: ' + title + '. Puoi caricarne un altro.');
+  openObject();
+});
 </script>
 </body>
 </html>
