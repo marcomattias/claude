@@ -88,8 +88,12 @@
   .gcell.today { outline: 2px solid #c2410c; }
   .gcell.sel { background: #2a81cb; color: #fff; } .gcell.sel .dots { color: #fff; }
   .gcell.minebook { background: #1f9d55; color: #fff; border-color: #1f9d55; } .gcell.minebook .dots { color: #fff; }
+  .side { float: right; margin: 0 0 6px 10px; text-align: center; }
+  .side .calbadge { float: none; margin: 0; }
+  .km { font-size: 13px; color: #555; margin-top: 4px; font-weight: 600; white-space: nowrap; }
   .market.short h2 { margin: 0 0 4px; font-size: 19px; }
   .market.short { min-height: 58px; }
+  .market.short::after { content: ''; display: block; clear: both; }
   .nearbar { font-size: 14px; margin: 0 0 8px; }
   .nchip { border: 1px solid #2a81cb; background: #fff; color: #2a81cb; border-radius: 14px; padding: 4px 10px; font-size: 14px; margin: 2px 2px; cursor: pointer; font-family: inherit; }
   .nchip.on { background: #2a81cb; color: #fff; }
@@ -99,7 +103,7 @@
   .okbanner .when { font-size: 22px; margin-top: 8px; color: #fff; }
   .okdetails { font-size: 18px; line-height: 1.5; margin: 16px 0; }
   .okdetails .tot { font-size: 24px; font-weight: 800; color: #1f9d55; }
-  .reportbtn { width: 100%; margin: 4px 0 10px; padding: 12px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #c2410c; color: #fff; cursor: pointer; font-family: inherit; }
+  .reportbtn { width: 100%; margin: 18px 0 12px; padding: 12px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #c2410c; color: #fff; cursor: pointer; font-family: inherit; }
   #report label { display: block; font-weight: 600; margin-top: 12px; }
   #report .types label { font-weight: normal; margin: 6px 0; }
   #report .types input { width: auto; margin-right: 8px; }
@@ -131,7 +135,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v34)</p>
+  <p class="step">Mercatini (v36)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -443,8 +447,9 @@ function renderCards() {
   // short card in the list: name, town, day and time; everything else is in the market page
   document.getElementById('cards').innerHTML = sorted.length ? sorted.map(({ m, w }) => {
     const k = kmFrom(m.lat, m.lng);
-    return '<div class="market short" data-id="' + m.id + '">' + calBadge(w) + '<h2>' + clean(m.name) + '</h2>' +
-      clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') + (k !== null ? ' · ' + Math.round(k) + ' km' : '') +
+    return '<div class="market short" data-id="' + m.id + '"><div class="side">' + calBadge(w) +
+      (k !== null ? '<div class="km">' + Math.round(k) + ' km</div>' : '') + '</div><h2>' + clean(m.name) + '</h2>' +
+      clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') + 
       (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
       '<div class="cats" data-cats="' + m.id + '"></div></div>';
   }).join('') : '<p class="step">Nessun mercatino entro ' + maxKm + ' km. Prova una distanza più grande.</p>';
