@@ -28,6 +28,7 @@
   .card strong { display: block; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .card .price { color: #c2410c; font-weight: 700; }
   .card .who { color: #777; font-size: 12px; }
+  .card.clearer .ava { width: 100%; height: 150px; border-radius: 6px; background: #eff6ff; color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 700; margin-bottom: 6px; }
   .until { color: #b91c1c; font-size: 12px; font-weight: 700; }
   .forme { color: #c2410c; font-size: 13px; font-weight: 400; }
   .likes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
@@ -52,7 +53,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v15)</p>
+<p class="step">Home (v18)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -62,8 +63,7 @@
 <nav class="chips">
   <a class="chip" href="mappa.html#mappa">Mercatini</a>
   <a class="chip" href="venditore.html">Vendite</a>
-  <a class="chip" href="mappa.html#segnala">📍 Segnala</a>
-  <a class="chip" id="clearChip" href="#sgomberi" style="display:none">🧹 Sgomberi</a>
+  <a class="chip" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
   <a class="chip" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
 </nav>
 
@@ -82,11 +82,11 @@
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
 const CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
-  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Casa e oggetti', altro: '📦 Altro' };
+  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
 // words in "Appassionato di" that point to a category
 const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
   giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
-  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr/ };
+  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -134,16 +134,16 @@ let items = [];
 function drawRows() {
   if (!items.length) { $('rows').innerHTML = '<p class="step">Ancora nessun oggetto online. I primi venditori stanno caricando!</p>'; return; }
   const like = liked(), groups = {}, near = items.filter(isNear), { km, pos } = prefs();
-  if (!near.length) { $('rows').innerHTML = '<p class="step">Niente di nuovo entro ' + km + ' km da ' + esc(pos.name) + '. <a class="linkbtn" href="profilo.html">Allarga la distanza</a></p>'; return; }
+  if (!near.length && !clearers.length) { $('rows').innerHTML = '<p class="step">Niente di nuovo entro ' + km + ' km da ' + esc(pos.name) + '. <a class="linkbtn" href="profilo.html">Allarga la distanza</a></p>'; return; }
   near.forEach(x => (groups[x.category || 'altro'] = groups[x.category || 'altro'] || []).push(x));
   // first row: new arrivals of every kind, the ones you like first, newest first; then one row per category
   const mixed = near.slice().sort((a, b) => (like.includes(b.category) - like.includes(a.category)) || Number(b.id) - Number(a.id)).slice(0, 15);
   // clearances ("sgomberi"): things that must go by a date, the nearest date first
   const today = new Date().toISOString().slice(0, 10);
   const clear = near.filter(x => x.until && x.until >= today).sort((a, b) => a.until.localeCompare(b.until));
-  $('clearChip').style.display = clear.length ? 'flex' : 'none';
+  $('clearChip').style.display = clear.length || clearers.length ? 'flex' : 'none';
   const rows = [['__new', mixed], ...(clear.length ? [['__clear', clear]] : []), ...Object.entries(groups).sort((a, b) => (like.includes(b[0]) - like.includes(a[0])) || b[1].length - a[1].length)];
-  $('rows').innerHTML = rows
+  $('rows').innerHTML = rows.filter(([, l]) => l.length)
     .map(([k, list]) => '<h3 class="rowtitle"' + (k === '__clear' ? ' id="sgomberi"' : '') + '>' +
       (k === '__new' ? '✨ Nuovi arrivi' : k === '__clear' ? '🧹 Sgomberi · via tutto' : (CATS[k] || k) + (like.includes(k) ? ' <span class="forme">★ per te</span>' : '')) + '</h3>' +
       '<div class="prow">' + list.map(x =>
@@ -154,6 +154,19 @@ function drawRows() {
         (x.dims ? '<span class="who">' + [x.dims.w, x.dims.d, x.dims.h].join('×') + ' cm</span>' : '') +
         (x.until && x.until >= today ? '<br><span class="until">🧹 entro ' + new Date(x.until + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
         '<br><span class="who">' + esc(x.sellerName) + '</span></a>').join('') + '</div>').join('');
+  // who does house clearances, near you first
+  const cl = clearers.filter(c => isNear(c));
+  if (cl.length) {
+    const html = '<h3 class="rowtitle"' + (clear.length ? '' : ' id="sgomberi"') + '>🚚 Chi fa sgomberi</h3><div class="prow">' + cl.map(c =>
+      '<a class="card clearer" href="venditore.html?v=' + encodeURIComponent(c.seller) + '">' +
+      (okImg(c.avatar) ? '<img src="' + c.avatar + '" alt="">' : '<div class="ava">' + esc((c.name || '?')[0].toUpperCase()) + '</div>') +
+      '<strong>' + esc(c.name) + '</strong>' + (c.area ? '<span class="who">' + esc(c.area) + '</span>' : '') +
+      (c.fir ? '<br><span class="who">✓ formulario rifiuti</span>' : '') + '</a>').join('') + '</div>';
+    // right after the clearances row, or else right after "Nuovi arrivi"
+    const anchor = clear.length ? $('rows').querySelector('#sgomberi') : $('rows').querySelector('.rowtitle');
+    if (anchor) anchor.nextElementSibling.insertAdjacentHTML('afterend', html);
+    else $('rows').insertAdjacentHTML('afterbegin', html);
+  }
 }
 // new arrivals from the server; if it has none yet (or is an older server), build them from the sellers of each market
 async function fromMarkets() {
@@ -174,7 +187,9 @@ async function fromMarkets() {
   }));
   return out.sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 40);
 }
+let clearers = [];
 (async () => {
+  try { const r = await fetch(API + '/clearers'); if (r.ok) clearers = (await r.json()).clearers || []; } catch (e) {}
   try { const r = await fetch(API + '/latest'); if (r.ok) items = (await r.json()).items || []; } catch (e) {}
   if (!items.length) items = await fromMarkets();
   drawRows();

@@ -43,13 +43,20 @@
   .mkres { display: block; width: 100%; text-align: left; padding: 10px; margin: 4px 0 0; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; font-size: 15px; font-family: inherit; }
   .mknone { margin: 8px 0 0; padding: 10px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 15px; }
   .mknone a { color: #c2410c; font-weight: 700; }
+  .sw { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  input.ios { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 31px; background: #d1d5db; position: relative; margin: 0; flex: 0 0 auto; cursor: pointer; transition: background .2s; border: 0; padding: 0; }
+  input.ios::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+  input.ios:checked { background: #34c759; }
+  input.ios:checked::after { left: 22px; }
+  .hidden { display: none; }
+  #pClearArea { margin-top: 6px; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v6)</p>
+<p class="step">Il mio Ribello (v8)</p>
 
 <!-- Who you are: what the others see next to your things -->
 <div class="setup">
@@ -67,6 +74,13 @@
   <input class="finput" id="pWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
   <label class="flabel" for="pTelegram">Nome utente Telegram (facoltativo)</label>
   <input class="finput" id="pTelegram" placeholder="es. mariolibri" autocapitalize="off" autocorrect="off">
+  <label class="flabel sw" for="pClears">🚚 Fai sgomberi?
+    <input type="checkbox" id="pClears" class="ios"></label>
+  <div id="clearMore" class="hidden">
+    <input class="finput" id="pClearArea" maxlength="80" placeholder="Dove: es. Perugia e provincia">
+    <label class="flabel sw" for="pClearFir" style="font-weight:400">Hai il formulario per i rifiuti (ferro, rame…)?
+      <input type="checkbox" id="pClearFir" class="ios"></label>
+  </div>
   <label class="flabel" for="mkSearch">Dove ti trovano: i mercatini dove vai a vendere (se vendi)</label>
   <div class="likes" id="mkChosen"></div>
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
@@ -104,11 +118,11 @@
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
 const CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
-  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Casa e oggetti', altro: '📦 Altro' };
+  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
 // words in "Appassionato di" that point to a category
 const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
   giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
-  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr/ };
+  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -189,6 +203,9 @@ $('mkChosen').addEventListener('click', e => {
 drawChosen();
 $('pName').value = me.name || ''; $('pPassion').value = me.passion || '';
 $('pWhatsapp').value = me.whatsapp || ''; $('pTelegram').value = me.telegram || '';
+$('pClears').checked = !!me.clears; $('pClearArea').value = me.clearArea || ''; $('pClearFir').checked = !!me.clearFir;
+$('clearMore').classList.toggle('hidden', !me.clears);
+$('pClears').addEventListener('change', e => { $('clearMore').classList.toggle('hidden', !e.target.checked); if (e.target.checked) $('pClearArea').focus(); });
 $('avatarBox').innerHTML = avatarHtml(me.avatar, me.name);
 if (me.code) $('whoMsg').textContent = 'Il tuo banco online: ' + me.code + ' (il codice resta questo anche se cambi il nome).';
 $('avatarInput').addEventListener('change', async e => {
@@ -204,7 +221,7 @@ async function saveWho() {
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
   const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(),
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
-    markets: myMarkets.slice() };
+    markets: myMarkets.slice(), clears: $('pClears').checked, clearArea: $('pClears').checked ? $('pClearArea').value.trim() : '', clearFir: $('pClears').checked && $('pClearFir').checked };
   saveSeller(s);
   if (!s.code || !s.secret) return true;
   // already online: send the same catalogue with the new details
@@ -217,7 +234,7 @@ async function saveWho() {
   try {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
       body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion,
-        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
+        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     saveSeller({ ...loadSeller(), published: (await r.json()).updated });
     return true;

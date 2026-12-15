@@ -83,6 +83,7 @@
   .inline { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
   .inline label { margin: 0; white-space: nowrap; }
   .inline input { margin: 0; flex: 1; min-width: 0; }
+  .clearsbadge { display: inline-block; margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-weight: 700; font-size: 14px; }
   .twobtn { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .soldbtn { background: #fff; color: #1f9d55; border: 2px solid #1f9d55; }
   .soldcam { position: relative; border-radius: 12px; overflow: hidden; background: #111; margin: 0 0 10px; height: 180px; }
@@ -143,7 +144,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v70) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v72) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -264,7 +265,9 @@
       <option value="abbigliamento">Abbigliamento e accessori</option>
       <option value="antiquariato">Antiquariato</option>
       <option value="collezionismo">Collezionismo</option>
-      <option value="casa">Casa e oggetti</option>
+      <option value="casa">Arredamento e oggettistica</option>
+      <option value="elettronica">Elettronica</option>
+      <option value="sport">Sport e hobby</option>
       <option value="altro">Altro</option>
     </select>
     <label for="objCondition">Condizioni</label>
@@ -355,7 +358,9 @@
       <option value="abbigliamento">Abbigliamento e accessori</option>
       <option value="antiquariato">Antiquariato</option>
       <option value="collezionismo">Collezionismo</option>
-      <option value="casa">Casa e oggetti</option>
+      <option value="casa">Arredamento e oggettistica</option>
+      <option value="elettronica">Elettronica</option>
+      <option value="sport">Sport e hobby</option>
       <option value="altro">Altro</option>
     </select>
     <label for="condition">Condizioni</label>
@@ -441,7 +446,9 @@
       <option value="abbigliamento">Abbigliamento e accessori</option>
       <option value="antiquariato">Antiquariato</option>
       <option value="collezionismo">Collezionismo</option>
-      <option value="casa">Casa e oggetti</option>
+      <option value="casa">Arredamento e oggettistica</option>
+      <option value="elettronica">Elettronica</option>
+      <option value="sport">Sport e hobby</option>
       <option value="altro">Altro</option>
     </select>
     <label for="editCondition">Condizioni</label>
@@ -1270,7 +1277,7 @@ async function syncNow() {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
       body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
-        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
+        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json().catch(() => ({}));
     saveSeller({ ...loadSeller(), published: d.updated });
@@ -1480,7 +1487,7 @@ async function goOnline(auto) {
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
       body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
-        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', items }) });
+        stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (r.status === 403 && auto) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a> e i tuoi oggetti andranno online.'; $('message').className = 'warning'; return; }
     if (r.status === 403) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>.'; $('message').className = 'warning'; return; }
     if (!r.ok) throw new Error(r.status);
@@ -1580,7 +1587,7 @@ $('publishButton').addEventListener('click', async () => {
   try {
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, stallPhotos, avatar: s.avatar || '', items }) });
+      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 403) {
       $('publishResult').textContent = 'Il codice "' + code + '" è già di un altro banco: cambia il nome.';
@@ -1610,10 +1617,14 @@ function clean(t) {
 }
 // --- Seller profile: what buyers see, and the owner's preview -------------------------
 const PROFILE_CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
-  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Casa e oggetti', altro: '📦 Altro' };
+  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function marketName(id) { const m = MARKET_NAMES.find(x => x[0] === id); return m ? m[1] : id; }
+function clearsHtml(p) {
+  return p.clears ? '<p class="clearsbadge">🚚 Fa sgomberi' + (p.clearArea ? ' · ' + esc(p.clearArea) : '') +
+    (p.clearFir ? '<br><span style="font-weight:400">✓ con formulario rifiuti (ferro, rame…)</span>' : '') + '</p>' : '';
+}
 function profileHtml(p, isOwner, between) {
   const photos = (p.stallPhotos || []).filter(okImg);
   const strip = photos.length ? photos : (p.items || []).map(b => b.cover).filter(okImg).slice(0, 6);
@@ -1625,6 +1636,7 @@ function profileHtml(p, isOwner, between) {
     (okImg(p.avatar) ? avatarHtml(p.avatar, p.name, 'sm') : '<div class="namephoto" data-np="1"></div>') +
     '<h2 style="margin:0 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
     (p.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(p.passion) + '</p>' : '') +
+    clearsHtml(p) +
     (!isOwner && (p.markets || []).length ? '<h3 style="margin:10px 0 4px">Dove trovarlo</h3><ul class="where">' +
       p.markets.map(id => '<li><a href="mappa.html#mappa">' + esc(marketName(id)) + '</a></li>').join('') + '</ul>' : '') +
     (!isOwner && (wa || p.telegram) ? '<p style="margin:8px 0 0">Scrivi al venditore: ' +
@@ -1652,7 +1664,7 @@ function itemCard(b, wa) {
 // what the viewer likes (their own "Appassionato di") decides which rows come first
 const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
   giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|vintage wear|giacc/,
-  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr/ };
+  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
 function interestCats(text) { const t = plain(text || ''); return t ? Object.keys(INTEREST).filter(k => INTEREST[k].test(t)) : []; }
 function itemsHtml(p, liked, owner) {
   const wa = owner ? '' : String(p.whatsapp || '').replace(/[^0-9]/g, '');
@@ -1925,6 +1937,8 @@ const CAT_HINTS = [
   ['libri', /book|novel|libro|fumett|comic/i],
   ['collezionismo', /coin|stamp|banknote|medal|postcard|figurin|moneta|francoboll|cartolin/i],
   ['antiquariato', /antique|vintage furniture|porcelain|ceramic|silver|brass|bronze|antic|porcellan|argento|ottone/i],
+  ['elettronica', /television|tv\b|monitor|computer|laptop|phone|radio|camera|speaker|headphone|electronic|televisor|telefon|computer|fotocamera|cuffie|stereo/i],
+  ['sport', /bicycle|bike|ski|tennis|racket|football|ball|golf|fishing|tent|camping|sport|bicicl|sci\b|pesca|tenda|pallone/i],
   ['casa', /lamp|light|chair|table|furniture|vase|mirror|clock|kitchen|sofa|shelf|lampad|sedia|tavol|mobil|vaso|specchio/i],
 ];
 // Ask the server what the photo shows. Returns { words, ... } or { words: [], note }

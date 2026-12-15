@@ -160,7 +160,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v49)</p>
+  <p class="step">Mercatini (v51)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -168,6 +168,7 @@
     <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
   </nav>
 
+  <button id="openReport" class="reportbtn" style="margin:8px 0 10px">＋ Segnala un mercatino, un negozio dell'usato o un centro del riuso</button>
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
   <p class="legend" id="legend">
     <button type="button" class="tchip on" data-type="mercatino"><span class="dot" style="background:#2a81cb"></span>Mercatini</button>
@@ -196,7 +197,6 @@
     </form>
   </div>
   <div id="askBox"></div>
-  <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un negozio dell'usato o un centro del riuso</button>
   <div id="list">
     <div id="cards"></div>
     <div id="placeCards"></div>
@@ -633,7 +633,7 @@ function zoomToPlace() {
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
 const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Musica'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
   abbigliamento: ['👕', 'Abbigliamento'], antiquariato: ['🏺', 'Antiquariato'], collezionismo: ['🪙', 'Collezionismo'],
-  casa: ['🏠', 'Casa e oggetti'], altro: ['📦', 'Altro'] };
+  casa: ['🏠', 'Arredamento e oggettistica'], elettronica: ['📺', 'Elettronica'], sport: ['🚲', 'Sport e hobby'], altro: ['📦', 'Altro'] };
 function catSummary(counts, max) {
   return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, max || 9)
     .map(([k, n]) => (CATS[k] || CATS.altro)[0] + ' ' + (CATS[k] || CATS.altro)[1] + ' ' + n).join(' · ');
