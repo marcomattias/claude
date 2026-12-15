@@ -114,6 +114,7 @@
   .kinds { display: flex; flex-wrap: wrap; gap: 5px; }
   .kinds button { margin: 0; padding: 8px 10px; font-size: 14.5px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
   .kinds button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
+  .kinds button[hidden] { display: none; }
   .bkrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #f1e4da; }
   .bkrow:first-of-type { border-top: 0; }
   .bkrow button { margin: 0; flex: 0 0 auto; }
@@ -144,7 +145,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v73) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v77) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -211,15 +212,14 @@
       <button type="button" class="otile" id="chooseMany">📚<br>Più oggetti<br><span class="sub">libri, vestiti, dischi</span></button>
     </div>
     <div id="manyFields" style="display:none">
-      <label>Che cosa carichi?</label>
       <div class="kinds" id="kinds">
         <button type="button" data-kind="libri">📚 Libri</button>
         <button type="button" data-kind="dischi">💿 Musica</button>
-        <button type="button" data-kind="film">🎬 Film e giochi</button>
-        <button type="button" data-kind="abbigliamento">👕 Abbigliamento</button>
-        <button type="button" data-kind="monete">🪙 Monete</button>
-        <button type="button" data-kind="cartoline">✉️ Cartoline</button>
-        <button type="button" data-kind="altro">📦 Altro</button>
+        <button type="button" data-kind="film" hidden>🎬 Film e giochi</button>
+        <button type="button" data-kind="abbigliamento" hidden>👕 Abbigliamento</button>
+        <button type="button" data-kind="monete" hidden>🪙 Monete</button>
+        <button type="button" data-kind="cartoline" hidden>✉️ Cartoline</button>
+        <button type="button" data-kind="altro">📦 Altri oggetti</button>
       </div>
       <div class="inline">
         <label for="box">Scatola numero:</label>
@@ -618,6 +618,8 @@ $('chooseSingle').addEventListener('click', () => {
 $('chooseMany').addEventListener('click', () => {
   $('manyFields').style.display = 'block'; $('chooseMany').classList.add('on');
   try { session.kind = localStorage.getItem('ribello.lastKind') || 'libri'; } catch (e) { session.kind = 'libri'; }
+  // only books and records have a database behind them; everything else is "Altri oggetti" (recognised from the photo)
+  if (!['libri', 'dischi', 'altro'].includes(session.kind)) session.kind = 'altro';
   drawKinds();
   $('manyFields').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
@@ -757,7 +759,7 @@ async function backTaken(image, knownIsbn) {
   current.retake = null;
   if (wasRetake && current.book) return;      // book already found: only the photo changes
   if (knownIsbn) return lookupAndFill(knownIsbn);
-  showMessage('Riconosco il libro dal retro...');
+  showMessage(session.kind === 'dischi' ? 'Leggo il codice a barre del disco...' : 'Riconosco il libro dal retro...');
   const isbn = await isbnFromImage(image);
   if (isbn) return lookupAndFill(isbn);
   showMessage('Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi o detta titolo e autore.', true);
@@ -775,6 +777,7 @@ async function isbnFromImage(image) {
     if (!found.length) found = await detector.detect(image);
     const barcode = found.length ? found[0].rawValue : '';
     if (barcode && checkCode(barcode).ok) return checkCode(barcode).code;
+    if (barcode && session.kind === 'dischi') return barcode;   // records: any EAN/UPC, looked up on Discogs
     showMessage('Leggo il numero ISBN stampato (qualche secondo)...');
     return await readIsbnText(resize(image, 1600));
   } catch (e) {
@@ -804,6 +807,13 @@ function rotateImage(dataUrl, degrees) {
 }
 
 async function lookupAndFill(raw) {
+  // records (or any barcode that is not a book): ask Discogs through the Ribello server
+  const digits = wordsToDigits(raw).replace(/[^0-9]/g, '');
+  const notBook = (digits.length === 12 || digits.length === 13) && !/^97[789]/.test(digits);
+  if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
+    const done = await lookupMusic(digits);
+    if (done || session.kind === 'dischi') return;
+  }
   const check = checkCode(raw);
   if (!check.ok) { $('fallback').classList.remove('hidden'); return showMessage(check.text, true); }
   current.isbn = check.code;
@@ -827,6 +837,38 @@ async function lookupAndFill(raw) {
   marketPrice(check.code, [res.book.title, res.book.author].filter(Boolean).join(' '));
 }
 
+// --- Records: Discogs (through the Ribello server) ------------------------------------------
+async function lookupMusic(code) {
+  current.isbn = code;
+  $('isbn').value = code;
+  showMessage('Cerco ' + code + ' su Discogs...');
+  let d = null;
+  try { const r = await fetch(API + '/music?barcode=' + code); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503 }; }
+  catch (e) { d = { found: false, offline: true }; }
+  if (!d.found) {
+    if (session.kind !== 'dischi') return false;       // maybe it is a book after all
+    $('fallback').classList.remove('hidden');
+    showMessage(d.offline ? 'Nessuna connessione: scrivi tu artista e titolo.' : d.off ? 'La ricerca dei dischi non è ancora attiva: scrivi tu artista e titolo.'
+      : 'Codice ' + code + ' letto, ma il disco non è su Discogs. Scrivi tu artista e titolo.', true);
+    return true;
+  }
+  current.book = { title: d.title, author: d.artist, publisher: d.label, year: d.year, coverUrl: d.cover, genre: d.genre, format: d.format };
+  $('fallback').classList.add('hidden');
+  $('title').value = d.title || '';
+  $('author').value = d.artist || '';
+  if ($('category')) $('category').value = 'dischi';
+  const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
+  $('foundCard').innerHTML =
+    '<div class="card">' + (d.cover ? '<img src="' + clean(d.cover) + '" alt="">' : '') +
+    '<div><strong>' + clean(d.title) + '</strong><br>' + clean(d.artist) +
+    '<br><span style="color:#555">' + [clean(d.format), clean(d.label), clean(d.year), clean(d.country)].filter(Boolean).join(' · ') + '</span>' +
+    (d.genre ? '<br><span class="tag">' + clean(d.genre) + '</span>' : '') +
+    (d.lowest ? '<br><span class="step" style="font-size:12px">Su Discogs: ' + d.forSale + ' in vendita, il più economico ' + eur(d.lowest) + '</span>' : '') + '</div></div>';
+  showMessage('Trovato su Discogs. Controlla e salva.');
+  marketPrice('', [d.artist, d.title].filter(Boolean).join(' '));
+  return true;
+}
+
 // --- Market price from eBay (through the Ribello server) -------------------------------
 let lastMarket = null;
 async function marketPrice(isbn, query) {
@@ -842,7 +884,7 @@ async function marketPrice(isbn, query) {
     const d = await r.json();
     if (r.status === 503) { box.classList.add('hidden'); return; }       // eBay keys not set yet
     if (!r.ok) { box.textContent = 'Prezzo di mercato non disponibile adesso.'; return; }
-    if (!d.found) { box.innerHTML = 'Su eBay non ci sono annunci di questo libro: <strong>prezzo libero</strong>.'; return; }
+    if (!d.found) { box.innerHTML = 'Su eBay non ci sono annunci ' + (session.kind === 'dischi' ? 'di questo disco' : 'di questo libro') + ': <strong>prezzo libero</strong>.'; return; }
     lastMarket = d;
     const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
     const stall = d.stall != null ? d.stall : d.median;
@@ -867,7 +909,7 @@ function checkValue() {
   }
 }
 $('price').addEventListener('input', checkValue);
-window.ribelloDebug = { marketPrice, show };   // used by the automatic tests
+window.ribelloDebug = { marketPrice, show, newBook };   // used by the automatic tests
 try { if (localStorage.getItem('ribello.adminKey')) $('adminLink').style.display = 'inline'; } catch (e) {}
 
 // --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
@@ -1121,10 +1163,12 @@ function drawOrders() {
       list.map(o => {
         const st = OSTATE[o.status] || OSTATE.new, wa = String(o.phone || '').replace(/[^0-9]/g, '');
         const waNum = wa.length <= 10 ? '39' + wa : wa;
-        const msg = 'Ciao ' + o.name + ', sono il venditore su Ribello: porto "' + o.title + '" ' + d + ' a ' + marketName(market) + '.';
+        const what = (o.items || []).length > 1 ? o.items.map(x => '"' + x.title + '"').join(', ') : '"' + o.title + '"';
+        const msg = 'Ciao ' + o.name + ', sono il venditore su Ribello: porto ' + what + ' ' + d + ' a ' + marketName(market) + '.';
         return '<div class="orow' + (o.status === 'done' || o.status === 'cancelled' ? ' done' : '') + '">' +
           (okImg(o.cover) ? '<img src="' + o.cover + '" alt="">' : '<div class="noimg"></div>') +
           '<div class="t"><strong>' + esc(o.title) + '</strong>' + (o.price ? ' · ' + esc(String(o.price).replace('.', ',')) + ' €' : '') +
+          ((o.items || []).length > 1 ? '<br>' + o.items.map(x => '• ' + esc(x.title) + (x.price ? ' (' + esc(String(x.price).replace('.', ',')) + ' €)' : '')).join('<br>') : '') +
           '<br>' + esc(o.name) + (o.note ? ' · <em>' + esc(o.note) + '</em>' : '') +
           '<br><span class="ostate" style="background:' + st[0] + '">' + st[1] + '</span></div><div class="acts">' +
           (wa ? '<a href="https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp</a>' : '') +
@@ -1146,7 +1190,8 @@ $('ordersList').addEventListener('click', async e => {
     if (!r.ok) throw new Error(r.status);
     const o = orders.find(x => x.id === b.dataset.oid); if (o) o.status = b.dataset.ost;
     // delivered: it is sold, take it out of the inventory too
-    if (b.dataset.ost === 'done' && o && loadList().some(x => String(x.id) === String(o.item))) { sellNow(o.item); }
+    if (b.dataset.ost === 'done' && o) ((o.items || []).length ? o.items.map(x => x.id) : [o.item])
+      .forEach(id => { if (loadList().some(x => String(x.id) === String(id))) sellNow(id); });
     drawOrders(); loadOrders();
   } catch (err) { b.disabled = false; showMessage('Non riesco ad aggiornare l\'ordine adesso.', true); }
 });
@@ -1720,6 +1765,7 @@ $('invRows').addEventListener('click', e => {
   const it = e.target.closest('.pitem');
   if (it) openEdit(it.dataset.item);
 });
+function loadWish() { try { return JSON.parse(localStorage.getItem('ribello.wish')) || []; } catch (e) { return []; } }
 // visitor: venditore.html?v=code
 async function openPublicProfile(code) {
   const box = $('screenPublic');
@@ -1766,10 +1812,11 @@ async function openPublicProfile(code) {
       : [['Copertina', b.cover], ['Retro', b.back], ['Difetto', b.defect]].filter(x => okImg(x[1]));
     $('pCard').innerHTML = '<h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) +
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
-      '<p>' + [b.condition, b.publisher, b.year, b.isbn ? 'ISBN ' + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
+      '<p>' + [b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
+      (own ? '' : '<button type="button" id="wishBtn" class="secondary"></button>') +
       (own || !(p.markets || []).length ? '' : '<button type="button" id="orderOpen" class="secondary">📦 Portamelo al mercatino</button>' +
         '<div id="orderForm" class="hidden">' +
         '<label for="oMarket">A quale mercatino</label><select id="oMarket">' + p.markets.map(m => '<option value="' + esc(m) + '">' + esc(marketName(m)) + '</option>').join('') + '</select>' +
@@ -1779,6 +1826,21 @@ async function openPublicProfile(code) {
         '<label for="oNote">Nota (facoltativa)</label><input id="oNote" maxlength="200" placeholder="es. arrivo verso le 10">' +
         '<button type="button" id="orderSend">Invia la richiesta</button><p id="orderMsg" class="step"></p></div>') +
       '<button id="pClose">Chiudi</button>';
+    // "La mia lista": things to pick up, from many sellers
+    if ($('wishBtn')) {
+      const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
+      const drawWish = () => { $('wishBtn').innerHTML = inWish() ? '❤️ Nella tua lista · <a href="lista.html" style="color:#c2410c">vedi →</a>' : '🤍 Salva nella lista'; };
+      drawWish();
+      $('wishBtn').addEventListener('click', ev => {
+        if (ev.target.closest('a')) return;
+        let l = loadWish();
+        if (inWish()) l = l.filter(x => !(x.seller === code && String(x.item) === String(b.id)));
+        else l.push({ seller: code, sellerName: p.name || code, whatsapp: p.whatsapp || '', markets: (p.markets || []).map(m => [m, marketName(m)]),
+          item: b.id, title: b.title, author: b.author || '', price: b.price, cover: b.pics ? API + '/img/' + code + '/' + b.id + '/0' : (okImg(b.cover) && b.cover.length < 30000 ? b.cover : ''), added: Date.now() });
+        try { localStorage.setItem('ribello.wish', JSON.stringify(l)); } catch (err) {}
+        drawWish();
+      });
+    }
     if ($('orderOpen')) {
       $('orderOpen').addEventListener('click', () => { $('orderForm').classList.remove('hidden'); $('orderOpen').classList.add('hidden'); });
       $('orderSend').addEventListener('click', async () => {

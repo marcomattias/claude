@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La mia lista · Ribello</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; color: #222; }
+  h1 { color: #c2410c; margin: 0; font-size: 28px; }
+  .step { color: #777; font-size: 13px; margin: 0 0 12px; }
+  .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; cursor: pointer; font-family: inherit; }
+  .seller { border: 1px solid #e5e7eb; border-radius: 14px; padding: 12px; margin: 14px 0; }
+  .seller h2 { font-size: 18px; margin: 0 0 2px; }
+  .seller h2 a { color: #222; text-decoration: none; }
+  .where { color: #555; font-size: 14px; margin: 0 0 8px; }
+  .row { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid #f1f1f1; }
+  .row img, .row .noimg { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: #f3f3f3; flex: 0 0 auto; }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .t a { color: #222; text-decoration: none; }
+  .row .p { color: #c2410c; font-weight: 700; white-space: nowrap; }
+  .row.gone .t, .row.gone .p { opacity: .45; text-decoration: line-through; }
+  .row.taken .t strong { text-decoration: line-through; color: #888; }
+  .x { background: none; border: 0; font-size: 20px; color: #999; padding: 4px 6px; cursor: pointer; }
+  .tick { font-size: 15px; padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
+  .tick.on { background: #ecfdf5; border-color: #1f9d55; color: #1f9d55; font-weight: 700; }
+  .tot { display: flex; justify-content: space-between; font-weight: 700; padding: 8px 0 4px; border-top: 1px solid #f1f1f1; }
+  .main { width: 100%; margin-top: 8px; font-size: 16px; padding: 12px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .wa { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: #1f9d55; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; }
+  .form label { display: block; font-weight: 700; margin: 10px 0 4px; font-size: 14px; }
+  .form input, .form select { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; }
+  .ok { color: #1f9d55; font-weight: 700; }
+  .empty { text-align: center; color: #555; margin: 40px 0; line-height: 1.5; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
+<h1>❤️ La mia lista</h1>
+<p class="step">La mia lista (v2) · le cose che vuoi prendere, divise per venditore</p>
+<div id="list"></div>
+
+<script>
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const WISH = 'ribello.wish';
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
+function load() { try { return JSON.parse(localStorage.getItem(WISH)) || []; } catch (e) { return []; } }
+function save(l) { try { localStorage.setItem(WISH, JSON.stringify(l)); } catch (e) {} }
+function buyer() { try { return JSON.parse(localStorage.getItem('ribello.buyer')) || {}; } catch (e) { return {}; } }
+const gone = {};        // seller -> Set of item ids no longer online
+
+function draw() {
+  const list = load();
+  if (!list.length) {
+    $('list').innerHTML = '<p class="empty">La lista è vuota.<br>Quando guardi un oggetto, tocca <strong>❤️ Salva nella lista</strong>:<br>lo ritrovi qui, diviso per venditore.</p>';
+    return;
+  }
+  const by = {};
+  list.forEach(x => (by[x.seller] = by[x.seller] || []).push(x));
+  $('list').innerHTML = Object.entries(by).map(([seller, items]) => {
+    const s = items[items.length - 1];
+    const live = items.filter(x => !(gone[seller] && gone[seller].has(String(x.item))));
+    const tot = live.reduce((a, x) => a + (Number(x.price) || 0), 0);
+    const markets = s.markets || [];
+    return '<div class="seller" data-seller="' + esc(seller) + '">' +
+      '<h2><a href="venditore.html?v=' + encodeURIComponent(seller) + '">' + esc(s.sellerName || seller) + ' →</a></h2>' +
+      (markets.length ? '<p class="where">📍 ' + markets.map(m => esc(m[1])).join(' · ') + '</p>' : '') +
+      items.map(x => {
+        const isGone = gone[seller] && gone[seller].has(String(x.item));
+        return '<div class="row' + (isGone ? ' gone' : '') + (x.taken ? ' taken' : '') + '">' +
+          (x.cover ? '<img src="' + esc(x.cover) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') +
+          '<div class="t"><a href="venditore.html?v=' + encodeURIComponent(seller) + '&i=' + encodeURIComponent(x.item) + '"><strong>' + esc(x.title) + '</strong></a>' +
+            '<span class="step">' + (isGone ? 'non più disponibile' : esc(x.author || '')) + '</span></div>' +
+          (x.price != null && x.price !== '' ? '<span class="p">' + eur(x.price) + '</span>' : '') +
+          '<button type="button" class="tick' + (x.taken ? ' on' : '') + '" data-tick="' + esc(x.item) + '" title="Preso">✓</button>' +
+          '<button type="button" class="x" data-del="' + esc(x.item) + '" aria-label="Togli dalla lista">✕</button></div>';
+      }).join('') +
+      (tot ? '<div class="tot"><span>Totale</span><span>' + eur(tot) + '</span></div>' : '') +
+      (s.whatsapp ? '<a class="wa" href="https://wa.me/' + esc(s.whatsapp) + '?text=' + encodeURIComponent('Ciao! Ti ho trovato su Ribello. Mi interessano: ' + live.map(x => x.title).join(', ')) + '" target="_blank">💬 Scrivi su WhatsApp</a>' : '') +
+      (markets.length && live.length ? '<button type="button" class="main" data-order="' + esc(seller) + '">📦 Portameli al mercatino (' + live.length + ')</button>' +
+        '<div class="form hidden" id="f-' + esc(seller) + '">' +
+          '<label>A quale mercatino</label><select data-k="market">' + markets.map(m => '<option value="' + esc(m[0]) + '">' + esc(m[1]) + '</option>').join('') + '</select>' +
+          '<label>Che giorno</label><input type="date" data-k="date" min="' + new Date().toISOString().slice(0, 10) + '">' +
+          '<label>Il tuo nome</label><input data-k="name" maxlength="80" value="' + esc(buyer().name || '') + '">' +
+          '<label>Telefono o WhatsApp</label><input data-k="phone" inputmode="tel" value="' + esc(buyer().phone || '') + '">' +
+          '<label>Nota (facoltativa)</label><input data-k="note" maxlength="200" placeholder="es. arrivo verso le 10">' +
+          '<button type="button" class="main" data-send="' + esc(seller) + '">Invia la richiesta</button><p class="step" data-msg></p></div>' : '') +
+      '</div>';
+  }).join('') + '<p class="step" style="text-align:center;margin-top:18px">La lista resta su questo telefono.</p>';
+}
+
+$('list').addEventListener('click', async e => {
+  const t = e.target;
+  if (t.dataset.del) { save(load().filter(x => !(String(x.item) === t.dataset.del && x.seller === t.closest('.seller').dataset.seller))); return draw(); }
+  if (t.dataset.tick) {
+    const seller = t.closest('.seller').dataset.seller;
+    save(load().map(x => x.seller === seller && String(x.item) === t.dataset.tick ? { ...x, taken: !x.taken } : x)); return draw();
+  }
+  if (t.dataset.order) { $('f-' + t.dataset.order).classList.remove('hidden'); t.classList.add('hidden'); return; }
+  if (t.dataset.send) {
+    const seller = t.dataset.send, f = $('f-' + seller), v = k => f.querySelector('[data-k="' + k + '"]').value.trim();
+    const msg = f.querySelector('[data-msg]');
+    const body = { market: v('market'), date: v('date'), name: v('name'), phone: v('phone'), note: v('note') };
+    if (!body.date || body.name.length < 2 || body.phone.replace(/[^0-9]/g, '').length < 6) { msg.textContent = 'Scegli il giorno e scrivi nome e telefono.'; return; }
+    try { localStorage.setItem('ribello.buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch (err) {}
+    const items = load().filter(x => x.seller === seller && !(gone[seller] && gone[seller].has(String(x.item))));
+    t.disabled = true; msg.textContent = 'Invio…';
+    let sent = 0;
+    try {   // one order with all the pieces of this seller
+      const r = await fetch(API + '/order/' + encodeURIComponent(seller), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, items: items.map(x => x.item) }) });
+      if (r.ok) { sent = items.length; items.forEach(x => { x.asked = body.date; }); }
+    } catch (err) {}
+    if (!sent) { t.disabled = false; msg.textContent = 'Non riesco a inviarla adesso, riprova tra poco.'; return; }
+    save(load().map(x => items.find(y => y.seller === x.seller && y.item === x.item && y.asked) ? { ...x, asked: body.date } : x));
+    f.innerHTML = '<p class="ok">✓ Richiesta inviata per ' + sent + (sent === 1 ? ' oggetto' : ' oggetti') + '!</p><p class="step">Il venditore riceve un ordine unico con tutti gli oggetti e ti scrive per confermare.</p>';
+  }
+});
+
+draw();
+// check what is still online, one seller at a time
+(async () => {
+  const sellers = [...new Set(load().map(x => x.seller))];
+  for (const s of sellers) {
+    try {
+      const r = await fetch(API + '/catalog/' + encodeURIComponent(s));
+      if (!r.ok) continue;
+      const ids = new Set((await r.json()).items.map(x => String(x.id)));
+      gone[s] = new Set(load().filter(x => x.seller === s && !ids.has(String(x.item))).map(x => String(x.item)));
+    } catch (e) {}
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
