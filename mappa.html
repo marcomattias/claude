@@ -11,6 +11,12 @@
   h1 { color: #c2410c; margin: 0 0 4px; }
   .step { color: #555; font-size: 15px; }
   #map { height: 50vh; min-height: 320px; border-radius: 8px; border: 1px solid #ddd; margin-top: 12px; }
+  .nextbar { background: #c2410c; color: #fff; font-weight: 700; font-size: 17px; border-radius: 8px; padding: 8px 12px; margin: 4px 0 6px; }
+  .nextbar.open { background: #1f9d55; }
+  .nextbar::first-letter { text-transform: uppercase; }
+  .minimap { float: right; width: 110px; height: 110px; margin: 0 0 6px 10px; border-radius: 8px; border: 1px solid #ddd; cursor: zoom-in; overflow: hidden; }
+  .flyer.low { float: none; width: 120px; margin: 6px 0 0; }
+  #bigMap { height: 70vh; border-radius: 8px; margin: 8px 0; }
   .market { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; cursor: pointer; }
   .market h2 { margin: 0 0 4px; font-size: 19px; }
   .when { font-weight: 600; }
@@ -135,7 +141,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v36)</p>
+  <p class="step">Mercatini (v38)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -498,22 +504,42 @@ async function openMarket(id) {
   shownMarket = m;
   const w = nextText(m);
   document.getElementById('detailHead').innerHTML =
-    (m.flyer ? '<img class="flyer" id="flyerThumb" src="' + clean(m.flyer) + '" alt="Volantino: tocca per ingrandire">' : '') +
+    '<div class="nextbar' + (w.open ? ' open' : '') + '">' + (w.n ? (w.open ? 'Aperto adesso · fino alle ' + (m.end || '').replace(':', '.') :
+      'Prossimo: ' + dayLabel(w.n.date) + (m.start ? ', ' + m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '')) : clean(w.text)) + '</div>' +
+    '<div class="minimap" id="miniMap" title="Tocca per ingrandire la mappa"></div>' +
     '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
-    '<br>' + clean(ruleText(m)) + '<br><span class="when' + (w.open ? ' open' : '') + '">' + clean(w.text) + '</span>' +
+    '<br>' + clean(ruleText(m)) +
     '<div style="margin-top:6px"><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
     ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span></div>' +
     (m.organizer ? '<p style="margin:8px 0 0"><strong>Organizzatore:</strong> ' + clean(m.organizer) + '</p>' : '') +
     (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
     (m.site ? '<div><a href="' + clean(m.site) + '" target="_blank" rel="noopener">' + clean(m.site.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>' : '') +
     (m.history ? '<h3 style="margin:14px 0 4px;clear:both">La storia</h3><p style="margin:0">' + clean(m.history) + '</p>' : '') +
+    (m.flyer ? '<div style="clear:both;margin-top:10px"><strong>Locandina</strong><br><img class="flyer low" id="flyerThumb" src="' + clean(m.flyer) + '" alt="Locandina: tocca per ingrandire"></div>' : '') +
+    '<p style="clear:both;margin:8px 0 0"><a href="https://www.google.com/maps/dir/?api=1&destination=' + m.lat + ',' + m.lng + '" target="_blank" rel="noopener">🧭 Portami lì</a></p>' +
     '<div class="source" style="clear:both">Fonte: ' + clean(m.source) + (m.exact ? '' : ' · posizione indicativa') + '</div>';
   document.getElementById('bookArea').innerHTML = '';
   if (m.booking) showBookButton(m);
   const box = document.getElementById('sellers');
   box.innerHTML = '<p class="step">Carico gli espositori…</p>';
   showView('detail');
-  if (typeof L !== 'undefined') { map.setView([m.lat, m.lng], 15); markers[m.id].openPopup(); }
+  if (typeof L !== 'undefined') {
+    // small, still map of the place; tap it to open a big one
+    const mini = L.map('miniMap', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false,
+      doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, tap: false }).setView([m.lat, m.lng], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(mini);
+    L.circleMarker([m.lat, m.lng], { radius: 7, color: '#fff', weight: 2, fillColor: '#2a81cb', fillOpacity: 1 }).addTo(mini);
+    document.getElementById('miniMap').addEventListener('click', () => {
+      document.getElementById('sheetCard').innerHTML = '<strong>' + clean(m.name) + '</strong><br>' + clean(m.place) + ', ' + clean(m.city) +
+        '<div id="bigMap"></div><a href="https://www.google.com/maps/dir/?api=1&destination=' + m.lat + ',' + m.lng + '" target="_blank" rel="noopener">🧭 Portami lì</a> ' +
+        '<button id="sheetClose" style="margin-left:10px">Chiudi</button>';
+      document.getElementById('sheet').style.display = 'block';
+      const big = L.map('bigMap').setView([m.lat, m.lng], 16);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(big);
+      L.marker([m.lat, m.lng]).addTo(big);
+      setTimeout(() => big.invalidateSize(), 50);
+    });
+  }
   window.scrollTo(0, 0);
   try {
     const r = await fetch(API + '/market/' + id);
@@ -1092,7 +1118,7 @@ function openSearch(q) {
 let lastView = 'map';
 function showView(v) {
   if (v === 'map' || v === 'cal' || v === 'search') lastView = v;
-  document.getElementById('map').style.display = 'block';   // Mercatini: the map stays on top of both the list and the calendar
+  document.getElementById('map').style.display = v === 'detail' ? 'none' : 'block';   // in a market page a small map replaces it
   document.getElementById('list').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('calendar').style.display = v === 'cal' ? 'block' : 'none';
   document.getElementById('detail').style.display = v === 'detail' ? 'block' : 'none';
@@ -1104,7 +1130,7 @@ function showView(v) {
   if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
-  document.getElementById('legend').style.display = v === 'map' || v === 'cal' || v === 'detail' ? 'block' : 'none';
+  document.getElementById('legend').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
   document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
