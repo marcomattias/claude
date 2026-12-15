@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ribello – Map of markets</title>
+<title>Ribello – Mercatini</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -99,7 +99,7 @@
   .okbanner .when { font-size: 22px; margin-top: 8px; color: #fff; }
   .okdetails { font-size: 18px; line-height: 1.5; margin: 16px 0; }
   .okdetails .tot { font-size: 24px; font-weight: 800; color: #1f9d55; }
-  .reportbtn { width: 100%; margin: 4px 0 6px; padding: 10px; font-size: 15px; border: 2px dashed #c2410c; border-radius: 8px; background: #fff; color: #c2410c; cursor: pointer; font-family: inherit; }
+  .reportbtn { width: 100%; margin: 4px 0 10px; padding: 12px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #c2410c; color: #fff; cursor: pointer; font-family: inherit; }
   #report label { display: block; font-weight: 600; margin-top: 12px; }
   #report .types label { font-weight: normal; margin: 6px 0; }
   #report .types input { width: auto; margin-right: 8px; }
@@ -131,23 +131,19 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v30)</p>
+  <p class="step">Mercatini (v34)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
-    <button class="tab" id="tabMap">Mappa</button>
+    <button class="tab" id="tabMap" style="display:none">Elenco</button>
     <button class="tab" id="tabCal" style="display:none">Calendario</button>
     <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
   </nav>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
-  <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#c2410c;margin-left:10px"></span>Segnalati: mercatini <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi</p>
-  <div id="nearBar" class="nearbar">📍 Vicino a me:
-    <button class="nchip on" data-km="">Tutti</button><button class="nchip" data-km="30">30 km</button><button class="nchip" data-km="50">50 km</button><button class="nchip" data-km="100">100 km</button>
-    <span id="nearMsg" class="step"></span></div>
+  <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi dell'usato <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso</p>
   <div id="askBox"></div>
   <button id="openReport" class="reportbtn">＋ Segnala un mercatino, un centro del riuso o un negozio</button>
   <div id="list">
-    <p class="step">In ordine di data: i primi sono i più vicini nel tempo. Tocca un mercatino per vedere espositori e articoli.</p>
     <div id="cards"></div>
     <div id="placeCards"></div>
   </div>
@@ -217,9 +213,7 @@
     <label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120">
     <button id="sendReport" class="send">Invia la segnalazione</button>
     <p id="reportResult"></p>
-    <hr style="margin:24px 0">
-    <p class="step">Vuoi far conoscere Ribello a un amico?</p>
-    <button class="small" id="shareBtn" type="button">Condividi Ribello</button>
+
   </section>
 
   <!-- Market page: exhibitors and their items (buyer's view) -->
@@ -425,7 +419,13 @@ if (typeof L !== 'undefined') {
 // --- Distance: only markets within N km of me ----------------------------------------
 const NEAR_KEY = 'ribello.near';
 let myPos = null, maxKm = null;
-try { const n = JSON.parse(localStorage.getItem(NEAR_KEY)) || {}; maxKm = n.km || null; myPos = n.pos || null; } catch (e) {}
+try { const n = JSON.parse(localStorage.getItem(NEAR_KEY)) || {}; myPos = n.pos || null; } catch (e) {}
+// ask once where I am, only to show "12 km" on each market (no filtering)
+if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => {
+  myPos = { lat: p.coords.latitude, lng: p.coords.longitude };
+  try { localStorage.setItem(NEAR_KEY, JSON.stringify({ pos: myPos })); } catch (e) {}
+  renderCards(); if (typeof loadMarketCats === 'function') loadMarketCats();
+}, () => {}, { enableHighAccuracy: false, timeout: 10000, maximumAge: 1800000 });
 function kmFrom(lat, lng) {
   if (!myPos) return null;
   const r = Math.PI / 180, dLat = (lat - myPos.lat) * r, dLng = (lng - myPos.lng) * r;
@@ -451,30 +451,6 @@ function renderCards() {
   if (typeof markers !== 'undefined') MARKETS.forEach(m => markers[m.id] && markers[m.id].setOpacity(near(m) ? 1 : 0.25));
 }
 renderCards();
-document.querySelectorAll('.nchip').forEach(x => x.classList.toggle('on', (x.dataset.km || '') === String(maxKm || '')));
-function applyNear() {
-  document.querySelectorAll('.nchip').forEach(x => x.classList.toggle('on', (x.dataset.km || '') === String(maxKm || '')));
-  try { localStorage.setItem(NEAR_KEY, JSON.stringify({ km: maxKm, pos: myPos })); } catch (e) {}
-  renderCards();
-  if (typeof loadMarketCats === 'function') loadMarketCats();
-  if (typeof renderCalendar === 'function') { renderCalendar(); decorateCalendar(); }
-  const q = document.getElementById('globalSearch');
-  if (q && document.getElementById('search').style.display === 'block') runSearch(q.value);
-}
-document.getElementById('nearBar').addEventListener('click', e => {
-  const c = e.target.closest('.nchip');
-  if (!c) return;
-  const km = Number(c.dataset.km) || null;
-  if (!km) { maxKm = null; return applyNear(); }
-  const msg = document.getElementById('nearMsg');
-  const go = () => { maxKm = km; applyNear(); };
-  if (!navigator.geolocation) { msg.textContent = 'Posizione non disponibile su questo telefono.'; return; }
-  msg.textContent = 'Cerco dove sei…';
-  navigator.geolocation.getCurrentPosition(
-    p => { myPos = { lat: p.coords.latitude, lng: p.coords.longitude }; msg.textContent = ''; go(); },
-    () => { msg.textContent = myPos ? '' : 'Per filtrare per distanza serve il permesso di usare la posizione.'; if (myPos) go(); },
-    { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 });
-});
 
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
 const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Dischi e CD'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
@@ -656,7 +632,7 @@ document.getElementById('sellers').addEventListener('click', e => {
 });
 
 // --- Approved places from the server (reported by users, checked by Ribello) -----------
-const PLACE_COLORS = { mercatino: '#c2410c', riuso: '#1f9d55', negozio: '#7c3aed' };
+const PLACE_COLORS = { mercatino: '#2a81cb', riuso: '#1f9d55', negozio: '#7c3aed' };
 const PLACE_NAMES = { mercatino: 'Mercatino segnalato', riuso: 'Centro del riuso', negozio: 'Negozio dell\'usato' };
 async function loadPlaces() {
   let places = [];
@@ -740,11 +716,6 @@ document.getElementById('sendReport').addEventListener('click', async () => {
   } catch (e) {
     out.textContent = 'Non riesco a inviarla: controlla la connessione e riprova.';
   } finally { btn.disabled = false; }
-});
-document.getElementById('shareBtn').addEventListener('click', async () => {
-  const data = { title: 'Ribello', text: 'Ribello: mercatini dell\'usato, centri del riuso e i libri dei venditori, sulla mappa.', url: 'https://marcomattias.github.io/claude/mappa.html' };
-  if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
-  else { window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank'); }
 });
 
 // --- Book a stall (markets run with Ribello, for now Bastia) ------------------------------
@@ -1116,7 +1087,7 @@ function openSearch(q) {
 let lastView = 'map';
 function showView(v) {
   if (v === 'map' || v === 'cal' || v === 'search') lastView = v;
-  document.getElementById('map').style.display = v === 'cal' ? 'none' : 'block';
+  document.getElementById('map').style.display = 'block';   // Mercatini: the map stays on top of both the list and the calendar
   document.getElementById('list').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('calendar').style.display = v === 'cal' ? 'block' : 'none';
   document.getElementById('detail').style.display = v === 'detail' ? 'block' : 'none';
@@ -1128,15 +1099,14 @@ function showView(v) {
   if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
   document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
-  document.getElementById('nearBar').style.display = v === 'map' || v === 'cal' || v === 'search' ? 'block' : 'none';
-  document.getElementById('legend').style.display = v === 'map' || v === 'detail' ? 'block' : 'none';
+  document.getElementById('legend').style.display = v === 'map' || v === 'cal' || v === 'detail' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
   document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
   document.getElementById('backToList').innerHTML = '&larr; ' + (lastView === 'cal' ? 'Torna al calendario' : lastView === 'search' ? 'Torna alla ricerca' : 'Tutti i mercatini');
-  if (typeof L !== 'undefined' && (v === 'map' || v === 'detail')) {
+  if (typeof L !== 'undefined' && (v === 'map' || v === 'cal' || v === 'detail')) {
     map.invalidateSize();
-    if (v === 'map') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
+    if (v === 'map' || v === 'cal') map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] });
   }
   if (v === 'map' || v === 'cal' || v === 'search') history.replaceState(null, '', v === 'cal' ? '#calendario' : v === 'search' ? '#cerca=' : '#mappa');
   window.scrollTo(0, 0);
@@ -1221,7 +1191,7 @@ document.getElementById('backToList').addEventListener('click', () => showView(l
 const startHash = location.hash;
 if (startHash === '#segnala') openReport();
 else if (startHash.startsWith('#cerca')) openSearch(decodeURIComponent(startHash.slice(7)));
-else showView(startHash === '#calendario' ? 'cal' : 'map');
+else showView('map');
 decorateCalendar();
 // the Organizzatore button only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) document.getElementById('tabAdmin').style.display = 'block'; } catch (e) {}
@@ -1229,7 +1199,7 @@ window.addEventListener('hashchange', () => {
   const h = location.hash;
   if (h === '#segnala') openReport();
   else if (h.startsWith('#cerca')) openSearch(decodeURIComponent(h.slice(7)));
-  else showView(h === '#calendario' ? 'cal' : 'map');
+  else showView('map');
 });
 </script>
 </body>

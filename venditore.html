@@ -47,6 +47,10 @@
   .mprice { background: #f3f7ff; border: 1px solid #2a81cb; border-radius: 6px; padding: 8px 10px; margin-top: 6px; font-size: 15px; }
   .valert { margin-top: 6px; color: #b91c1c; font-weight: 700; }
   .remind { background: #fff3c4; border: 2px solid #facc15; border-radius: 8px; padding: 10px; margin: 0 0 10px; font-size: 16px; }
+  .btag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; }
+  .ownertiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+  .otile { margin: 0; padding: 14px 8px; font-size: 16px; font-weight: 700; line-height: 1.4; border: 2px solid #c2410c; border-radius: 12px; background: #fff; color: #c2410c; }
+  .otile.on { background: #c2410c; color: #fff; }
   .ownerbox { border: 2px solid #c2410c; border-radius: 12px; padding: 12px; margin: 12px 0 6px; background: #fffaf6; }
   .profile { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
   .strip { display: flex; gap: 6px; overflow-x: auto; }
@@ -71,12 +75,16 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Venditore (v36) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Venditore (v39) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
-    <div class="ownerbox">
+    <div class="ownertiles">
+      <button type="button" class="otile" data-open="invBox">📦<br>Carica l'inventario</button>
+      <button type="button" class="otile" data-open="shotBox">📸<br>Carica le foto del banco</button>
+    </div>
+    <div class="ownerbox" id="invBox" style="display:none">
       <h3 style="margin:0">Carica l'inventario</h3>
       <p class="step" style="margin:2px 0 0">Lo vedi solo tu.</p>
       <label for="box">Numero della scatola</label>
@@ -85,10 +93,10 @@
       <input id="basePrice" inputmode="decimal" placeholder="es. 2">
       <button id="startButton">Inizia</button>
     </div>
-    <div class="ownerbox" id="shotBox">
+    <div class="ownerbox" id="shotBox" style="display:none">
       <div id="shotReminder"></div>
       <h3 style="margin:0">Carica le foto del banco</h3>
-      <p class="step" style="margin:2px 0 0">Una foto a ogni mercatino: chi visita la tua scheda vede gli ultimi banchi.</p>
+      <p class="step" style="margin:2px 0 0">Una foto a ogni mercatino: chi visita il tuo profilo vede gli ultimi banchi.</p>
       <label for="shotMarket">Mercatino</label>
       <select id="shotMarket"></select>
       <label for="shotDate">Giorno</label>
@@ -99,8 +107,9 @@
       <button id="shotSend">Pubblica le foto del banco</button>
       <p id="shotMsg" class="step"></p>
     </div>
-    <button class="secondary" id="openListButton">La mia lista (<span id="count">0</span>)</button>
     <button class="secondary" id="startPublishButton">Il mio profilo</button>
+    <div id="myBookings"></div>
+    <button class="secondary" id="openListButton" style="display:none">La mia lista (<span id="count">0</span>)</button>
     <p><span id="adminLink" style="display:none"><a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
   </section>
 
@@ -294,6 +303,7 @@ let current = null;   // the book being loaded right now
 // --- Screens --------------------------------------------------------------
 function show(screenId) {
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId));
+  if (screenId === 'screenStart') { try { renderOwnerCard(); } catch (e) {} }   // keep the inventory on top up to date
   document.querySelectorAll('.bookLabel').forEach(el => el.textContent = 'Scatola ' + session.box + ' · Libro ' + (countInBox(session.box) + 1));
   showMessage('');
   window.scrollTo(0, 0);
@@ -1067,15 +1077,25 @@ function itemsHtml(p) {
 }
 function bancoHtml(p) {
   const photos = (p.stallPhotos || []).filter(okImg);
-  return photos.length ? '<h3 class="rowtitle">Il banco</h3><div class="strip stall">' + photos.map(u => '<img src="' + u + '" alt="">').join('') + '</div>' : '';
+  return photos.length ? '<h3 class="rowtitle">Foto del banco</h3><div class="strip stall">' + photos.map(u => '<img src="' + u + '" alt="">').join('') + '</div>' : '';
 }
 // owner: preview of the public card on top of the seller page
 function renderOwnerCard() {
   const s = loadSeller();
   const local = { name: s.name, passion: s.passion, stallPhotos: s.stallPhotos, markets: s.markets, items: loadList() };
-  $('ownerCard').innerHTML = s.code
-    ? profileHtml(local, true) + '<p><a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">Guarda il tuo profilo come lo vedono gli altri →</a></p>'
-    : '<div class="profile"><h2 style="margin:0 0 4px">Venditore</h2><p class="step" style="margin:0">Carica i tuoi oggetti, poi crea il tuo profilo: passioni, foto del banco e dove trovarti.</p></div>';
+  const inv = '<div id="ownShots"></div>' +
+    '<h3 class="rowtitle">Il mio inventario (' + local.items.length + ') <button type="button" class="link" id="manageList" style="font-size:14px;margin-left:6px">Gestisci →</button></h3>' +
+    (local.items.length ? itemsHtml(local) : '<p class="step">Ancora vuoto: tocca "Carica l\'inventario" qui sotto.</p>');
+  $('ownerCard').innerHTML = (s.code ? '' : '') + profileHtml({ ...local, name: local.name || 'Venditore' }, true, inv) +
+    (s.code ? '<p><a href="venditore.html?v=' + esc(s.code) + '" style="color:#c2410c">Guarda il tuo profilo come lo vedono gli altri →</a></p>'
+      : '<p class="step">Crea il tuo profilo (qui sotto) per farti trovare: passioni, foto del banco e dove trovarti.</p>');
+  $('manageList').addEventListener('click', () => { $('searchBox').value = ''; openList(); });
+  if (s.code) fetch(API + '/catalog/' + encodeURIComponent(s.code) + '/stall').then(r => r.json()).then(d => {
+    const x = (d.shots || [])[0];
+    if (!x || !$('ownShots')) return;
+    $('ownShots').innerHTML = '<h3 class="rowtitle">Foto del banco <span class="step">(' + new Date(x.date + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ')</span></h3>' +
+      '<div class="strip stall">' + x.photos.filter(okImg).map(u => '<img src="' + u + '" alt="">').join('') + '</div>';
+  }).catch(() => {});
 }
 // visitor: venditore.html?v=code
 async function openPublicProfile(code) {
@@ -1087,12 +1107,12 @@ async function openPublicProfile(code) {
   if (!p || !p.updated) { box.innerHTML = '<p>Questa scheda non esiste o non è ancora pubblicata.</p>'; return; }
   const own = loadSeller().code === code;
   box.innerHTML = '<button class="link" id="pubBack" style="margin:0 0 8px">&larr; ' + (own ? 'Torna al tuo profilo' : 'Indietro') + '</button>' +
-    profileHtml(p, false, itemsHtml(p)) + '<div id="shotsArea">' + bancoHtml(p) + '</div>' +
+    profileHtml(p, false, '<div id="shotsArea">' + bancoHtml(p) + '</div>' + itemsHtml(p)) +
     '<div id="pSheet" class="psheet"><div class="pcard" id="pCard"></div></div>';
   // photos of the stall at the last markets, newest first
   fetch(API + '/catalog/' + encodeURIComponent(code) + '/stall').then(r => r.json()).then(d => {
     if (!d.shots || !d.shots.length) return;
-    $('shotsArea').innerHTML = '<h3 class="rowtitle">Il banco agli ultimi mercatini</h3>' + d.shots.map(x => {
+    $('shotsArea').innerHTML = '<h3 class="rowtitle">Foto del banco</h3>' + d.shots.map(x => {
       const dt = new Date(x.date + 'T12:00');
       return '<p class="step" style="margin:8px 0 4px"><strong>' + dt.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</strong>' +
         (x.market ? ' · ' + esc(marketName(x.market)) : '') + '</p><div class="strip stall">' + x.photos.filter(okImg).map(u => '<img src="' + u + '" alt="">').join('') + '</div>';
@@ -1171,6 +1191,42 @@ if (location.hash === '#foto') setTimeout(() => $('shotBox').scrollIntoView({ be
   $('shotMarket').value = b.market;
   $('shotReminder').innerHTML = '<div class="remind">📸 Oggi sei a <strong>' + esc(marketName(b.market)) + '</strong>: fai qualche foto del tuo banco, così chi ti cerca vede cosa porti!</div>';
 })();
+
+// --- My bookings (they used to be in the calendar page) --------------------------------
+(async function myBookingsBox() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem('ribello.mybookings')) || []; } catch (e) {}
+  const t = new Date(), today = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+  list = list.filter(x => x.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+  if (!list.length) return;
+  const TAG = { booked: ['#facc15', 'In attesa di conferma'], confirmed: ['#1f9d55', '✓ Confermato'], present: ['#1f9d55', '✓ Presente'],
+    cancelled: ['#999', 'Annullato'], absent: ['#999', 'Assente'] };
+  const rows = await Promise.all(list.map(async x => {
+    let st = 'booked';
+    try {
+      const r = await fetch(API + '/booking/' + x.market + '/status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: x.date, id: x.id, token: x.token }) });
+      if (r.status === 404) return '';
+      st = (await r.json()).status || 'booked';
+    } catch (e) {}
+    const d = new Date(x.date + 'T12:00'), tag = TAG[st] || TAG.booked;
+    return '<div style="margin:6px 0"><strong>' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</strong> · ' +
+      esc(marketName(x.market)) + ' <span class="btag" style="background:' + tag[0] + '">' + tag[1] + '</span></div>';
+  }));
+  const html = rows.filter(Boolean).join('');
+  if (html) $('myBookings').innerHTML = '<div class="ownerbox"><h3 style="margin:0 0 4px">Le mie prenotazioni</h3>' + html +
+    '<p class="step" style="margin:6px 0 0">Per disdire, apri il mercatino sulla mappa.</p></div>';
+})();
+
+// two boxes for the owner: load the inventory, load the photos of the stall
+document.querySelector('.ownertiles').addEventListener('click', e => {
+  const t = e.target.closest('.otile');
+  if (!t) return;
+  ['invBox', 'shotBox'].forEach(id => $(id).style.display = id === t.dataset.open && $(id).style.display === 'none' ? 'block' : 'none');
+  document.querySelectorAll('.otile').forEach(x => x.classList.toggle('on', $(x.dataset.open).style.display === 'block'));
+  $(t.dataset.open).scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+if (location.hash === '#foto' || $('shotReminder').innerHTML) { $('shotBox').style.display = 'block'; document.querySelector('.otile[data-open="shotBox"]').classList.add('on'); }
 </script>
 </body>
 </html>

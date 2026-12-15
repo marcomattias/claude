@@ -22,12 +22,15 @@
   .tile.main .sub { color: #ffe9dc; }
   .tile.wide { grid-column: 1 / -1; min-height: 96px; flex-direction: row; gap: 14px; }
   .tile.wide .txt { text-align: left; }
+  .share { text-align: center; margin: 22px 0 8px; color: #444; }
+  .share p { margin: 0 0 8px; }
+  .share button { font-size: 16px; padding: 10px 18px; border: 2px solid #c2410c; background: #fff; color: #c2410c; border-radius: 10px; font-weight: 700; }
 </style>
 </head>
 <body>
 <h1>Ribello</h1>
 <p class="payoff">L'unica novità nel mondo dell'usato</p>
-<p class="step">Home (v1)</p>
+<p class="step">Home (v3)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -35,12 +38,16 @@
 </form>
 
 <nav class="tiles">
-  <a class="tile main" href="mappa.html#mappa"><span class="ico">🗺️</span>Mappa<span class="sub">Mercatini, centri del riuso e negozi</span></a>
-  <a class="tile" href="mappa.html#calendario"><span class="ico">📅</span>Calendario<span class="sub">Le prossime date</span></a>
+  <a class="tile main wide" href="mappa.html#mappa"><span class="ico">🗺️</span><span class="txt">Mercatini<br><span class="sub">Mappa e calendario: mercatini, centri del riuso e negozi</span></span></a>
   <a class="tile" href="venditore.html"><span class="ico">🛍️</span>Venditore<span class="sub">Inventario, lista e banco online</span></a>
   <a class="tile" href="mappa.html#segnala"><span class="ico">📍</span>Segnala<span class="sub">Un mercatino, un centro del riuso o un negozio</span></a>
   <a class="tile wide" id="adminTile" href="admin.html" style="display:none"><span class="ico">🔑</span><span class="txt">Organizzatore<br><span class="sub">Prenotazioni, presenze e segnalazioni</span></span></a>
 </nav>
+
+<div class="share">
+  <p>Vuoi far conoscere Ribello a un amico?</p>
+  <button type="button" id="shareBtn">Condividi Ribello</button>
+</div>
 
 <script>
 document.getElementById('searchForm').addEventListener('submit', e => {
@@ -49,6 +56,11 @@ document.getElementById('searchForm').addEventListener('submit', e => {
 });
 // the Organizzatore box only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) document.getElementById('adminTile').style.display = 'flex'; } catch (e) {}
+document.getElementById('shareBtn').addEventListener('click', async () => {
+  const data = { title: 'Ribello', text: 'Ribello: mercatini dell\'usato, centri del riuso e negozi, con gli oggetti dei venditori.', url: 'https://marcomattias.github.io/claude/' };
+  if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
+  else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank');
+});
 </script>
 </body>
 </html>
