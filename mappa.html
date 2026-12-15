@@ -83,8 +83,10 @@
   .calbadge .d { background: #2a81cb; color: #fff; font-size: 11px; font-weight: 700; padding: 2px 0; }
   .calbadge .n { font-size: 22px; font-weight: 800; color: #222; padding-top: 2px; }
   .calbadge .mo { font-size: 12px; color: #555; padding-bottom: 3px; }
-  .calbadge.soon { border-color: #c2410c; } .calbadge.soon .d { background: #c2410c; }
-  .calbadge.open { border-color: #1f9d55; } .calbadge.open .d { background: #1f9d55; }
+  .tchip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; margin: 0 2px 4px 0; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 13px; font-family: inherit; color: #333; cursor: pointer; }
+  .tchip.off { opacity: .4; text-decoration: line-through; }
+  .tchip .dot { margin: 0; }
+  .typebadge { float: right; width: 54px; height: 54px; margin: 0 0 6px 10px; border-radius: 8px; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; }
   #calGrid { margin: 4px 0 10px; }
   .ghead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 18px; }
   .gnav { width: 40px; height: 36px; font-size: 22px; border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 8px; cursor: pointer; }
@@ -126,9 +128,12 @@
   .legend { font-size: 14px; color: #444; margin: 6px 0 0; }
   .invite { margin: 8px 0 0; padding: 12px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 15px; line-height: 1.4; }
   .invitebtn { display: block; margin-top: 8px; padding: 11px; border-radius: 10px; background: #25d366; color: #fff; text-align: center; font-weight: 700; text-decoration: none; }
-  .fbar { display: flex; gap: 6px; overflow-x: auto; margin: 8px -16px 0; padding: 0 16px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .fbar { display: flex; gap: 4px; overflow-x: auto; margin: 8px 0 0; padding: 0 0 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .fbar::-webkit-scrollbar { display: none; }
-  .fchip { flex: 0 0 auto; padding: 7px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; font-family: inherit; cursor: pointer; }
+  .fchip { flex: 0 0 auto; padding: 6px 8px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 13px; color: #333; font-family: inherit; cursor: pointer; }
+  #kmRange { flex: 1; min-width: 90px; accent-color: #c2410c; margin: 0 4px; }
+  .kmlabel { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: #c2410c; min-width: 62px; text-align: right; }
+  #whereBar { align-items: center; overflow: visible; }
   .fchip.on { border-color: #c2410c; background: #c2410c; color: #fff; font-weight: 700; }
   .frow { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; flex-wrap: wrap; font-size: 14px; }
   .frow input { font-size: 16px; padding: 7px; border: 1px solid #d1d5db; border-radius: 8px; font-family: inherit; }
@@ -155,7 +160,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v43)</p>
+  <p class="step">Mercatini (v49)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -164,10 +169,14 @@
   </nav>
 
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
-  <p class="legend" id="legend"><span class="dot" style="background:#2a81cb"></span>Mercatini <span class="dot" style="background:#7c3aed;margin-left:10px"></span>Negozi dell'usato <span class="dot" style="background:#1f9d55;margin-left:10px"></span>Centri del riuso</p>
+  <p class="legend" id="legend">
+    <button type="button" class="tchip on" data-type="mercatino"><span class="dot" style="background:#2a81cb"></span>Mercatini</button>
+    <button type="button" class="tchip on" data-type="negozio"><span class="dot" style="background:#7c3aed"></span>Negozi dell'usato</button>
+    <button type="button" class="tchip on" data-type="riuso"><span class="dot" style="background:#1f9d55"></span>Centri del riuso</button>
+  </p>
   <div id="filters">
     <div class="fbar" id="whenBar">
-      <button type="button" class="fchip" data-days="15">Prossimi 15 giorni</button>
+      <button type="button" class="fchip" data-days="15">15 giorni</button>
       <button type="button" class="fchip" data-days="30">30 giorni</button>
       <button type="button" class="fchip" data-days="60">60 giorni</button>
       <button type="button" class="fchip" data-days="range">📆 Dal… al…</button>
@@ -176,16 +185,14 @@
       Dal <input type="date" id="fromDay"> al <input type="date" id="toDay">
     </div>
     <div class="fbar" id="whereBar">
-      <button type="button" class="fchip" id="placeChip">📍 La mia posizione ▾</button>
-      <button type="button" class="fchip" data-km="0">Ovunque</button>
-      <button type="button" class="fchip" data-km="20">20 km</button>
-      <button type="button" class="fchip" data-km="50">50 km</button>
-      <button type="button" class="fchip" data-km="100">100 km</button>
+      <button type="button" class="fchip" id="placeChip">📍 Sono qui ▾</button>
+      <input type="range" id="kmRange" min="0" max="8" step="1" aria-label="Distanza">
+      <span id="kmLabel" class="kmlabel"></span>
     </div>
     <form class="frow" id="placeRow" style="display:none">
       <input type="search" id="placeInput" placeholder="Città o paese, es. Firenze" style="flex:1;min-width:0">
       <button type="submit">Cerca</button>
-      <button type="button" id="myPlaceBtn" style="background:#555">📍 La mia posizione</button>
+      <button type="button" id="myPlaceBtn" style="background:#555">📍 Sono qui</button>
     </form>
   </div>
   <div id="askBox"></div>
@@ -521,18 +528,35 @@ function whenInRange(m, now = new Date()) {
   }
   return null;
 }
+// which kinds of places are shown: tap the legend to show only some
+const typeOn = { mercatino: true, negozio: true, riuso: true };
+document.getElementById('legend').addEventListener('click', e => {
+  const b = e.target.closest('[data-type]'); if (!b) return;
+  const t = b.dataset.type, onlyThis = Object.keys(typeOn).every(k => typeOn[k]);
+  // first tap: only this kind; then each tap switches that kind on or off
+  if (onlyThis) Object.keys(typeOn).forEach(k => typeOn[k] = k === t); else typeOn[t] = !typeOn[t];
+  if (!Object.values(typeOn).some(Boolean)) Object.keys(typeOn).forEach(k => typeOn[k] = true);
+  document.querySelectorAll('#legend [data-type]').forEach(x => x.classList.toggle('off', !typeOn[x.dataset.type]));
+  renderCards(); drawPlaces();
+});
+// distance slider: 10 km ... 300 km
+const KM_STEPS = [10, 20, 30, 50, 75, 100, 150, 200, 300];
 function drawFilters() {
   document.querySelectorAll('#whenBar .fchip').forEach(b => b.classList.toggle('on', String(fDays) === b.dataset.days));
-  document.querySelectorAll('#whereBar [data-km]').forEach(b => b.classList.toggle('on', String(maxKm || 0) === b.dataset.km));
+  if (!maxKm) maxKm = 30;            // starts at 30 km
+  if (maxKm > 300) maxKm = 300;
+  const i = KM_STEPS.findIndex(k => k >= maxKm);
+  document.getElementById('kmRange').value = i < 0 ? KM_STEPS.length - 1 : i;
+  document.getElementById('kmLabel').textContent = 'entro ' + maxKm + ' km';
   document.getElementById('rangeRow').style.display = fDays === 'range' ? 'flex' : 'none';
-  document.getElementById('placeChip').textContent = '📍 ' + (placeName || 'La mia posizione') + ' ▾';
+  document.getElementById('placeChip').textContent = '📍 ' + (placeName ? (placeName.length > 12 ? placeName.slice(0, 11) + '…' : placeName) : 'Sono qui') + ' ▾';
 }
 
 // --- List, soonest first -------------------------------------------------------------
 const hours = m => m.start ? m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '';
 function renderCards() {
   if (typeof drawFilters === 'function') drawFilters();
-  const sorted = nearMarkets().map(m => ({ m, w: whenInRange(m) })).filter(x => x.w)
+  const sorted = (typeOn.mercatino ? nearMarkets() : []).map(m => ({ m, w: whenInRange(m) })).filter(x => x.w)
     .sort((a, b) => (a.w.n.daysAway - b.w.n.daysAway) || ((kmFrom(a.m.lat, a.m.lng) || 0) - (kmFrom(b.m.lat, b.m.lng) || 0)));
   const shown = new Set(sorted.map(x => x.m.id));
   // short card in the list: name, town, day and time; everything else is in the market page
@@ -543,8 +567,13 @@ function renderCards() {
       clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') + 
       (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
       '<div class="cats" data-cats="' + m.id + '"></div></div>';
-  }).join('') : '<p class="step">Nessun mercatino' + (maxKm ? ' entro ' + maxKm + ' km' : '') + ' in questo periodo. Prova un periodo più lungo' + (maxKm ? ' o una distanza più grande' : '') + '.</p>';
-  if (typeof markers !== 'undefined') MARKETS.forEach(m => markers[m.id] && markers[m.id].setOpacity(shown.has(m.id) ? 1 : 0.25));
+  }).join('') : !typeOn.mercatino ? '' : '<p class="step">Nessun mercatino' + (maxKm ? ' entro ' + maxKm + ' km' : '') + ' in questo periodo. Prova un periodo più lungo' + (maxKm ? ' o una distanza più grande' : '') + '.</p>';
+  if (typeof markers !== 'undefined') MARKETS.forEach(m => {
+    const mk = markers[m.id]; if (!mk) return;
+    if (!typeOn.mercatino) { if (map.hasLayer(mk)) mk.remove(); return; }
+    if (!map.hasLayer(mk)) mk.addTo(map);
+    mk.setOpacity(shown.has(m.id) ? 1 : 0.25);
+  });
 }
 renderCards();
 document.getElementById('whenBar').addEventListener('click', e => {
@@ -563,6 +592,12 @@ function readRange() {
   if (fFrom && fTo && fTo < fFrom) [fFrom, fTo] = [fTo, fFrom];
 }
 ['fromDay', 'toDay'].forEach(id => document.getElementById(id).addEventListener('change', () => { readRange(); renderCards(); if (typeof loadMarketCats === 'function') loadMarketCats(); }));
+document.getElementById('kmRange').addEventListener('input', e => {
+  maxKm = KM_STEPS[Number(e.target.value)] || 300;
+  if (maxKm && !myPos) document.getElementById('placeRow').style.display = 'flex';
+  renderCards();
+});
+document.getElementById('kmRange').addEventListener('change', () => { zoomToPlace(); if (typeof loadMarketCats === 'function') loadMarketCats(); });
 document.getElementById('whereBar').addEventListener('click', e => {
   if (e.target.id === 'placeChip') { const r = document.getElementById('placeRow'); r.style.display = r.style.display === 'none' ? 'flex' : 'none'; return; }
   const b = e.target.closest('[data-km]'); if (!b) return;
@@ -596,7 +631,7 @@ function zoomToPlace() {
 }
 
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
-const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Dischi e CD'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
+const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Musica'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
   abbigliamento: ['👕', 'Abbigliamento'], antiquariato: ['🏺', 'Antiquariato'], collezionismo: ['🪙', 'Collezionismo'],
   casa: ['🏠', 'Casa e oggetti'], altro: ['📦', 'Altro'] };
 function catSummary(counts, max) {
@@ -833,9 +868,14 @@ document.getElementById('placeCards').addEventListener('click', async e => {
     setTimeout(loadPlaces, 600);
   } catch (err) { box.innerHTML = '<span class="step">Non riesco a inviarlo adesso, riprova più tardi.</span>'; }
 });
+let allPlaces = [];
 async function loadPlaces() {
-  let places = [];
-  try { places = (await (await fetch(API + '/places')).json()).places || []; } catch (e) { return; }
+  try { allPlaces = (await (await fetch(API + '/places')).json()).places || []; } catch (e) { return; }
+  drawPlaces();
+}
+const TYPE_ICON = { mercatino: '🛍️', negozio: '🏪', riuso: '♻️' };
+function drawPlaces() {
+  const places = allPlaces.filter(p => typeOn[p.type] !== false);
   const safeLink = u => /^https?:\/\//.test(u || '') ? u : '';
   const info = p => '<strong>' + clean(p.name) + '</strong><br>' + clean(PLACE_NAMES[p.type] || '') + '<br>' +
     clean([p.place, p.city].filter(Boolean).join(', ')) + (p.when ? '<br>' + clean(p.when) : '');
@@ -850,9 +890,10 @@ async function loadPlaces() {
         .addTo(placeLayer).bindPopup(info(p) + '<br>' + placeTag(p));
     });
   }
-  if (!places.length) return;
+  if (!places.length) { document.getElementById('placeCards').innerHTML = ''; return; }
   document.getElementById('placeCards').innerHTML = '<h2 style="margin-top:24px">Segnalati dagli utenti</h2>' + places.map(p =>
-    '<div class="market place" style="border-left:6px solid ' + (PLACE_COLORS[p.type] || '#555') + '">' + info(p) +
+    '<div class="market place" style="border-left:6px solid ' + (PLACE_COLORS[p.type] || '#555') + '">' +
+    '<div class="typebadge" style="background:' + (PLACE_COLORS[p.type] || '#555') + '">' + (TYPE_ICON[p.type] || '📍') + '</div>' + info(p) +
     (p.note ? '<div class="note">' + clean(p.note) + '</div>' : '') +
     (safeLink(p.link) ? '<div><a href="' + clean(p.link) + '" target="_blank" rel="noopener">Pagina o sito</a></div>' : '') +
     (safeImg(p.photo) ? '<img src="' + p.photo + '" alt="Locandina" style="max-width:100%;max-height:260px;margin-top:6px;border-radius:6px">' : '') +
