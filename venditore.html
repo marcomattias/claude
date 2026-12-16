@@ -44,6 +44,9 @@
   .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
+  .shoot-view.fmt { width: min(100%, calc(62vh * var(--a))); aspect-ratio: var(--a); margin: 8px auto 0; overflow: hidden; border-radius: 8px; }
+  .shoot-view.fmt video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+  .shoot-view.fmt .guide { left: 3%; right: 3%; top: 3%; bottom: 3%; }
   .shoot-view .guide { position: absolute; left: 10%; right: 10%; top: 6%; bottom: 6%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
   .shutter { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: 84px; height: 84px; border-radius: 50%;
              border: 6px solid #fff; background: #c2410c; box-shadow: 0 2px 10px rgba(0,0,0,.35); margin: 0; padding: 0; z-index: 10; }
@@ -154,15 +157,12 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v100) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v102) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
-    <div class="twobtn">
-      <button id="addButton" class="addbtn">＋ Aggiungi</button>
-      <button id="soldButton" class="addbtn soldbtn">✔ Venduto</button>
-    </div>
+    <button id="addButton" class="addbtn">＋ Aggiungi</button>
     <button type="button" class="secondary invlink" id="ordersButton">📦 Ordini <span id="ordersCount"></span> →</button>
     <div id="myBookings"></div>
     <div class="ownerbox" id="shotBox" style="display:none">
@@ -316,6 +316,10 @@
     <button class="link" id="invBack" style="margin:0 0 6px">&larr; Indietro</button>
     <h2 style="margin-bottom:2px">Il mio inventario</h2>
     <p id="invSummary" class="step" style="margin-top:0"></p>
+    <!-- sold: the quick screen (barcode, voice), or search here and tick the piece -->
+    <button id="soldButton" class="addbtn soldbtn" style="width:100%">✔ Venduto</button>
+    <input id="invSearch" type="search" placeholder="🔎 Cerca nel tuo inventario" autocomplete="off" style="margin-top:10px">
+    <div id="invFound"></div>
     <div id="invRows"></div>
     <button class="secondary" id="invAll">Vedi tutto in elenco</button>
   </section>
@@ -371,7 +375,7 @@
     <input id="issue" inputmode="numeric" placeholder="es. 123" style="max-width:140px"></div>
     <label for="author" id="authorLabel">Autore</label>
     <input id="author" placeholder="Scrivi o detta l'autore">
-    <button type="button" class="secondary hidden" id="discSearch">🔎 Cerca artista e titolo su Discogs</button>
+    <button type="button" class="secondary hidden" id="discSearch">🔎 Cerca artista e titolo</button>
     <label for="category">Categoria</label>
     <select id="category">
       <option value="libri">Libri</option>
@@ -499,7 +503,7 @@
     <div class="shoot-view"><video id="shootVideo" playsinline muted autoplay></video><div class="guide" id="shootGuide"><span id="shootLabel" class="shoot-label"></span></div>
       <div id="shootNote" class="shoot-note hidden">Codice trovato: ora scatta</div></div>
     <button id="shutterButton" class="shutter" aria-label="Scatta"></button>
-    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 Musicassette</button><button type="button" data-fmt="dvd">🎬 DVD e VHS musicali</button><button type="button" data-fmt="altro">🎵 Altro da Discogs</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">La musica si cerca nel catalogo Discogs: tutto quello che è lì si trova.</p></div>
+    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 Musicassette</button><button type="button" data-fmt="dvd">🎬 DVD e VHS musicali</button><button type="button" data-fmt="altro">🎵 Altro</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz e Discogs</p></div>
     <div class="shootbar hidden" id="shootBar"><span id="shootCount" class="step" style="margin:0"></span><button type="button" id="shotDone">Avanti →</button></div>
   </div>
 
@@ -753,45 +757,30 @@ document.querySelectorAll('select.condsel').forEach(sel => {
   const box = document.createElement('div'); box.className = 'condchips';
   sel.after(box);
   const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
-  const draw = () => { box.innerHTML = [...sel.options].map(o => '<button type="button" data-cond="' + o.value + '" class="' + (o.value === d.get.call(sel) ? 'on' : '') + '">' + (COND_ICON[o.value] || '') + ' ' + o.value + '</button>').join(''); };
+  const draw = () => { box.innerHTML = [...sel.options].map(o => '<button type="button" data-cond="' + o.value + '" class="' + (o.value === d.get.call(sel) ? 'on' : '') + '">' + o.value + '</button>').join(''); };
   Object.defineProperty(sel, 'value', { get: () => d.get.call(sel), set: v => { v = COND_OLD[v] || v; d.set.call(sel, [...sel.options].some(o => o.value === v) ? v : 'Buono'); draw(); } });
   box.addEventListener('click', e => { const b = e.target.closest('[data-cond]'); if (b) sel.value = b.dataset.cond; });
   draw();
 });
 
 // --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
-const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.6, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
+const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 0.64, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
 function discFmt() { try { return DISC_FMT[localStorage.getItem('ribello.discFmt')] ? localStorage.getItem('ribello.discFmt') : 'vinile'; } catch (e) { return 'vinile'; } }
 function drawDiscFmt() {
   const on = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
   $('discFmt').classList.toggle('hidden', !on);
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
-  const v = $('shootVideo'), gd = $('shootGuide');
-  const box = v.parentElement;     // .shoot-view
-  if (!on) {     // back to the normal camera
-    v.style.width = v.style.height = v.style.maxHeight = v.style.margin = v.style.position = v.style.inset = '';
-    box.style.width = box.style.height = box.style.margin = box.style.overflow = '';
-    gd.style.left = gd.style.right = gd.style.top = gd.style.bottom = gd.style.width = gd.style.height = '';
-    return;
-  }
-  // cover and back: the camera view takes the shape of the record (square for vinyl and CD), in exact pixels
-  // (iPhone Safari does not always follow CSS shapes on a live video), the frame sits just inside it
-  const a = DISC_FMT[discFmt()][1];
-  const W = $('shoot').getBoundingClientRect().width || (document.documentElement.clientWidth - 32);
-  let w = W, h = W / a;
-  const maxH = window.innerHeight * 0.62;
-  if (h > maxH) { h = maxH; w = h * a; }
-  // the box gets the exact size; the video fills it (iPhone keeps a live video tall unless it is held in a box)
-  Object.assign(box.style, { width: Math.round(w) + 'px', height: Math.round(h) + 'px', margin: '8px auto 0', overflow: 'hidden', borderRadius: '8px' });
-  Object.assign(v.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', maxHeight: 'none', margin: '0' });
-  Object.assign(gd.style, { left: Math.round(w * 0.03) + 'px', top: Math.round(h * 0.03) + 'px',
-    width: Math.round(w * 0.94) + 'px', height: Math.round(h * 0.94) + 'px', right: 'auto', bottom: 'auto' });
+  // cover and back: the camera box takes the shape of the record (square for vinyl and CD), the same on both
+  // photos; the video fills the box and the red frame sits just inside it (all in CSS: .shoot-view.fmt)
+  const box = $('shootVideo').parentElement;
+  box.classList.toggle('fmt', on);
+  if (on) box.style.setProperty('--a', String(DISC_FMT[discFmt()][1]));
 }
 // the part of the camera picture that is inside the frame, in camera pixels
 function discCrop() {
   if (session.kind !== 'dischi') return null;
   const v = $('shootVideo'), gd = $('shootGuide');
-  if (!v.videoWidth || !gd.style.width) return null;
+  if (!v.videoWidth || !v.parentElement.classList.contains('fmt')) return null;
   const r = v.getBoundingClientRect(), g = gd.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
   const offX = (v.videoWidth * k - W) / 2, offY = (v.videoHeight * k - H) / 2;
   const x = Math.max(0, (g.left - r.left + offX) / k), y = Math.max(0, (g.top - r.top + offY) / k);
@@ -804,7 +793,6 @@ $('discFmt').addEventListener('click', e => {
 });
 $('shootVideo').addEventListener('loadedmetadata', () => setTimeout(drawDiscFmt, 50));
 $('shootVideo').addEventListener('playing', () => setTimeout(drawDiscFmt, 50));
-setInterval(() => { if (camStream && session.kind === 'dischi') drawDiscFmt(); }, 700);   // the view can change size while it starts
 window.addEventListener('resize', () => { if (camStream) drawDiscFmt(); });
 
 // Take a full-size picture from the live camera
@@ -977,7 +965,7 @@ async function lookupAndFill(raw) {
   const notBook = (digits.length === 12 || digits.length === 13) && !/^97[789]/.test(digits);
   // records: letters, spaces or an odd length = catalogue number ("3C 064-18468"), not a barcode
   if (session.kind === 'dischi' && (/[A-Za-z]/.test(wordsToDigits(raw)) || digits.length < 8 || digits.length > 14)) {
-    await lookupMusic(lettersFromWords(wordsToDigits(raw)).toUpperCase().replace(/(\d)\s+(?=\d)/g, '$1').trim(), 'catno'); return; }
+    await lookupMusic(lettersFromWords(wordsToDigits(raw.replace(/\btrattino\b/gi, '-').replace(/\bbarra\b/gi, '/'))).toUpperCase().replace(/(\d)\s+(?=\d)/g, '$1').replace(/\b(\d)\s+([A-Z])(?=\d|\s|$)/g, '$1$2').replace(/\s*-\s*/g, '-').trim(), 'catno'); return; }
   if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
     const done = await lookupMusic(digits);
     if (done || session.kind === 'dischi') return;
@@ -1017,6 +1005,9 @@ function seriesOf(b) {
   return '';
 }
 function setSeries(on, name, hint) {
+  // music has no "collana": the switch is only for books and comics
+  $('seriesOn').closest('label').classList.toggle('hidden', session.kind === 'dischi');
+  if (session.kind === 'dischi') on = false;
   $('seriesOn').checked = on;
   $('seriesBox').classList.toggle('hidden', !on);
   if (name !== undefined) $('seriesName').value = name || '';
@@ -1054,8 +1045,8 @@ function drawSeriesSum() {
 $('seriesOn').addEventListener('change', () => setSeries($('seriesOn').checked, $('seriesName').value || (current && current.book ? seriesOf(current.book) : ''), ''));
 $('seriesMore').addEventListener('input', drawSeriesSum);
 $('discSearch').addEventListener('click', () => {
-  const q = [$('author').value.trim(), $('title').value.trim()].filter(Boolean).join(' ');
-  if (q.length < 3) return showMessage('Scrivi prima artista e titolo, poi tocca «Cerca su Discogs».', true);
+  const q = [$('author').value.trim(), $('title').value.trim()].filter(Boolean).join(' — ');
+  if (q.length < 3) return showMessage('Scrivi prima artista e titolo, poi tocca «Cerca artista e titolo».', true);
   lookupMusic(q, 'q');
 });
 document.querySelectorAll('input[name=seriesHow]').forEach(r => r.addEventListener('change', drawSeriesSum));
@@ -1109,22 +1100,64 @@ async function catnoFromImage(image) {
 
 // --- Records: Discogs (through the Ribello server) ------------------------------------------
 // how: 'barcode' (default), 'catno' (catalogue number) or 'q' (artist and title); quiet: no message when not found
+// --- MusicBrainz: free music catalogue, asked straight from the phone (no key, each phone has its own limit) ----
+const MB_FMT = { vinile: /vinyl/i, cd: /^cd|cd$/i, cassetta: /cassette/i, dvd: /dvd|vhs/i, altro: /./ };
+let mbLast = 0;
+async function mbGet(query) {
+  const wait = 1100 - (Date.now() - mbLast);           // MusicBrainz: one request a second
+  if (wait > 0) await new Promise(r => setTimeout(r, wait));
+  mbLast = Date.now();
+  const r = await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=10&query=' + encodeURIComponent(query));
+  if (!r.ok) throw new Error('musicbrainz ' + r.status);
+  return (await r.json()).releases || [];
+}
+function catnoVariants(c) {
+  const compact = c.replace(/[\s.\-\/]+/g, '').toUpperCase(), emi = compact.match(/^(\d[A-Z])(\d{3})(\d{4,6})$/);
+  const spaced = c.replace(/[\s.\-\/]+/g, ' ').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim();
+  return [...new Set([c.trim(), ...(emi ? [emi[1] + ' ' + emi[2] + '-' + emi[3]] : []), spaced])].slice(0, 3);
+}
+async function mbLookup(code, how) {
+  const esc2 = t => String(t).replace(/["\\]/g, ' ');
+  let list = [];
+  if (how === 'barcode') {
+    for (const b of [...new Set([code, code.replace(/^0+/, ''), code.length === 12 ? '0' + code : ''])].filter(x => x.length >= 8)) {
+      list = await mbGet('barcode:' + b); if (list.length) break;
+    }
+  } else if (how === 'catno') {
+    for (const c of catnoVariants(code)) { list = await mbGet('catno:"' + esc2(c) + '"'); if (list.length) break; }
+  } else {
+    const [a, ...t] = code.split(' — ');
+    list = await mbGet(t.length ? 'artist:"' + esc2(a) + '" AND release:"' + esc2(t.join(' ')) + '"' : esc2(code));
+  }
+  if (!list.length) return { found: false };
+  // prefer the format chosen under the camera (vinyl, CD...)
+  const want = MB_FMT[discFmt()] || /./;
+  const fmtOf = x => (x.media || []).map(m => m.format || '').join(', ');
+  const x = list.find(r => want.test(fmtOf(r))) || list[0];
+  const li = (x['label-info'] || [])[0] || {};
+  return { found: true, source: 'MusicBrainz', artist: (x['artist-credit'] || []).map(a => a.name + (a.joinphrase || '')).join('').trim(),
+    title: x.title || '', year: (x.date || '').slice(0, 4), label: (li.label || {}).name || '', catno: li['catalog-number'] || '',
+    format: fmtOf(x), country: x.country || '', genre: '', cover: 'https://coverartarchive.org/release/' + x.id + '/front-250', mbid: x.id };
+}
+
 async function lookupMusic(code, how, quiet) {
   how = how || 'barcode';
   if (how !== 'q') { current.isbn = code; $('isbn').value = code; }
-  showMessage('Cerco ' + (how === 'catno' ? 'il numero di catalogo ' : '') + code + ' su Discogs...');
+  showMessage('Cerco ' + (how === 'catno' ? 'il numero di catalogo ' : '') + (how === 'q' ? '' : code + ' ') + 'nei cataloghi musicali...');
   let d = null;
-  try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code) + (session.kind === 'dischi' && DISC_FMT[discFmt()][2] ? '&format=' + DISC_FMT[discFmt()][2] : '')); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
+  // 1) MusicBrainz, from the phone
+  try { d = await mbLookup(how === 'q' ? code : code, how); } catch (e) { d = null; }
+  // 2) Discogs, through our server (it can be busy: Discogs counts the requests of everybody on Cloudflare)
+  if (!d || !d.found) try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code) + (session.kind === 'dischi' && DISC_FMT[discFmt()][2] ? '&format=' + DISC_FMT[discFmt()][2] : '')); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
   catch (e) { d = { found: false, offline: true }; }
   if (!d.found) {
     if (session.kind !== 'dischi' || quiet) return false;       // maybe it is a book after all
     $('fallback').classList.remove('hidden');
     showMessage(d.offline ? 'Nessuna connessione: scrivi tu artista e titolo.' : d.off ? 'La ricerca dei dischi non è ancora attiva (manca la chiave Discogs sul server): scrivi tu artista e titolo.'
-      : d.err ? 'Discogs non risponde (' + d.err + '). Riprova tra poco, o scrivi tu artista e titolo.'
-      : how === 'q' ? 'Non lo trovo su Discogs con questo artista e titolo. Controlla come sono scritti, oppure prova il numero di catalogo.'
-      : (how === 'catno' ? 'Il numero di catalogo ' : 'Il codice ') + code + ' non è su Discogs. Prova il numero di catalogo sull\'etichetta, oppure scrivi artista e titolo e tocca «Cerca su Discogs».', true);
+      : how === 'q' ? 'Non lo trovo con questo artista e titolo. Controlla come sono scritti, oppure prova il numero di catalogo.'
+      : (how === 'catno' ? 'Il numero di catalogo ' : 'Il codice ') + code + ' non è nei cataloghi (MusicBrainz' + (d.err ? '; Discogs è occupato' : ', Discogs') + '). Prova il numero di catalogo sull\'etichetta, oppure scrivi artista e titolo e tocca «Cerca».', true);
     // to check by hand: what was asked, and a link to the same search on the Discogs site
-    if (!d.offline && !d.off && !d.err) $('message').insertAdjacentHTML('beforeend', '<br><span style="font-size:13px;font-weight:400">' +
+    if (!d.offline && !d.off) $('message').insertAdjacentHTML('beforeend', '<br><span style="font-size:13px;font-weight:400">' +
       (d.tried ? 'Ho provato: ' + d.tried.map(t => clean(t.replace(/^\w+=/, ''))).join(' · ') + '. ' : '') +
       '<a href="https://www.discogs.com/search/?q=' + encodeURIComponent(code) + '&type=release" target="_blank" rel="noopener">Cercalo tu su Discogs →</a></span>');
     return true;
@@ -1137,12 +1170,12 @@ async function lookupMusic(code, how, quiet) {
   if ($('category')) $('category').value = 'dischi';
   const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
   $('foundCard').innerHTML =
-    '<div class="card">' + (d.cover ? '<img src="' + clean(d.cover) + '" alt="">' : '') +
+    '<div class="card">' + (d.cover ? '<img src="' + clean(d.cover) + '" alt="" onerror="this.remove()">' : '') +
     '<div><strong>' + clean(d.title) + '</strong><br>' + clean(d.artist) +
-    '<br><span style="color:#555">' + [clean(d.format), clean(d.label), clean(d.year), clean(d.country)].filter(Boolean).join(' · ') + '</span>' +
+    '<br><span style="color:#555">' + [clean(d.format), clean(d.label), clean(d.catno), clean(d.year), clean(d.country)].filter(Boolean).join(' · ') + '</span>' +
     (d.genre ? '<br><span class="tag">' + clean(d.genre) + '</span>' : '') +
     (d.lowest ? '<br><span class="step" style="font-size:12px">Su Discogs: ' + d.forSale + ' in vendita, il più economico ' + eur(d.lowest) + '</span>' : '') + '</div></div>';
-  showMessage('Trovato su Discogs. Controlla e salva.');
+  showMessage('Trovato su ' + (d.source || 'Discogs') + '. Controlla e salva.');
   marketPrice('', [d.artist, d.title].filter(Boolean).join(' '));
   return true;
 }
@@ -1192,6 +1225,12 @@ try { if (localStorage.getItem('ribello.adminKey')) $('adminLink').style.display
 
 // --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
 $('searchButton').addEventListener('click', () => { stopScan(); lookupAndFill($('isbn').value); });
+// records: dictated words become digits and letters right in the box ("cinque" -> 5, "ci" -> C, "trattino" -> -)
+$('isbn').addEventListener('blur', () => {
+  if (session.kind !== 'dischi' || !/[a-zà-ù]{2,}/i.test($('isbn').value)) return;
+  $('isbn').value = lettersFromWords(wordsToDigits($('isbn').value.replace(/\btrattino\b/gi, '-').replace(/\bbarra\b/gi, '/'))).toUpperCase()
+    .replace(/(\d)\s+(?=\d)/g, '$1').replace(/\b(\d)\s+([A-Z])(?=\d|\s|$)/g, '$1$2').replace(/\s*-\s*/g, '-').trim();
+});
 // typing or dictating closes the live camera
 ['isbn', 'title', 'author'].forEach(id => $(id).addEventListener('focus', () => { if (scanning) { stopScan(); showMessage('Fotocamera chiusa: scrivi o detta, poi tocca Cerca.'); } }));
 $('liveButton').addEventListener('click', startScan);
@@ -1232,13 +1271,13 @@ async function ocrLoop() {
   const item = current;
   try {
     const v = $(window.scanningLive ? 'video' : 'shootVideo');
-    if (!v.videoWidth) throw new Error('no video');
+    if (!v.videoWidth) throw new Error('la fotocamera non è ancora pronta');
     const c = visibleFrame(v);
     if (scanning) showMessage('Leggo le scritte… (tentativo ' + ocrTries + ' di 6)');
     const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.8), textOnly: true }) });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) {     // say why, so we know what to fix
+    if (!r.ok) {     // say why, so we know what to fix (and stop: the same error would come back)
       showMessage(r.status === 503 ? 'La lettura delle scritte non è attiva sul server (manca la chiave Google).'
         : 'Google non legge le scritte adesso (' + (d.detail || d.error || r.status) + ').', true);
       ocrBusy = false; return;
@@ -1255,7 +1294,7 @@ async function ocrLoop() {
       }
     }
     if (liveOn() && found.length) showMessage('Letto ' + found[0] + ', ma non è su Discogs. Avvicinati al numero di catalogo e tienilo dritto...');
-  } catch (e) {}
+  } catch (e) { if (liveOn()) showMessage('Non riesco a leggere le scritte (' + (e.message || e) + '). Riprovo…', true); }
   ocrBusy = false;
   if (liveOn()) setTimeout(ocrLoop, 2500);
 }
@@ -1498,7 +1537,7 @@ $('soldMic').addEventListener('click', async () => {
   if (r.texts && r.texts.length) { $('soldSearch').value = r.texts[0]; soldCode = ''; drawSold(); }
 });
 $('soldButton').addEventListener('click', openSold);
-$('soldBack').addEventListener('click', () => { closeSold(); renderOwnerCard(); show('screenStart'); });
+$('soldBack').addEventListener('click', () => { closeSold(); renderOwnerCard(); openInventory(); });
 // --- Orders (owner) ---------------------------------------------------------------------
 const OSTATE = { new: ['#c2410c', 'Nuovo'], ok: ['#2a81cb', 'Pronto'], done: ['#1f9d55', 'Consegnato'], cancelled: ['#999', 'Annullato'], refused: ['#999', 'Rifiutata'] };
 let orders = [];
@@ -2154,13 +2193,41 @@ function renderOwnerCard() {
 }
 // owner: my inventory, one row per category; tap a category for its list, a piece to change it
 function openInventory() {
+  $('invSearch').value = ''; $('invFound').innerHTML = ''; $('invRows').classList.remove('hidden');
   const items = loadList();
   const boxes = new Set(items.map(x => x.box).filter(Boolean)).size;
   $('invSummary').textContent = items.length ? items.length + (items.length === 1 ? ' pezzo' : ' pezzi') + (boxes ? ' in ' + boxes + (boxes === 1 ? ' scatola' : ' scatole') : '') : '';
   $('invRows').innerHTML = items.length ? itemsHtml({ items }, null, true) : '<p class="step">Ancora vuoto: torna indietro e tocca "Carica l\'inventario".</p>';
   show('screenInventory');
 }
-$('invBack').addEventListener('click', () => show('screenStart'));
+$('invBack').addEventListener('click', () => { renderOwnerCard(); show('screenStart'); });
+// search the inventory and tick "Venduto" on a single piece
+function drawInvFound() {
+  const q = $('invSearch').value.trim().toLowerCase();
+  $('invRows').classList.toggle('hidden', q.length >= 2);
+  if (q.length < 2) { $('invFound').innerHTML = ''; return; }
+  const box = (q.match(/^scatola\s*(\S+)/) || [])[1];
+  const hits = loadList().filter(x => box ? String(x.box) === box
+    : [x.title, x.author, x.isbn, x.genre, x.series, 'scatola ' + x.box].join(' ').toLowerCase().includes(q)).slice(0, 40);
+  $('invFound').innerHTML = (hits.length ? '' : '<p class="step">Niente con «' + clean(q) + '».</p>') + hits.map(x =>
+    '<div class="orow" data-edit="' + x.id + '">' + (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<div class="noimg"></div>') +
+    '<div class="t"><strong>' + clean(x.title) + '</strong><br><span class="step">' + clean(x.author || '') + (x.box ? ' · scatola ' + clean(x.box) : '') +
+    (x.price ? ' · ' + clean(String(x.price).replace('.', ',')) + ' €' : '') + '</span></div>' +
+    '<div class="acts"><button type="button" data-invsell="' + x.id + '" style="background:#1f9d55">✔ Venduto</button></div></div>').join('');
+}
+$('invSearch').addEventListener('input', drawInvFound);
+$('invFound').addEventListener('click', e => {
+  const b = e.target.closest('[data-invsell]');
+  if (b) {
+    const it = sellNow(b.dataset.invsell); if (!it) return;
+    drawInvFound();
+    $('invFound').insertAdjacentHTML('afterbegin', '<div class="undo"><span>✔ Venduto: <strong>' + clean(it.title) + '</strong></span><button type="button" id="invUndo">Annulla</button></div>');
+    const n = loadList().length; $('invSummary').textContent = n + (n === 1 ? ' pezzo' : ' pezzi');
+    return;
+  }
+  if (e.target.id === 'invUndo') { undoSold(); drawInvFound(); return; }
+  const r = e.target.closest('[data-edit]'); if (r) openEdit(r.dataset.edit);
+});
 $('invAll').addEventListener('click', () => { listCat = ''; $('searchBox').value = ''; openList(); });
 $('invRows').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]');
