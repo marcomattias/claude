@@ -26,8 +26,10 @@
   #message:empty { display: none; }
   #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
   #camera { position: relative; margin-top: 12px; display: none; }
-  #camera video { width: 100%; border-radius: 8px; background: #000; }
+  #camera video { width: 100%; border-radius: 8px; background: #000; display: block; }
+  #camera.wide video { height: 32vh; object-fit: cover; }   /* records: a small window, the page stays visible */
   #camera .guide { position: absolute; left: 8%; right: 8%; top: 35%; height: 30%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
+  #camera.wide .guide { left: 4%; right: 4%; top: 4%; height: auto; bottom: 4%; }   /* records: the whole picture is read */
   table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
   th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; vertical-align: top; }
   td img { width: 40px; }
@@ -152,7 +154,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v93) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v100) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -497,7 +499,7 @@
     <div class="shoot-view"><video id="shootVideo" playsinline muted autoplay></video><div class="guide" id="shootGuide"><span id="shootLabel" class="shoot-label"></span></div>
       <div id="shootNote" class="shoot-note hidden">Codice trovato: ora scatta</div></div>
     <button id="shutterButton" class="shutter" aria-label="Scatta"></button>
-    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 MC</button><button type="button" data-fmt="dvd">🎬 DVD musicali</button></div>
+    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 Musicassette</button><button type="button" data-fmt="dvd">🎬 DVD e VHS musicali</button><button type="button" data-fmt="altro">🎵 Altro da Discogs</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">La musica si cerca nel catalogo Discogs: tutto quello che è lì si trova.</p></div>
     <div class="shootbar hidden" id="shootBar"><span id="shootCount" class="step" style="margin:0"></span><button type="button" id="shotDone">Avanti →</button></div>
   </div>
 
@@ -732,6 +734,8 @@ async function openCamera(placeId, step) {
   seenIsbn = '';
   if (step === 'back') { autoScanning = true; autoScan(); } else { autoScanning = false; }
   drawDiscFmt();
+  // records: while the back camera is open, also read the printed catalogue number
+  if (step === 'back' && session.kind === 'dischi') { ocrTries = 0; window.scanningLive = false; setTimeout(ocrLoop, 3000); }
 }
 
 function closeCamera() {
@@ -756,15 +760,17 @@ document.querySelectorAll('select.condsel').forEach(sel => {
 });
 
 // --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
-const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.6, 'Cassette'], dvd: ['DVD musicale', 0.71, 'DVD'] };
+const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.6, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
 function discFmt() { try { return DISC_FMT[localStorage.getItem('ribello.discFmt')] ? localStorage.getItem('ribello.discFmt') : 'vinile'; } catch (e) { return 'vinile'; } }
 function drawDiscFmt() {
   const on = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
   $('discFmt').classList.toggle('hidden', !on);
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
   const v = $('shootVideo'), gd = $('shootGuide');
+  const box = v.parentElement;     // .shoot-view
   if (!on) {     // back to the normal camera
-    v.style.width = v.style.height = v.style.maxHeight = v.style.margin = '';
+    v.style.width = v.style.height = v.style.maxHeight = v.style.margin = v.style.position = v.style.inset = '';
+    box.style.width = box.style.height = box.style.margin = box.style.overflow = '';
     gd.style.left = gd.style.right = gd.style.top = gd.style.bottom = gd.style.width = gd.style.height = '';
     return;
   }
@@ -775,9 +781,10 @@ function drawDiscFmt() {
   let w = W, h = W / a;
   const maxH = window.innerHeight * 0.62;
   if (h > maxH) { h = maxH; w = h * a; }
-  Object.assign(v.style, { width: Math.round(w) + 'px', height: Math.round(h) + 'px', maxHeight: 'none', margin: '0 auto' });
-  const left = (W - w) / 2;
-  Object.assign(gd.style, { left: Math.round(left + w * 0.03) + 'px', top: Math.round(h * 0.03) + 'px',
+  // the box gets the exact size; the video fills it (iPhone keeps a live video tall unless it is held in a box)
+  Object.assign(box.style, { width: Math.round(w) + 'px', height: Math.round(h) + 'px', margin: '8px auto 0', overflow: 'hidden', borderRadius: '8px' });
+  Object.assign(v.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', maxHeight: 'none', margin: '0' });
+  Object.assign(gd.style, { left: Math.round(w * 0.03) + 'px', top: Math.round(h * 0.03) + 'px',
     width: Math.round(w * 0.94) + 'px', height: Math.round(h * 0.94) + 'px', right: 'auto', bottom: 'auto' });
 }
 // the part of the camera picture that is inside the frame, in camera pixels
@@ -851,6 +858,26 @@ function coverTaken(image) {
   }
   current.bigs[0] = sharp(image);
   goBarcode();
+  if (session.kind === 'dischi') catnoFromCover(image, current);
+}
+// Records: the catalogue number is often printed small on the front too. Look for it while the back is being shot;
+// if Discogs knows it, skip the back and go straight to "Controlla e salva".
+async function catnoFromCover(image, item) {
+  let d = {};
+  try {
+    const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: resize(image, 1600).toDataURL('image/jpeg', 0.85), textOnly: true }) });
+    if (r.ok) d = await r.json();
+  } catch (e) { return; }
+  for (const c of catnoCandidates(d.text)) {
+    if (current !== item || current.book || camStep !== 'back' || !camStream) return;     // the person has already moved on
+    if (await lookupMusic(c, 'catno', true)) {
+      if (current !== item) return;
+      closeCamera(); show('screenDetails');
+      showMessage('Trovato dalla copertina (numero ' + c + '). Controlla e salva: il retro non serve.');
+      return;
+    }
+  }
 }
 // Books, records and DVD go on to the back (barcode); anything else to the object page
 const BARCODE_THINGS = /\b(book|books|publication|novel|paperback|hardcover|comics?|comic book|magazine|album cover|vinyl|phonograph record|gramophone record|compact disc|cd|dvd|blu-ray|video game|libro|libri|romanzo|fumetto)\b/i;
@@ -950,7 +977,7 @@ async function lookupAndFill(raw) {
   const notBook = (digits.length === 12 || digits.length === 13) && !/^97[789]/.test(digits);
   // records: letters, spaces or an odd length = catalogue number ("3C 064-18468"), not a barcode
   if (session.kind === 'dischi' && (/[A-Za-z]/.test(wordsToDigits(raw)) || digits.length < 8 || digits.length > 14)) {
-    await lookupMusic(wordsToDigits(raw).toUpperCase().replace(/(\d)\s+(?=\d)/g, '$1').trim(), 'catno'); return; }
+    await lookupMusic(lettersFromWords(wordsToDigits(raw)).toUpperCase().replace(/(\d)\s+(?=\d)/g, '$1').trim(), 'catno'); return; }
   if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
     const done = await lookupMusic(digits);
     if (done || session.kind === 'dischi') return;
@@ -1087,7 +1114,7 @@ async function lookupMusic(code, how, quiet) {
   if (how !== 'q') { current.isbn = code; $('isbn').value = code; }
   showMessage('Cerco ' + (how === 'catno' ? 'il numero di catalogo ' : '') + code + ' su Discogs...');
   let d = null;
-  try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code) + (session.kind === 'dischi' ? '&format=' + DISC_FMT[discFmt()][2] : '')); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
+  try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code) + (session.kind === 'dischi' && DISC_FMT[discFmt()][2] ? '&format=' + DISC_FMT[discFmt()][2] : '')); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
   catch (e) { d = { found: false, offline: true }; }
   if (!d.found) {
     if (session.kind !== 'dischi' || quiet) return false;       // maybe it is a book after all
@@ -1096,6 +1123,10 @@ async function lookupMusic(code, how, quiet) {
       : d.err ? 'Discogs non risponde (' + d.err + '). Riprova tra poco, o scrivi tu artista e titolo.'
       : how === 'q' ? 'Non lo trovo su Discogs con questo artista e titolo. Controlla come sono scritti, oppure prova il numero di catalogo.'
       : (how === 'catno' ? 'Il numero di catalogo ' : 'Il codice ') + code + ' non è su Discogs. Prova il numero di catalogo sull\'etichetta, oppure scrivi artista e titolo e tocca «Cerca su Discogs».', true);
+    // to check by hand: what was asked, and a link to the same search on the Discogs site
+    if (!d.offline && !d.off && !d.err) $('message').insertAdjacentHTML('beforeend', '<br><span style="font-size:13px;font-weight:400">' +
+      (d.tried ? 'Ho provato: ' + d.tried.map(t => clean(t.replace(/^\w+=/, ''))).join(' · ') + '. ' : '') +
+      '<a href="https://www.discogs.com/search/?q=' + encodeURIComponent(code) + '&type=release" target="_blank" rel="noopener">Cercalo tu su Discogs →</a></span>');
     return true;
   }
   if (how === 'catno' && d.catno) { current.isbn = d.catno; $('isbn').value = d.catno; }
@@ -1173,22 +1204,36 @@ async function startScan() {
   $('video').srcObject = stream;
   await $('video').play();
   $('camera').style.display = 'block';
+  $('camera').classList.toggle('wide', session.kind === 'dischi');
   showMessage(session.kind === 'dischi' ? 'Inquadra il codice a barre oppure il numero di catalogo (sull\'etichetta o sul dorso), da vicino e dritto...'
     : 'Inquadra il codice a barre, a circa 20 cm...');
   scanning = true;
   scanLoop();
-  if (session.kind === 'dischi') { ocrTries = 0; setTimeout(ocrLoop, 2500); }
+  if (session.kind === 'dischi') { ocrTries = 0; window.scanningLive = true; setTimeout(ocrLoop, 2500); }
 }
 // Records: while looking for the barcode, read the printed catalogue number too (Google, text only)
 let ocrTries = 0, ocrBusy = false;
+// what the person sees in a video shown with object-fit: cover, as a picture (max 1400 px)
+function visibleFrame(v) {
+  const r = v.getBoundingClientRect(), k0 = Math.max(r.width / v.videoWidth, r.height / v.videoHeight) || 1;
+  const sw = Math.min(v.videoWidth, r.width / k0) || v.videoWidth, sh = Math.min(v.videoHeight, r.height / k0) || v.videoHeight;
+  const sx = (v.videoWidth - sw) / 2, sy = (v.videoHeight - sh) / 2, k = Math.min(1, 1400 / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  c.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  return c;
+}
+// live = which camera: the small "Inquadra dal vivo" window, or the camera of the back photo
+const liveOn = () => scanning || (camStream && camStep === 'back' && session.kind === 'dischi');
 async function ocrLoop() {
-  if (!scanning || ocrBusy) return;
+  if (!liveOn() || ocrBusy) return;
   if (ocrTries >= 6) return showMessage('Non riesco a leggere il numero di catalogo. Scrivilo nella casella, oppure scrivi artista e titolo e tocca «Cerca su Discogs».', true);
   ocrBusy = true; ocrTries++;
+  const scanning = liveOn(), fromBack = !window.scanningLive;     // keep the old names below
+  const item = current;
   try {
-    const v = $('video'), k = Math.min(1, 1400 / Math.max(v.videoWidth, v.videoHeight));
-    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const v = $(window.scanningLive ? 'video' : 'shootVideo');
+    if (!v.videoWidth) throw new Error('no video');
+    const c = visibleFrame(v);
     if (scanning) showMessage('Leggo le scritte… (tentativo ' + ocrTries + ' di 6)');
     const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.8), textOnly: true }) });
@@ -1203,13 +1248,16 @@ async function ocrLoop() {
       : 'Non leggo scritte: avvicinati e tieni il numero di catalogo dritto e illuminato.');
     if (scanning && found.length) showMessage('Leggo: ' + found.join(' · ') + ' — lo cerco su Discogs...');
     for (const cn of found) {
-      if (!scanning) break;
-      if (await lookupMusic(cn, 'catno', true)) { stopScan(); ocrBusy = false; return; }
+      if (!liveOn() || current !== item) break;
+      if (await lookupMusic(cn, 'catno', true)) {
+        if (fromBack) { closeCamera(); show('screenDetails'); } else stopScan();
+        ocrBusy = false; return;
+      }
     }
-    if (scanning && found.length) showMessage('Letto ' + found[0] + ', ma non è su Discogs. Avvicinati al numero di catalogo e tienilo dritto...');
+    if (liveOn() && found.length) showMessage('Letto ' + found[0] + ', ma non è su Discogs. Avvicinati al numero di catalogo e tienilo dritto...');
   } catch (e) {}
   ocrBusy = false;
-  if (scanning) setTimeout(ocrLoop, 2500);
+  if (liveOn()) setTimeout(ocrLoop, 2500);
 }
 async function scanLoop() {
   if (!scanning) return;
@@ -1759,6 +1807,11 @@ function wordsToDigits(text) {
   return String(text || '').toLowerCase().replace(/[a-zà-ù]+/g, w => words[w] !== undefined ? words[w] : italianNumber(w) || w);
 }
 // dictation can say "ventidue", "sessantaquattro", "dieci"...: 10 to 99 in words
+// dictated letters of a catalogue number: "tre ci zero..." -> "3 C 0..."
+function lettersFromWords(t) {
+  const L = { a: 'A', bi: 'B', ci: 'C', di: 'D', effe: 'F', gi: 'G', acca: 'H', elle: 'L', emme: 'M', enne: 'N', pi: 'P', cu: 'Q', erre: 'R', esse: 'S', ti: 'T', vu: 'V', zeta: 'Z', ics: 'X', ipsilon: 'Y', kappa: 'K' };
+  return String(t || '').replace(/[a-zà-ù]+/gi, w => L[w.toLowerCase()] || w);
+}
 function italianNumber(w) {
   const teens = { dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17, diciotto: 18, diciannove: 19 };
   if (teens[w]) return String(teens[w]);
