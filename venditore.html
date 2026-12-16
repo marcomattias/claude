@@ -186,6 +186,9 @@
   .pphotos { display: flex; gap: 8px; overflow-x: auto; margin: 8px 0; }
   .pphotos figure { margin: 0; text-align: center; font-size: 13px; color: #555; } .pphotos img { height: 240px; border-radius: 6px; }
   /* a photo of a piece, tapped: big, on the whole screen; ‹ › to go through the photos, ✕ or a tap to close */
+  .callbtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; text-decoration: none; font-size: 18px; }
+  .heartbtn { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; color: #222; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; font-size: 26px; margin: 8px 0; cursor: pointer; }
+  .heartbtn span { font-size: 15px; font-weight: 600; }
   .nextmk summary { cursor: pointer; list-style: none; } .nextmk summary::-webkit-details-marker { display: none; }
   .nextmk { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; font-size: 14px; line-height: 1.6; }
   #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: none; align-items: center; justify-content: center; }
@@ -197,7 +200,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v138) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v139) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -2751,17 +2754,17 @@ async function openPublicProfile(code) {
     $('pCard').innerHTML = '<h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) +
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
       '<p>' + [b.format, b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
-      (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
+      // price on the left, shipping on the right, same line
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0">' +
+        '<span style="font-size:20px;font-weight:700;color:#c2410c">' + (b.price != null && b.price !== '' ? esc(String(b.price).replace('.', ',')) + ' €' : '') + '</span>' +
+        '<span style="font-size:14px;text-align:right">' + (p.ships ? '<strong>Ok spedizione</strong><br><span class="step" style="font-size:11px;margin:0">spese a carico di chi compra</span>' : '<strong>No spedizione</strong>') + '</span></div>' +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
       nextMarketsHtml(p.markets) +     // the owner too sees what buyers see
-      ('<p style="margin:6px 0">' + (p.ships ? '📦 <strong>Spedisce anche</strong> (le spese le paga chi compra)' : '🤝 Solo di persona, ai mercatini') + '</p>') +
       // your own piece: the buyer's buttons shown as a preview (they work only for others)
-      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 Salva tra i preferiti · 💬 Contatta il venditore · 📦 Portamelo al mercatino · 💶 Fai un\'offerta · 🛍️ Vedi tutti gli articoli</p>' : '') +
-      (own ? '' : '<button type="button" id="wishBtn" class="secondary"></button>') +
-      // buy it straight away: a WhatsApp message to the seller about this piece
-      (own || !String(p.whatsapp || '').replace(/[^0-9]/g, '') ? '' : '<a class="askbtn wa" style="display:block;text-align:center;margin:8px 0" target="_blank" rel="noopener" href="https://wa.me/' +
-        String(p.whatsapp).replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('Ciao, su Ribello ho visto «' + (b.title || '') + '»' + (b.price != null && b.price !== '' ? ' a ' + String(b.price).replace('.', ',') + ' €' : '') + ': è ancora disponibile?') + '">💬 Contatta il venditore</a>') +
+      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 il cuore per i preferiti; toccandolo si aprono 📦 Portamelo al mercatino e 💶 Fai un\'offerta; in fondo 📞 contatta il venditore e 🛍️ Tutti gli articoli</p>' : '') +
+      // the heart: saved among favourites, and then the ways to get it open (bring it to the market, make an offer)
+      (own ? '' : '<button type="button" id="wishBtn" class="heartbtn"></button><div id="buyBox" class="hidden">') +
       (own || !(p.markets || []).length ? '' : '<button type="button" id="orderOpen" class="secondary">📦 Portamelo al mercatino</button>' +
         '<div id="orderForm" class="hidden">' +
         '<label for="oMarket">A quale mercatino</label><select id="oMarket">' + p.markets.map(m => '<option value="' + esc(m) + '">' + esc(marketName(m)) + '</option>').join('') + '</select>' +
@@ -2777,12 +2780,22 @@ async function openPublicProfile(code) {
         '<label for="fPhone">Telefono o WhatsApp</label><input id="fPhone" inputmode="tel" value="' + esc(buyerInfo().phone || '') + '">' +
         '<label for="fNote">Nota (facoltativa)</label><input id="fNote" maxlength="200">' +
         '<button type="button" id="offerSend">Invia l\'offerta</button><p id="offerMsg" class="step"></p></div>') +
-      (own ? '' : '<button type="button" id="pAll" class="secondary">🛍️ Vedi tutti gli articoli di ' + esc(p.name || 'questo venditore') + '</button>') +
-      '<button id="pClose">Chiudi</button>';
+      (own ? '' : '</div>') +
+      // bottom: Chiudi on the left, the seller's whole stall on the right
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px">' +
+        '<button id="pClose" style="margin:0">Chiudi</button>' +
+        '<span style="display:flex;gap:8px;align-items:center">' +
+        // writing to the seller: a small phone button, not a big «is it still available?» (no flood of messages)
+        (own || !String(p.whatsapp || '').replace(/[^0-9]/g, '') ? '' : '<a class="callbtn" title="Contatta il venditore" aria-label="Contatta il venditore" target="_blank" rel="noopener" href="https://wa.me/' +
+          String(p.whatsapp).replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('Ciao, ti scrivo da Ribello per «' + (b.title || '') + '».') + '">📞</a>') +
+        (own ? '' : '<button type="button" id="pAll" class="secondary" style="margin:0">🛍️ Tutti gli articoli</button>') + '</span></div>';
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
       const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
-      const drawWish = () => { $('wishBtn').innerHTML = inWish() ? '❤️ Tra i tuoi preferiti · <a href="lista.html" style="color:#c2410c">vedi →</a>' : '🤍 Salva tra i preferiti'; };
+      const drawWish = () => {
+        $('wishBtn').innerHTML = inWish() ? '❤️ <span>Tra i tuoi preferiti · <a href="lista.html" style="color:#c2410c">vedi →</a></span>' : '🤍 <span>Salva tra i preferiti</span>';
+        $('buyBox').classList.toggle('hidden', !inWish());     // saved: now bring it to the market or make an offer
+      };
       drawWish();
       $('wishBtn').addEventListener('click', ev => {
         if (ev.target.closest('a')) return;
@@ -3149,8 +3162,19 @@ function mIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padSt
 function mIsDay(r, d) {
   if (r.skip && r.skip.includes(mIso(d))) return false;
   if (r.type === 'weekly') return r.weekdays.includes(d.getDay());
+  if (r.type === 'every') return Math.round((d - new Date(r.from + 'T00:00')) / 86400000) % r.days === 0 && d >= new Date(r.from + 'T00:00');
   if (mSunday(r, d)) return true;
   return !!(r.saturdayBefore && d.getDay() === 6 && mSunday(r, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)));
+}
+const MARKET_TOWN = { 'bastia': 'Bastia Umbra', 'pissignano': 'Pissignano', 'arezzo': 'Arezzo', 'spoleto': 'Spoleto', 'todi': 'Todi', 'santa-maria': 'Santa Maria degli Angeli', 'terni': 'Terni', 'orvieto': 'Orvieto', 'passignano': 'Passignano sul Trasimeno', 'bevagna': 'Bevagna', 'gubbio': 'Gubbio', 'citta-di-castello': 'Città di Castello', 'cortona': 'Cortona', 'trevi': 'Trevi', 'perugia': 'Perugia' };
+// how often: «tutti i sabati», «seconda domenica del mese» (and the Saturday before)
+function ruleWords(r) {
+  if (!r) return '';
+  const DAYS = ['domeniche', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabati'];
+  if (r.type === 'every') return 'ogni ' + r.days + ' giorni';      // e.g. every 15 days
+  if (r.type === 'weekly') return 'tutti i ' + r.weekdays.map(d => DAYS[d]).join(' e ');
+  const ORD = { 1: 'prima', 2: 'seconda', 3: 'terza', 4: 'quarta', last: 'ultima' };
+  return ORD[r.sunday] + ' domenica del mese' + (r.saturdayBefore ? ' e sabato prima' : '');
 }
 function nextMarketDays(ids, days = 30) {
   const out = [], t = new Date();
@@ -3164,8 +3188,9 @@ function nextMarketsHtml(ids) {
   // the next market in view; a tap opens the following ones, in order of date
   const l = nextMarketDays(ids);
   if (!l.length) return '';
-  const line = ([d, id]) => d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + esc(marketName(id));
-  return '<details class="nextmk"><summary><strong>📅 Prossimo mercatino:</strong> ' + line(l[0]) + (l.length > 1 ? ' <span style="color:#c2410c">▾ altri ' + (l.length - 1) + '</span>' : '') + '</summary>' +
+  // town · date · how often (e.g. «Bastia Umbra · 19 dicembre · tutti i sabati»)
+  const line = ([d, id]) => '<strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + ruleWords(MARKET_RULES[id]);
+  return '<details class="nextmk"><summary>📅 ' + line(l[0]) + (l.length > 1 ? ' <span style="color:#c2410c">▾ altri ' + (l.length - 1) + '</span>' : '') + '</summary>' +
     l.slice(1).map(x => '<div>' + line(x) + '</div>').join('') +
     '<span class="step" style="font-size:12px">nei prossimi 30 giorni, dai mercatini che frequenta: meglio chiedergli conferma</span></details>';
 }
