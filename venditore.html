@@ -20,7 +20,17 @@
   .thumbs { display: flex; gap: 8px; margin-top: 8px; }
   .thumbs img { width: auto; max-width: 110px; height: 110px; object-fit: contain; background: #f3f3f3; border-radius: 4px; border: 1px solid #ddd; }   /* the whole photo, not cut */
   .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; display: flex; gap: 12px; }
-  .card img { width: 70px; }
+  .thumbs .ph { position: relative; display: inline-block; }
+  .thumbs .phx { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; padding: 0; margin: 0; border-radius: 50%; background: #fff; color: #b91c1c; border: 1px solid #b91c1c; font-size: 18px; line-height: 22px; font-weight: 700; }
+  .card img { width: 70px; height: auto; align-self: flex-start; object-fit: contain; }   /* the cover keeps its shape */
+  .edithead { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 4px; }
+  .edithead img { width: 110px; height: 110px; object-fit: contain; background: #f3f3f3; border-radius: 6px; border: 1px solid #ddd; flex: none; }
+  .edithead > div { flex: 1; min-width: 0; }
+  .edithead input { margin-top: 0; margin-bottom: 8px; }
+  .edithead .edittitle { font-weight: 700; }
+  #screenEdit > button { display: block; width: 100%; margin-top: 10px; }
+  button.danger, button.secondary.danger { background: #fff; color: #b91c1c; border: 1px solid #b91c1c; }
+  #screenEdit #editSoldButton { font-size: 18px; padding: 12px 18px; }
   .tag { background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 14px; }
   #message { margin-top: 12px; padding: 10px; border-radius: 6px; }
   #message:empty { display: none; }
@@ -44,6 +54,15 @@
   .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; }   /* above the camera: the shutter button does not cover it */
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
+  /* the three categories: big and filled; their sub-choices (formats, shapes): smaller, outline only */
+  #kindBar button { padding: 9px 16px; font-size: 16px; font-weight: 700; }
+  #discFmt button, #shotShape button, #bookSub button { padding: 5px 10px; font-size: 13px; }
+  #discFmt button.on, #shotShape button.on, #bookSub button.on { background: #fff; color: #c2410c; border: 2px solid #c2410c; }
+  /* camera open: less above it, so the frame can be bigger */
+  body.camera-on h1 { display: none; }
+  body.camera-on h1 + .step { display: none; }
+  #discFmt, #shotShape, #bookSub { gap: 5px; margin-top: 0; }
+  body.camera-on #screenBack .thumbs { display: none; }
   .shoot-view.fmt { overflow: hidden; border-radius: 8px; margin-left: auto; margin-right: auto; }
   .shoot-view.fmt video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; }
   .shoot-view .guide { box-sizing: border-box; position: absolute; left: 10%; right: 10%; top: 6%; bottom: 6%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
@@ -157,13 +176,13 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v107) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v110) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
     <button id="addButton" class="addbtn">＋ Aggiungi</button>
-    <button type="button" class="secondary invlink" id="ordersButton">📦 Ordini <span id="ordersCount"></span> →</button>
+    <button type="button" class="secondary invlink" id="ordersButton">Ordini <span id="ordersCount"></span> →</button>
     <div id="myBookings"></div>
     <div class="ownerbox" id="shotBox" style="display:none">
       <div id="shotReminder"></div>
@@ -264,13 +283,13 @@
     <label class="link-file" for="objPhotos">+ Aggiungi un'altra foto (fino a 5)</label>
     <input type="file" id="objPhotos" accept="image/*" capture="environment" multiple class="hidden">
     <p id="objGuess" class="step"></p>
-    <label for="objTitle">Che cos'è</label>
-    <input id="objTitle" placeholder="Scrivi o detta: es. lampada da tavolo in ottone">
-    <label for="objDetails">Marca, epoca (facoltativo)</label>
-    <input id="objDetails" placeholder="es. anni '70, ottone">
+    <label for="objTitle">Titolo</label>
+    <input id="objTitle" placeholder="es. lampada da tavolo">
+    <label for="objDetails">Descrizione</label>
+    <input id="objDetails" placeholder="marca, epoca, dettagli">
     <div class="measures" id="measures">
-      <button type="button" class="secondary" id="dictate">🎤 Detta le misure</button>
-      <p class="step" id="dictateMsg" style="margin:4px 0">Ti chiedo larghezza, profondità e altezza: misuri e rispondi a voce, in centimetri.</p>
+      <button type="button" class="secondary" id="dictate">🎤 Chiedimi le misure</button>
+      <p class="step" id="dictateMsg" style="margin:4px 0"></p>
       <div class="dims">
         <label>Larghezza<input id="objW" inputmode="decimal" placeholder="cm"></label>
         <label>Profondità<input id="objD" inputmode="decimal" placeholder="cm"></label>
@@ -318,9 +337,8 @@
     <button class="link" id="invBack" style="margin:0 0 6px">&larr; Indietro</button>
     <h2 style="margin-bottom:2px">Il mio inventario</h2>
     <p id="invSummary" class="step" style="margin-top:0"></p>
-    <!-- sold: the quick screen (barcode, voice), or search here and tick the piece -->
-    <button id="soldButton" class="addbtn soldbtn" style="width:100%">✔ Venduto</button>
-    <input id="invSearch" type="search" placeholder="🔎 Cerca nel tuo inventario" autocomplete="off" style="margin-top:10px">
+    <!-- sold: search here and tick the piece (each item also has its own Venduto button) -->
+    <input id="invSearch" type="search" placeholder="Cerca nel tuo inventario" autocomplete="off" style="margin-top:10px">
     <div id="invFound"></div>
     <div id="invRows"></div>
     <button class="secondary" id="invAll">Vedi tutto in elenco</button>
@@ -378,8 +396,8 @@
     <label for="author" id="authorLabel">Autore</label>
     <input id="author" placeholder="Scrivi o detta l'autore">
     <button type="button" class="secondary hidden" id="discSearch">🔎 Cerca artista e titolo</button>
-    <label for="category">Categoria</label>
-    <select id="category">
+    <label for="category" class="hidden">Categoria</label>
+    <select id="category" class="hidden">
       <option value="libri">Libri</option>
       <option value="dischi">Musica (vinili, CD)</option>
       <option value="film">Film e DVD</option>
@@ -420,7 +438,7 @@
     <input id="detBox" inputmode="numeric" placeholder="es. 8" style="max-width:140px">
 
     <button id="saveButton">Salva e passa al prossimo libro</button>
-    <button class="secondary" id="skipButton">Scarta questo libro</button>
+    <button class="secondary" id="skipButton">Scarta questo articolo</button>
   </section>
 
   <!-- 5. List -->
@@ -471,15 +489,9 @@
   </section>
 
   <section id="screenEdit" class="screen">
-    <h2>Modifica</h2>
-    <p class="step">Tocca la foto per girarla.</p>
-    <div class="thumbs"><img id="editCover" alt="Copertina"></div>
-    <label for="editTitle">Titolo</label>
-    <input id="editTitle" placeholder="Scrivi o detta il titolo">
-    <label for="editAuthor">Autore o dettagli</label>
-    <input id="editAuthor" placeholder="Scrivi o detta l'autore">
-    <label for="editBox">Scatola</label>
-    <input id="editBox" inputmode="numeric">
+    <div class="edithead"><img id="editCover" alt="Foto">
+      <div><input id="editTitle" placeholder="Titolo" aria-label="Titolo" class="edittitle">
+      <input id="editAuthor" placeholder="Autore" aria-label="Autore"></div></div>
     <label for="editCategory">Categoria</label>
     <select id="editCategory">
       <option value="libri">Libri</option>
@@ -498,17 +510,20 @@
     <select id="editCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label for="editPrice">Prezzo in euro</label>
     <input id="editPrice" inputmode="decimal">
+    <label for="editBox">Scatola</label>
+    <input id="editBox" inputmode="numeric">
     <button id="editSaveButton">Salva le modifiche</button>
+    <button class="sold" id="editSoldButton">Venduto</button>
+    <button class="secondary danger" id="editDeleteButton">Elimina</button>
     <button class="secondary" id="editCancelButton">Annulla</button>
-    <button class="sold" id="editSoldButton" style="font-size:18px;padding:12px 18px;margin-top:12px">Venduto</button>
-    <button class="link" id="editDeleteButton">Elimina questo pezzo</button>
   </section>
 
   <!-- In-page camera, moved into the cover or back screen as needed -->
   <div id="shoot" class="hidden">
-    <div id="kindBar" class="discfmt hidden"><button type="button" data-kindsel="libri">📚 Libri</button><button type="button" data-kindsel="dischi">💿 Musica</button><button type="button" data-kindsel="altro">📦 Altri oggetti</button></div>
-    <div id="shotShape" class="discfmt hidden"><button type="button" data-shape="0.75">▯ Verticale</button><button type="button" data-shape="1">⬜ Quadrata</button><button type="button" data-shape="1.333">▭ Orizzontale</button></div>
-    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 Musicassette</button><button type="button" data-fmt="dvd">🎬 DVD e VHS musicali</button><button type="button" data-fmt="altro">🎵 Altro</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz e Discogs</p></div>
+    <div id="kindBar" class="discfmt hidden"><button type="button" data-kindsel="libri">Libri</button><button type="button" data-kindsel="dischi">Musica</button><button type="button" data-kindsel="altro">Altri oggetti</button></div>
+    <div id="shotShape" class="discfmt hidden"><button type="button" data-shape="0.75">Verticale</button><button type="button" data-shape="1">Quadrata</button><button type="button" data-shape="1.333">Orizzontale</button></div>
+    <div id="bookSub" class="discfmt hidden"><button type="button" data-sub="moderni">Moderni</button><button type="button" data-sub="antichi">Antichi</button><button type="button" data-sub="fumetti">Fumetti</button></div>
+    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">Vinile</button><button type="button" data-fmt="cd">CD</button><button type="button" data-fmt="cassetta">Musicassette</button><button type="button" data-fmt="dvd">DVD e VHS</button><button type="button" data-fmt="altro">Altro</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz, Discogs, eBay</p></div>
     <div class="shoot-view"><video id="shootVideo" playsinline muted autoplay></video><div class="guide" id="shootGuide"><span id="shootLabel" class="shoot-label"></span></div>
       <div id="shootNote" class="shoot-note hidden">Codice trovato: ora scatta</div></div>
     <button id="shutterButton" class="shutter" aria-label="Scatta"></button>
@@ -611,8 +626,8 @@ function placeObjForm(underCamera) {
     $('objPrice').value = session.basePrice || ''; $('objBox').value = session.box || '';
     $('objCategory').value = kindOf().cat; $('objCondition').value = 'Buono';
     $('measures').classList.add('big');
-    $('dictateMsg').textContent = 'Ti chiedo larghezza, profondità e altezza: misuri e rispondi a voce, in centimetri.';
-    $('objGuess').textContent = 'Fai la foto: poi riconosco l\'oggetto e scrivo io che cos\'è.';
+    $('dictateMsg').textContent = '';
+    $('objGuess').textContent = '';
     showObjPhotos();
     $('endButton1').classList.add('hidden');
   } else {
@@ -637,7 +652,7 @@ function fullTaken(image) {
       $('objGuess').textContent = 'Riconosco l\'oggetto…';
       const item = fullPhotos;
       fullVision.then(v => { if (objPhotos !== item) return;
-        if (v && v.words.length) applyVision(v); else $('objGuess').textContent = (v && v.note ? v.note + ' ' : '') + 'Scrivi tu che cos\'è.'; });
+        if (v && v.words.length) applyVision(v); else $('objGuess').textContent = (v && v.note ? v.note + ' ' : '') + ''; });
     }
     if (fullPhotos.length >= MAX_PHOTOS) closeCamera();
     drawFullBar();
@@ -830,6 +845,9 @@ function drawDiscFmt() {
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
   const on = disc || single;
   $('discFmt').classList.toggle('hidden', !disc);
+  const books = session.kind === 'libri' && session.mode === 'many' && camStep === 'cover';
+  $('bookSub').classList.toggle('hidden', !books);
+  $('bookSub').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sub === bookSub()));
   $('shotShape').classList.toggle('hidden', !single);
   $('shotShape').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.shape === shotShape()));
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
@@ -846,11 +864,16 @@ function drawDiscFmt() {
   const v0 = $('shootVideo'), cam = v0.videoWidth && v0.videoHeight ? v0.videoWidth / v0.videoHeight : 9 / 16;
   // vinyl is big: the whole camera picture, more room around it. CD, DVD...: the view has the shape of the frame
   const small = disc && discFmt() === 'cassetta', wide = false;   // the view has the shape of the frame (square for vinyl), as big as the screen
-  const va = wide ? cam : small ? 0.85 : a, fill = small ? 0.72 : 0.985;   // the red frame right at the edges of the view: what you see is what is saved
+  const va = wide ? cam : small ? 0.85 : a, fill = small ? 0.82 : 0.985;   // the red frame right at the edges of the view: what you see is what is saved
   // as big as possible: the whole width of the screen, edge to edge
   const W0 = document.documentElement.clientWidth || ($('shoot').getBoundingClientRect().width + 32);
   let w = W0, h = w / va;
-  const maxH = window.innerHeight * (single ? 0.58 : 0.5);     // room for the buttons above and the shutter below
+  // as tall as the room between the buttons above and the round shutter below (fixed, 108 px from the bottom)
+  const topY = box.getBoundingClientRect().top + (window.scrollY || 0);
+  let maxH = Math.max(window.innerHeight * 0.4, window.innerHeight - 120 - topY);
+  // records: the back exactly as big as the cover (the cover page has more buttons above, so it decides)
+  if (disc && camStep === 'cover') drawDiscFmt.coverH = maxH;
+  if (disc && camStep === 'back' && drawDiscFmt.coverH) maxH = Math.min(maxH, drawDiscFmt.coverH);
   if (h > maxH) { h = maxH; w = h * va; }
   box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(h) + 'px';
   box.style.marginLeft = Math.round((W0 - w) / 2 - ($('shoot').getBoundingClientRect().left || 16)) + 'px';
@@ -881,6 +904,13 @@ function shotShape() { try { return ['1', '0.75', '1.333'].includes(localStorage
 $('shotShape').addEventListener('click', e => {
   const b = e.target.closest('[data-shape]'); if (!b) return;
   try { localStorage.setItem('ribello.shotShape', b.dataset.shape); } catch (err) {}
+  drawDiscFmt();
+});
+// books: modern (ISBN), old (no code: another catalogue) or comics. Kept for the next pieces
+function bookSub() { try { return ['moderni', 'antichi', 'fumetti'].includes(localStorage.getItem('ribello.bookSub')) ? localStorage.getItem('ribello.bookSub') : 'moderni'; } catch (e) { return 'moderni'; } }
+$('bookSub').addEventListener('click', e => {
+  const b = e.target.closest('[data-sub]'); if (!b) return;
+  try { localStorage.setItem('ribello.bookSub', b.dataset.sub); } catch (err) {}
   drawDiscFmt();
 });
 $('discFmt').addEventListener('click', e => {
@@ -1215,7 +1245,11 @@ async function mbGet(query) {
   const wait = 1100 - (Date.now() - mbLast);           // MusicBrainz: one request a second
   if (wait > 0) await new Promise(r => setTimeout(r, wait));
   mbLast = Date.now();
-  const r = await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=10&query=' + encodeURIComponent(query));
+  let r = await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=10&query=' + encodeURIComponent(query));
+  if (r.status === 503 || r.status === 429) {          // busy: wait a little and try once more
+    await new Promise(ok => setTimeout(ok, 1600)); mbLast = Date.now();
+    r = await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=10&query=' + encodeURIComponent(query));
+  }
   if (!r.ok) throw new Error('musicbrainz ' + r.status);
   return (await r.json()).releases || [];
 }
@@ -1241,8 +1275,11 @@ async function mbLookup(code, how) {
     const lead = code.replace(/[\s.\-\/]+/g, '').replace(/^[A-Za-z]+/, '').slice(0, 6);
     if (!list.length && lead.length >= 5) list = await mbGet('catno:' + esc2(lead) + '*');
   } else {
-    const [a, ...t] = code.split(' — ');
-    list = await mbGet(t.length ? 'artist:"' + esc2(a) + '" AND release:"' + esc2(t.join(' ')) + '"' : esc2(code));
+    // words, not the exact sentence: "View from the Ground" also finds "A View From The Ground"
+    const w = x => String(x).replace(/[()"\\:!+\-\[\]{}^~*?\/&|]/g, ' ').replace(/\s+/g, ' ').trim();
+    const [a, ...t] = code.split(' — '), tt = w(t.join(' '));
+    if (t.length) list = await mbGet('artist:(' + w(a) + ') AND release:(' + tt + ')');
+    if (!list.length) list = await mbGet(w(code.replace(' — ', ' ')));
   }
   if (!list.length) return { found: false };
   // prefer the format chosen under the camera (vinyl, CD...)
@@ -1262,14 +1299,24 @@ async function lookupMusic(code, how, quiet) {
   showMessage('Cerco ' + (how === 'catno' ? 'il numero di catalogo ' : '') + (how === 'q' ? '' : code + ' ') + 'nei cataloghi musicali...');
   let d = null;
   // 1) MusicBrainz, from the phone
-  try { d = await mbLookup(how === 'q' ? code : code, how); } catch (e) { d = null; }
+  let mbDown = false;
+  try { d = await mbLookup(code, how); } catch (e) { d = null; mbDown = true; }
   // 2) Discogs, through our server (it can be busy: Discogs counts the requests of everybody on Cloudflare)
   if (!d || !d.found) try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code) + (session.kind === 'dischi' && DISC_FMT[discFmt()][2] ? '&format=' + DISC_FMT[discFmt()][2] : '')); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
   catch (e) { d = { found: false, offline: true }; }
+  // 3) eBay: the titles of the listings (written by the sellers: to be checked)
+  if (!d.found && !d.offline && session.kind === 'dischi') try {
+    const [qa, ...qt] = code.split(' — '), words = how === 'q' ? code.replace(' — ', ' ') : code;
+    const r = await fetch(API + '/price?' + (how === 'barcode' && code.length === 13 ? 'isbn=' + code + '&' : '') + 'q=' + encodeURIComponent(words));
+    const e = r.ok ? await r.json() : null, ex = e && e.found && e.examples && e.examples[0];
+    if (ex) d = { found: true, source: 'eBay (da controllare)', ebay: true, artist: how === 'q' && qt.length ? qa : '',
+      title: how === 'q' && qt.length ? qt.join(' ') : ex.title, ebayTitle: ex.title, label: '', catno: how === 'catno' ? code : '', year: '', format: '', country: '', genre: '', cover: '' };
+  } catch (e) {}
   if (!d.found) {
     if (session.kind !== 'dischi' || quiet) return false;       // maybe it is a book after all
     $('fallback').classList.remove('hidden');
     showMessage(d.offline ? 'Nessuna connessione: scrivi tu artista e titolo.' : d.off ? 'La ricerca dei dischi non è ancora attiva (manca la chiave Discogs sul server): scrivi tu artista e titolo.'
+      : mbDown && d.err ? 'MusicBrainz non risponde e Discogs è occupato: riprova tra poco.'
       : how === 'q' ? 'Non lo trovo con questo artista e titolo. Controlla come sono scritti, oppure prova il numero di catalogo.'
       : (how === 'catno' ? 'Il numero di catalogo ' : 'Il codice ') + code + ' non è nei cataloghi (MusicBrainz' + (d.err ? '; Discogs è occupato' : ', Discogs') + '). Prova il numero di catalogo sull\'etichetta, oppure scrivi artista e titolo e tocca «Cerca».', true);
     // to check by hand: what was asked, and a link to the same search on the Discogs site
@@ -1289,13 +1336,14 @@ async function lookupMusic(code, how, quiet) {
   $('foundCard').innerHTML =
     '<div class="card">' + (d.cover ? '<img src="' + clean(d.cover) + '" alt="" onerror="this.remove()">' : '') +
     '<div><strong>' + clean(d.title) + '</strong><br>' + clean(d.artist) +
-    '<br><span style="color:#555">' + [clean(d.format), clean(d.label), clean(d.catno), clean(d.year), clean(d.country)].filter(Boolean).join(' · ') + '</span>' +
+    ([d.format, d.label, d.catno, d.year, d.country].some(Boolean) ? '<br><span style="color:#555">' + [clean(d.format), clean(d.label), clean(d.catno), clean(d.year), clean(d.country)].filter(Boolean).join(' · ') + '</span>' : '') +
     (d.genre ? '<br><span class="tag">' + clean(d.genre) + '</span>' : '') +
     (d.lowest ? '<br><span class="step" style="font-size:12px">Su Discogs: ' + d.forSale + ' in vendita, il più economico ' + eur(d.lowest) + '</span>' : '') +
+    (d.ebayTitle && d.ebayTitle !== d.title ? '<br><span class="step" style="font-size:12px">Annuncio eBay: «' + clean(d.ebayTitle) + '»</span>' : '') +
     '<br><span class="step" style="font-size:12px">Fonte: ' + (d.source || 'Discogs') + '</span></div></div>';
-  showMessage('Trovato su ' + (d.source || 'Discogs') + '. Controlla e salva.');
+  showMessage(d.ebay ? 'Trovato solo su eBay: controlla titolo e artista, poi salva.' : 'Trovato su ' + (d.source || 'Discogs') + '. Controlla e salva.');
   // found on MusicBrainz: ask Discogs only for its prices, when it is free (if it is busy, nothing is shown)
-  if (d.source === 'MusicBrainz' && how !== 'q') {
+  if (d.source === 'MusicBrainz') {
     const item = current, key = how + '=' + encodeURIComponent(code);
     fetch(API + '/music?' + key).then(r => r.ok ? r.json() : null).then(x => {
       if (!x || !x.found || !x.lowest || current !== item) return;
@@ -1325,12 +1373,15 @@ async function marketPrice(isbn, query) {
     if (!d.found) { box.innerHTML = 'Su eBay non ci sono annunci ' + (session.kind === 'dischi' ? 'di questo disco' : 'di questo libro') + ': <strong>prezzo libero</strong>.'; return; }
     lastMarket = d;
     const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
-    const stall = d.stall != null ? d.stall : d.median;
-    box.innerHTML = '<strong>Prezzo da mercatino: ' + eur(stall) + '</strong> <button type="button" class="link" id="useMedian">Usa</button>' +
-      '<br><span class="step" style="font-size:12px">' + (d.avg != null ? 'Media dell\'' + (d.used === false ? 'eBay' : 'usato su eBay') + ' ' + eur(d.avg) + ' meno il ' + Math.round((d.cut || 0.3) * 100) + '%' : 'eBay') +
-      ' · ' + d.found + (d.found === 1 ? ' annuncio trovato' : ' annunci trovati') + (d.by === 'testo' ? ' · cercato per titolo' : '') +
-      ' · prezzi richiesti, spedizione esclusa</span>';
-    $('useMedian').addEventListener('click', () => { $('price').value = String(stall).replace('.', ','); checkValue(); });
+    // the data as it is, nothing taken off: the average, the range, how many listings (everyone decides)
+    const avg = d.avg != null ? d.avg : d.median;
+    box.innerHTML = '<strong>Media eBay: ' + eur(avg) + '</strong> <button type="button" class="link" id="useMedian">Usa</button>' +
+      '<span class="step" style="font-size:12px;display:block;line-height:1.45;margin-top:2px">' +
+      (d.min != null && d.max != null && d.min !== d.max ? 'da ' + eur(d.min) + ' a ' + eur(d.max) + '<br>' : '') +
+      d.found + (d.found === 1 ? ' annuncio trovato' : ' annunci trovati') + '<br>' +
+      (d.ship && (d.ship.free || d.ship.paid) ? d.ship.free + ' con spedizione inclusa, ' + d.ship.paid + ' con spedizione a parte<br>' : '') +
+      (d.by === 'testo' ? 'cercato per titolo<br>' : '') + 'prezzi senza spedizione</span>';
+    $('useMedian').addEventListener('click', () => { $('price').value = String(avg).replace('.', ','); checkValue(); });
     checkValue();
   } catch (e) {
     box.textContent = 'Prezzo di mercato non disponibile (nessuna connessione).';
@@ -1488,7 +1539,7 @@ $('saveButton').addEventListener('click', () => {
     id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10), box: session.box,
     isbn: current.isbn, title: title, author: $('author').value.trim(),
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
-    category: $('category').value || 'libri', format: session.kind === 'dischi' ? DISC_FMT[discFmt()][0] : '',
+    category: $('category').value || 'libri', format: session.kind === 'dischi' ? DISC_FMT[discFmt()][0] : '', sub: session.kind === 'libri' ? bookSub() : '',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
     cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length, until: untilDate()
   };
@@ -1667,7 +1718,7 @@ $('soldMic').addEventListener('click', async () => {
   $('soldMic').textContent = '🎤';
   if (r.texts && r.texts.length) { $('soldSearch').value = r.texts[0]; soldCode = ''; drawSold(); }
 });
-$('soldButton').addEventListener('click', openSold);
+if ($('soldButton')) $('soldButton').addEventListener('click', openSold);
 $('soldBack').addEventListener('click', () => { closeSold(); renderOwnerCard(); openInventory(); });
 // --- Orders (owner) ---------------------------------------------------------------------
 const OSTATE = { new: ['#c2410c', 'Nuovo'], ok: ['#2a81cb', 'Pronto'], done: ['#1f9d55', 'Consegnato'], cancelled: ['#999', 'Annullato'], refused: ['#999', 'Rifiutata'] };
@@ -1689,7 +1740,7 @@ function drawOrders() {
   const euro = x => esc(String(x).replace('.', ',')) + ' €';
   // offers first: they have no market day yet
   const offers = orders.filter(o => o.offer).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
-  const offersHtml = !offers.length ? '' : '<h3 class="oday">💶 Offerte</h3>' + offers.map(o => {
+  const offersHtml = !offers.length ? '' : '<h3 class="oday">Offerte</h3>' + offers.map(o => {
     const st = o.status === 'ok' ? ['#2a81cb', 'Accettata'] : (OSTATE[o.status] || OSTATE.new), wa = String(o.phone || '').replace(/[^0-9]/g, '');
     const waNum = wa.length <= 10 ? '39' + wa : wa;
     const what = (o.items || []).length > 1 ? o.items.map(x => '"' + x.title + '"').join(', ') : '"' + o.title + '"';
@@ -1701,8 +1752,8 @@ function drawOrders() {
       '<br><span style="font-size:17px;font-weight:700;color:#c2410c">Offre ' + euro(o.offer) + '</span>' + (o.price ? ' <span class="step">(prezzo ' + euro(o.price) + ')</span>' : '') +
       '<br>' + esc(o.name) + (o.note ? ' · <em>' + esc(o.note) + '</em>' : '') +
       '<br><span class="ostate" style="background:' + st[0] + '">' + st[1] + '</span></div><div class="acts">' +
-      (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">✓ Accetta</button>' +
-        '<button type="button" data-ost="refused" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">✗ Rifiuta</button>' : '') +
+      (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">Accetta</button>' +
+        '<button type="button" data-ost="refused" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">Rifiuta</button>' : '') +
       (wa && o.status !== 'refused' ? '<a href="https://wa.me/' + waNum + '?text=' + encodeURIComponent(o.status === 'new' || o.status === 'ok' ? msg : 'Ciao ' + o.name + ', ') + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp</a>' : '') +
       (o.status === 'ok' ? '<button type="button" data-ost="done" data-oid="' + o.id + '" style="background:#1f9d55">Venduto</button>' : '') +
       '</div></div>';
@@ -1726,7 +1777,7 @@ function drawOrders() {
           '<br>' + esc(o.name) + (o.note ? ' · <em>' + esc(o.note) + '</em>' : '') +
           '<br><span class="ostate" style="background:' + st[0] + '">' + st[1] + '</span></div><div class="acts">' +
           (wa ? '<a href="https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp</a>' : '') +
-          (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">✓ Pronto</button>' : '') +
+          (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">Pronto</button>' : '') +
           (o.status === 'new' || o.status === 'ok' ? '<button type="button" data-ost="done" data-oid="' + o.id + '" style="background:#1f9d55">Consegnato</button>' +
             '<button type="button" data-ost="cancelled" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">Annulla</button>' : '') +
           '</div></div>';
@@ -2294,7 +2345,7 @@ function itemsHtml(p, liked, owner) {
   liked = liked || [];
   (p.items || []).forEach(b => (groups[b.category || 'libri'] = groups[b.category || 'libri'] || []).push(b));
   return Object.entries(groups).sort((a, b) => (liked.includes(b[0]) - liked.includes(a[0])) || b[1].length - a[1].length).map(([k, list]) =>
-    '<h3 class="rowtitle">' + (PROFILE_CATS[k] || k) + ' <span class="step">(' + list.length + ')</span>' +
+    '<h3 class="rowtitle">' + (owner ? String(PROFILE_CATS[k] || k).replace(/^[^\p{L}\d]+/u, '') : (PROFILE_CATS[k] || k)) + ' <span class="step">(' + list.length + ')</span>' +
       (liked.includes(k) ? ' <span class="step" style="color:#c2410c">★ per te</span>' : '') +
       (owner ? '<button type="button" class="link catopen" data-cat="' + esc(k) + '">Elenco →</button>' : '') + '</h3>' +
     '<div class="prow">' + list.map(b => itemCard(b, wa)).join('') + '</div>').join('');
@@ -2318,7 +2369,7 @@ function renderOwnerCard() {
       (s.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(s.passion) + '</p>' : '') +
       '<p class="step" style="margin:6px 0 0">' + (s.code ? '🟢 Il tuo inventario è online e si aggiorna da solo.'
         : s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p></div></div>' +
-    '<button type="button" class="secondary invlink" id="manageList">📦 Inventario (' + local.items.length + ') →</button>';
+    '<button type="button" class="secondary invlink" id="manageList">Inventario (' + local.items.length + ') →</button>';
   $('manageList').addEventListener('click', openInventory);
 
 }
@@ -2596,14 +2647,21 @@ function openObject(photos, vision) {
   $('objBox').value = session.box || '';
   $('objCategory').value = kindOf().cat; $('objCondition').value = 'Buono';
   $('measures').classList.remove('big');
-  $('dictateMsg').textContent = 'Ti chiedo larghezza, profondità e altezza: misuri e rispondi a voce, in centimetri.';
+  $('dictateMsg').textContent = '';
   showObjPhotos();
   show('screenObject');
   if (vision && vision.words.length) applyVision(vision);
-  else $('objGuess').textContent = vision && vision.note ? vision.note + ' Scrivi tu che cos\'è.' : 'Scrivi tu che cos\'è.';
+  else $('objGuess').textContent = vision && vision.note ? vision.note + '' : '';
   if (session.mode === 'single') { $('measures').classList.add('big'); }
 }
-function showObjPhotos() { $('objPreview').innerHTML = objPhotos.map(p => '<img src="' + p.thumb + '" alt="">').join(''); }
+// each photo with a small X: tap it to throw the photo away and take it again
+function showObjPhotos() { $('objPreview').innerHTML = objPhotos.map((p, i) => '<span class="ph"><img src="' + p.thumb + '" alt=""><button type="button" class="phx" data-i="' + i + '" aria-label="Elimina la foto">×</button></span>').join(''); }
+$('objPreview').addEventListener('click', e => {
+  const x = e.target.closest('.phx'); if (!x) return;
+  objPhotos.splice(Number(x.dataset.i), 1);
+  showObjPhotos();
+  if (camStep === 'full') drawFullBar();
+});
 // each "Indietro" goes one step back, not to the start
 $('objBack').addEventListener('click', () => {
   // back to the camera, keeping the photos already taken
@@ -2649,13 +2707,13 @@ function applyVision(d) {
   $('objGuess').textContent = 'Mi sembra: ' + (d.guess || d.words[0]) + '. Controlla e correggi se serve.';
   if (FURNITURE.test([...(d.entities || []), ...(d.labels || [])].join(' '))) {
     $('measures').classList.add('big');
-    $('dictateMsg').textContent = 'È un mobile: tocca 🎤 e dimmi le misure, in centimetri, una alla volta.';
+    $('dictateMsg').textContent = 'È un mobile: aggiungi le misure.';
   }
 }
 async function recognize(img) {
   $('objGuess').textContent = 'Riconosco l\'oggetto…';
   const d = await askVision(img);
-  if (d.words.length) applyVision(d); else $('objGuess').textContent = d.note + ' Scrivi tu che cos\'è.';
+  if (d.words.length) applyVision(d); else $('objGuess').textContent = d.note + '';
 }
 
 // --- Measures by voice: the phone asks, you measure and answer ---------------------
@@ -2729,16 +2787,16 @@ $('dictate').addEventListener('click', async () => {
       const r = await listen();
       if (r.error === 'not-allowed' || r.error === 'service-not-allowed' || r.error === 'start') {
         $('dictateMsg').textContent = tries || id !== 'objW' ? 'Tocca di nuovo 🎤 per la prossima misura.' : 'Il telefono non mi fa usare il microfono: controlla il permesso, o scrivi le misure.';
-        dictating = false; $('dictate').textContent = '🎤 Detta le misure'; return;
+        dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure'; return;
       }
       for (const t of r.texts) { got = toCm(t); if (!isNaN(got) && got > 0) break; got = NaN; }
     }
-    if (isNaN(got)) { $('dictateMsg').textContent = 'Non ho capito la ' + name.toLowerCase() + ': scrivila nella casella, poi tocca 🎤 per continuare.'; $(id).focus(); dictating = false; $('dictate').textContent = '🎤 Detta le misure'; return; }
+    if (isNaN(got)) { $('dictateMsg').textContent = 'Non ho capito la ' + name.toLowerCase() + ': scrivila nella casella, poi tocca 🎤 per continuare.'; $(id).focus(); dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure'; return; }
     $(id).value = String(got).replace('.', ',');
   }
   await say('Fatto: ' + ['objW', 'objD', 'objH'].map(id => $(id).value).join(' per ') + ' centimetri.');
   $('dictateMsg').textContent = 'Misure prese. Controlla le caselle.';
-  dictating = false; $('dictate').textContent = '🎤 Detta le misure';
+  dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure';
 });
 $('objPhotos').addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, MAX_PHOTOS - objPhotos.length);
