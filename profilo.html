@@ -56,7 +56,27 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v13)</p>
+<p class="step">Il mio Ribello (v16)</p>
+
+<!-- Access with an email: a code by email; the same stall and inventory on any phone -->
+<div class="setup" id="accesso">
+  <h3 style="margin:0 0 8px">Accesso</h3>
+  <div id="authIn" class="hidden"><p class="step" style="margin:0">Sei entrato come <strong id="authMail"></strong>.</p>
+    <p class="step" id="authTrial" style="margin:4px 0 0"></p>
+    <button type="button" class="linkbtn" id="authOut" style="margin-top:6px">Esci</button></div>
+  <div id="authForm">
+    <label class="flabel" for="authEmail">La tua email</label>
+    <input class="finput" id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" placeholder="es. mario@gmail.com">
+    <p class="step" style="margin:6px 0 0">Il primo mese è gratuito. Dopo, per restare su Ribello, servirà un abbonamento.</p>
+    <button type="button" class="donebtn" id="authSend" style="margin-top:8px">Mandami il codice</button>
+    <div id="authCodeBox" class="hidden">
+      <label class="flabel" for="authCode">Codice ricevuto per email</label>
+      <input class="finput" id="authCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 cifre">
+      <button type="button" class="donebtn" id="authGo" style="margin-top:8px">Entra</button>
+    </div>
+  </div>
+  <p class="step" id="authMsg" style="margin:6px 0 0"></p>
+</div>
 
 <!-- Who you are: what the others see next to your things -->
 <div class="setup">
@@ -68,6 +88,8 @@
   </div>
   <label class="flabel" for="pName">Nome (il tuo o quello del banco)</label>
   <input class="finput" id="pName" maxlength="60" placeholder="es. Mario Rossi">
+  <label class="flabel" for="pKind">Vendi come</label>
+  <select class="finput" id="pKind"><option value="privato">Privato</option><option value="piva">Partita IVA</option><option value="riuso">Associazione o centro di riuso</option></select>
   <label class="flabel" for="pPassion">Esperto di (facoltativo)</label>
   <input class="finput" id="pPassion" maxlength="120" placeholder="es. monete, gialli, vinili">
   <label class="flabel sw" for="pAppraise">🔎 Sei disponibile a dare valutazioni?
@@ -222,7 +244,7 @@ $('mkChosen').addEventListener('click', e => {
   myMarkets = myMarkets.filter(x => x !== b.dataset.rm); drawChosen();
 });
 drawChosen();
-$('pName').value = me.name || ''; $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise;
+$('pName').value = me.name || ''; $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pKind').value = ['privato', 'piva', 'riuso'].includes(me.kind) ? me.kind : 'privato'; $('pAppraise').checked = !!me.appraise;
 $('pWhatsapp').value = me.whatsapp || ''; $('pTelegram').value = me.telegram || '';
 $('pClears').checked = !!me.clears; $('pClearArea').value = me.clearArea || ''; $('pClearFir').checked = !!me.clearFir;
 $('clearMore').classList.toggle('hidden', !me.clears);
@@ -256,10 +278,70 @@ $('stallInput').addEventListener('change', async e => {
   e.target.value = ''; drawShots();
 });
 drawShots();
+// --- Access with an email --------------------------------------------------------------------
+function drawAuth() {
+  const s = loadSeller(), inside = !!(s.email && !s.authToken && s.code) || !!(s.email && s.authToken);
+  $('authIn').classList.toggle('hidden', !inside); $('authForm').classList.toggle('hidden', inside);
+  $('authMail').textContent = s.email || '';
+  const until = s.trialUntil ? new Date(s.trialUntil) : null;
+  $('authTrial').textContent = until ? 'Periodo gratuito fino al ' + until.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) + '. Dopo servirà un abbonamento.' : '';
+  $('authOut').classList.toggle('hidden', !!s.authToken);   // not tied to a stall yet: nothing online to come back to
+}
+async function authPost(path, body, secret) {
+  const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(secret ? { 'Authorization': 'Bearer ' + secret } : {}) }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || ('errore ' + r.status));
+  return d;
+}
+$('authSend').addEventListener('click', async () => {
+  const email = $('authEmail').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) { $('authMsg').textContent = 'Scrivi un\'email valida.'; return; }
+  $('authMsg').textContent = 'Mando il codice…'; $('authSend').disabled = true;
+  try { await authPost('/auth/start', { email }); $('authCodeBox').classList.remove('hidden'); $('authCode').focus();
+    $('authMsg').textContent = 'Codice mandato a ' + email + '. Se non lo vedi, guarda nello spam.'; }
+  catch (e) { $('authMsg').textContent = 'Non riesco: ' + e.message; }
+  $('authSend').disabled = false;
+});
+$('authGo').addEventListener('click', async () => {
+  const email = $('authEmail').value.trim().toLowerCase(), code = $('authCode').value.replace(/\D/g, '');
+  if (code.length !== 6) { $('authMsg').textContent = 'Il codice ha 6 cifre.'; return; }
+  $('authMsg').textContent = 'Controllo…';
+  try {
+    const d = await authPost('/auth/verify', { email, code });
+    const s = loadSeller();
+    if (d.seller) {
+      // this email already has a stall: bring back the profile and the inventory on this phone
+      saveSeller({ ...s, email, code: d.seller, secret: d.secret, authToken: undefined, trialUntil: d.trialUntil || '' });
+      $('authMsg').textContent = 'Bentornato! Recupero il tuo banco…';
+      const c = await (await fetch(API + '/catalog/' + d.seller)).json();
+      const keep = ['name', 'markets', 'whatsapp', 'telegram', 'passion', 'town', 'kind', 'appraise', 'stallPhotos', 'avatar', 'clears', 'clearArea', 'clearFir'];
+      const x = loadSeller(); keep.forEach(k => { if (c[k] !== undefined) x[k] = c[k]; }); saveSeller(x);
+      let mine = []; try { mine = JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) {}
+      const have = new Set(mine.map(i => String(i.id)));
+      (c.items || []).forEach(i => { if (!have.has(String(i.id))) mine.push({ ...i, price: i.price == null ? '' : String(i.price) }); });
+      try { localStorage.setItem('ribello.inventory', JSON.stringify(mine)); } catch (e) {}
+      location.reload();
+      return;
+    }
+    // new email: if this phone already has a stall, tie them now; otherwise when the stall goes online
+    saveSeller({ ...s, email, authToken: d.token, trialUntil: d.trialUntil || '' });
+    if (s.code && s.secret) {
+      try { await authPost('/auth/link', { email, token: d.token, seller: s.code }, s.secret); const y = loadSeller(); delete y.authToken; saveSeller(y); } catch (e) {}
+    }
+    $('authMsg').textContent = 'Fatto: sei entrato. Con questa email ritrovi il tuo banco su ogni telefono.';
+    drawAuth();
+  } catch (e) { $('authMsg').textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.'; }
+});
+$('authOut').addEventListener('click', () => {
+  if (!confirm('Esci da questo telefono? Inventario e banco restano salvati online: li ritrovi rientrando con la tua email.')) return;
+  ['ribello.seller', 'ribello.inventory', 'ribello.sold'].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+  location.reload();
+});
+drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), appraise: $('pAppraise').checked, stallPhotos: me.stallPhotos,
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
     markets: myMarkets.slice(), clears: $('pClears').checked, clearArea: $('pClears').checked ? $('pClearArea').value.trim() : '', clearFir: $('pClears').checked && $('pClearFir').checked };
   saveSeller(s);
@@ -273,7 +355,7 @@ async function saveWho() {
   $('whoMsg').textContent = 'Aggiorno il tuo banco online…';
   try {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     saveSeller({ ...loadSeller(), published: (await r.json()).updated });

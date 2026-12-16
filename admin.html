@@ -39,7 +39,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v9) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa</a></p>
+<p class="step noprint">Organizzatore (v10) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -80,6 +80,8 @@
   <div id="pending"></div>
   <h2 style="margin-top:28px">Già sulla mappa (<span id="nPlaces">0</span>)</h2>
   <div id="places"></div>
+  <h2 style="margin-top:28px">Iscritti e periodo gratuito (<span id="nAccounts">0</span>)</h2>
+  <div id="accounts"></div>
   <h2 style="margin-top:28px">Suggerimenti sull'app (<span id="nFeedback">0</span>)</h2>
   <div id="feedback"></div>
   <button class="grey" id="logout">Esci</button>
@@ -179,6 +181,25 @@ $('mAdd').addEventListener('click', async () => {
   loadBookings();
 });
 
+// who signed in with an email: their free period, and buttons to make it longer
+async function loadAccounts() {
+  const { status, d } = await api('/admin/accounts');
+  if (status !== 200) return;
+  $('nAccounts').textContent = d.accounts.length;
+  const day = x => x ? new Date(x).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  $('accounts').innerHTML = d.accounts.length ? d.accounts.map(a => '<div class="card"><strong>' + clean(a.email) + '</strong>' +
+    (a.seller ? ' · banco <a href="venditore.html#' + clean(a.seller) + '" style="color:#c2410c">' + clean(a.seller) + '</a>' : ' · <span class="step">non ancora online</span>') +
+    '<div class="step">Dal ' + day(a.start) + ' · gratis fino al <strong>' + day(a.until) + '</strong>' + (Date.parse(a.until) < Date.now() ? ' (scaduto)' : '') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px">' + [[30, '+1 mese'], [90, '+3 mesi'], [180, '+6 mesi']].map(([n, t]) =>
+      '<button type="button" class="grey" data-acc="' + clean(a.email) + '" data-days="' + n + '" style="width:auto;padding:6px 12px;margin:0">' + t + '</button>').join('') + '</div></div>').join('')
+    : '<p class="step">Ancora nessuno.</p>';
+}
+$('accounts').addEventListener('click', async e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  b.disabled = true;
+  await api('/admin/accounts/' + encodeURIComponent(b.dataset.acc), 'POST', { days: Number(b.dataset.days) });
+  loadAccounts();
+});
 async function loadFeedback() {
   const { status, d } = await api('/admin/feedback');
   if (status !== 200) return;
@@ -192,7 +213,7 @@ async function load() {
   if (status !== 200) { $('loginMsg').textContent = 'Il server non risponde (' + status + ').'; return; }
   try { localStorage.setItem(KEY, key); } catch (e) {}
   $('login').style.display = 'none'; $('panel').style.display = 'block';
-  loadBookings(); loadFeedback();
+  loadBookings(); loadFeedback(); loadAccounts();
   $('nPending').textContent = d.reports.length; $('nPlaces').textContent = d.places.length;
   $('pending').innerHTML = d.reports.length ? d.reports.map(r => {
     const id = r.id;

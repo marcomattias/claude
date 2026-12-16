@@ -176,7 +176,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v113) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v114) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -1947,7 +1947,7 @@ async function syncNow() {
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json().catch(() => ({}));
@@ -2158,6 +2158,15 @@ function slugify(t) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
 }
 // "Metti online": one tap; who you are and where you sell come from "Il mio Ribello"
+// access with an email (Il mio Ribello): once the stall exists, the email finds it again on any phone
+async function linkEmail() {
+  const s = loadSeller(); if (!s.code || !s.secret || !s.authToken || !s.email) return;
+  try {
+    const r = await fetch(API + '/auth/link', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
+      body: JSON.stringify({ email: s.email, token: s.authToken, seller: s.code }) });
+    if (r.ok) { const x = loadSeller(); delete x.authToken; saveSeller(x); }
+  } catch (e) {}
+}
 async function goOnline(auto) {
   const s = loadSeller();
   if (s.code && s.secret) { syncNow(); return; }
@@ -2174,13 +2183,14 @@ async function goOnline(auto) {
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (r.status === 403 && auto) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a> e i tuoi oggetti andranno online.'; $('message').className = 'warning'; return; }
     if (r.status === 403) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>.'; $('message').className = 'warning'; return; }
     if (!r.ok) throw new Error(r.status);
     const d = await r.json().catch(() => ({}));
     saveSeller({ ...loadSeller(), code, secret, published: d.updated });
+    linkEmail();          // signed in with an email before having a stall: tie the email to it
     await sendPhotos(code, secret);
     if ($('screenStart').classList.contains('active')) renderOwnerCard();
   } catch (e) { try { localStorage.setItem('ribello.dirty', '1'); } catch (err) {} }
@@ -2275,7 +2285,7 @@ $('publishButton').addEventListener('click', async () => {
   try {
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
+      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 403) {
       $('publishResult').textContent = 'Il codice "' + code + '" è già di un altro banco: cambia il nome.';
