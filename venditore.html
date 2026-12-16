@@ -189,7 +189,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v126) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v128) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -414,7 +414,7 @@
         <input id="isbn" placeholder="oppure detta o scrivi l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0">
         <button id="searchButton" style="flex:none;margin:0">Cerca</button>
       </div>
-      <p class="step" id="manualHint" style="margin:12px 0 0;font-weight:700">oppure inserisci manualmente:</p>
+      <button type="button" id="manualHint" style="display:block;width:100%;margin-top:12px;background:#fff;color:#c2410c;border:2px solid #c2410c">Oppure inserisci manualmente</button>
     </div>
 
     <div id="foundCard"></div>
@@ -422,6 +422,7 @@
     <button type="button" class="link hidden" id="notThis" style="margin:0 0 8px">Non è questo? Ricomincia la ricerca</button>
 
 
+    <div id="titleBox">
     <label for="title">Titolo</label>
     <input id="title" placeholder="Scrivi o detta il titolo">
     <div id="issueRow" class="hidden"><label for="issue">Numero</label>
@@ -432,6 +433,7 @@
     <button type="button" class="secondary hidden" id="ebayImg">🔎 Cerca la copertina su eBay</button>
     <div id="ebayHits"></div>
     <button type="button" class="secondary hidden" id="discSearch">🔎 Cerca artista e titolo</button>
+    </div>
     <label for="category" class="hidden">Categoria</label>
     <select id="category" class="hidden">
       <option value="libri">Libri</option>
@@ -619,7 +621,7 @@ function show(screenId) {
     $('isbnLabel').textContent = disc ? 'Codice a barre o numero di catalogo' : 'ISBN';
     $('liveButton').textContent = disc ? 'Inquadra il nr. di catalogo' : 'Inquadra il codice ISBN';
     $('codeHint').textContent = disc ? 'Inquadra il nr. di catalogo' : 'Inquadra il codice ISBN';
-    $('manualHint').textContent = 'oppure inserisci manualmente:';
+    $('manualHint').textContent = 'Oppure inserisci manualmente';
     $('isbn').placeholder = disc ? 'oppure detta o scrivi il nr. di catalogo' : 'oppure detta o scrivi l\'ISBN';
     $('discSearch').classList.add('hidden');      // title/author search: it opens only if the code is not found (or you type them)
     $('discSearch').textContent = disc ? '🔎 Cerca artista e titolo' : '🔎 Cerca titolo e autore';
@@ -632,6 +634,18 @@ function show(screenId) {
   showMessage('');
   window.scrollTo(0, 0);
 }
+
+// not found: title and author stay closed behind «Oppure inserisci manualmente»; a tap opens them
+function syncManual() {
+  const closed = !$('fallback').classList.contains('hidden') && !current.manualOpen && !$('title').value.trim() && !$('foundCard').innerHTML.trim();
+  $('titleBox').classList.toggle('hidden', closed);
+  $('manualHint').classList.toggle('hidden', !closed);
+}
+function openManual() { current.manualOpen = true; syncManual(); }
+$('manualHint').addEventListener('click', () => { openManual(); if (scanning) { clearTimeout(autoLiveTimer); stopScan(); } $('title').focus(); });
+new MutationObserver(syncManual).observe($('fallback'), { attributes: true, attributeFilter: ['class'] });
+new MutationObserver(syncManual).observe($('foundCard'), { childList: true });
+$('title').addEventListener('input', syncManual);
 
 function newBook() {
   if (typeof endLabel === 'function') endLabel();
@@ -924,7 +938,8 @@ function drawDiscFmt() {
   const v = $('shootVideo'), box = v.parentElement, gd = $('shootGuide');
   box.classList.toggle('fmt', on);
   if (!on) { v.style.width = v.style.height = ''; box.style.width = box.style.height = box.style.marginLeft = box.style.borderRadius = ''; gd.style.left = gd.style.top = gd.style.width = gd.style.height = gd.style.right = gd.style.bottom = ''; return; }
-  const a = single ? Number(shotShape()) : book ? 0.7 : DISC_FMT[discFmt()][1];
+  let a = single ? Number(shotShape()) : book ? 0.7 : DISC_FMT[discFmt()][1];
+  if (disc && discFmt() === 'cassetta' && camStep === 'cover') a = 1 / a;   // cassette: the cover (the card) standing up, the back lying down
   // small things (cassettes): a wider view and a smaller frame, so the phone stays further away and keeps focus
   // the view shows the whole camera picture (tall on a phone), the same on cover and back: more room around the
   // record; the red frame keeps its size (cassettes: a smaller frame, so the phone stays further away)
@@ -1372,7 +1387,7 @@ function periodical(code) {
   } else {
     $('title').value = '';
     showMessage('Codice da edicola (fumetto o rivista): la testata non la conosco ancora. Scrivi il titolo, per esempio Tex, e il numero. Dalla prossima volta la riconosco da solo.');
-    setTimeout(() => $('title').focus(), 50);
+    openManual(); setTimeout(() => $('title').focus(), 50);
   }
 }
 
@@ -1491,7 +1506,7 @@ async function lookupMusic(code, how, quiet) {
   if (!d.found) {
     if (session.kind !== 'dischi' || quiet) return false;
     $('discSearch').classList.remove('hidden'); $('ebayImg').classList.toggle('hidden', !current.bigs[0]);       // not found by code: eBay by the cover, or title and artist
-    if (current.autoLiveDone) $('author').focus(); else if (how !== 'q') autoLive();   // 1st miss: the live camera; then title and artist       // maybe it is a book after all
+    if (current.autoLiveDone) { openManual(); $('author').focus(); } else if (how !== 'q') autoLive();   // 1st miss: the live camera; then title and artist       // maybe it is a book after all
     $('fallback').classList.remove('hidden');
     showMessage(d.offline ? 'Nessuna connessione: scrivi tu artista e titolo.' : d.off ? 'La ricerca dei dischi non è ancora attiva (manca la chiave Discogs sul server): scrivi tu artista e titolo.'
       : mbDown && d.err ? 'MusicBrainz non risponde e Discogs è occupato: riprova tra poco.'
