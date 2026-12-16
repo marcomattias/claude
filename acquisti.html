@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acquisti · Ribello</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; color: #222; }
+  h1 { color: #c2410c; margin: 0; font-size: 28px; }
+  .step { color: #777; font-size: 13px; margin: 0 0 12px; }
+  .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; cursor: pointer; font-family: inherit; }
+  /* one box per part, the same style as the other pages */
+  .box { border: 2px solid #c2410c; border-radius: 12px; padding: 12px; margin: 14px 0; }
+  .box h2 { font-size: 18px; margin: 0 0 6px; color: #c2410c; }
+  .box p { margin: 0; color: #555; font-size: 14px; }
+  .big { display: block; text-align: center; margin-top: 10px; padding: 12px; border-radius: 10px; background: #c2410c; color: #fff; text-decoration: none; font-weight: 700; font-size: 16px; }
+  .addrow { display: flex; gap: 8px; margin-top: 10px; }
+  .addrow input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; }
+  .addrow button { flex: none; font-size: 16px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; font-family: inherit; }
+  .saved { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #f1f1f1; }
+  .saved a { flex: 1; color: #222; text-decoration: none; font-weight: 700; }
+  .x { background: none; border: 0; font-size: 20px; color: #999; padding: 4px 6px; cursor: pointer; }
+</style>
+</head>
+<body>
+<p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
+<h1>Acquisti</h1>
+<p class="step">Acquisti (v1) · tutto quello che fai da compratore</p>
+
+<div class="box">
+  <h2>❤️ La mia lista</h2>
+  <p id="wishInfo">Le cose che vuoi prendere, divise per venditore.</p>
+  <a class="big" href="lista.html" id="wishLink">Apri la mia lista</a>
+</div>
+
+<div class="box">
+  <h2>🔎 Ricerche salvate</h2>
+  <p>Le cose che cerchi sempre. Ti avviseremo con la 🔔 quando arriva qualcosa di nuovo.</p>
+  <div class="addrow">
+    <input id="newSearch" placeholder="es. vinili dei Beatles" autocomplete="off">
+    <button type="button" id="addSearch">Salva</button>
+  </div>
+  <div id="searches"></div>
+</div>
+
+<div class="box">
+  <h2>🧾 Offerte e ordini</h2>
+  <p>Qui troverai le offerte e gli ordini che fai ai venditori, con le loro risposte.</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const KEY = 'ribello.savedSearches';
+function load() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+function save(l) { try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (e) {} }
+
+// how many things are in the list (the ones not taken yet)
+try {
+  const n = (JSON.parse(localStorage.getItem('ribello.wish')) || []).filter(x => !x.taken).length;
+  if (n) { $('wishInfo').textContent = n === 1 ? 'Hai 1 cosa nella lista.' : 'Hai ' + n + ' cose nella lista.'; $('wishLink').textContent = 'Apri la mia lista (' + n + ')'; }
+} catch (e) {}
+
+// saved searches: each one opens the same search as the Home
+function draw() {
+  $('searches').innerHTML = load().map((q, i) =>
+    '<div class="saved"><a href="mappa.html#cerca=' + encodeURIComponent(q) + '">' + esc(q) + '</a>' +
+    '<button type="button" class="x" data-i="' + i + '" aria-label="Togli">✕</button></div>').join('');
+}
+function add() {
+  const q = $('newSearch').value.trim();
+  if (!q) return $('newSearch').focus();
+  const l = load().filter(x => x.toLowerCase() !== q.toLowerCase());
+  l.unshift(q); save(l.slice(0, 30)); $('newSearch').value = ''; draw();
+}
+$('addSearch').addEventListener('click', add);
+$('newSearch').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+$('searches').addEventListener('click', e => {
+  const i = e.target.dataset.i; if (i == null) return;
+  const l = load(); l.splice(Number(i), 1); save(l); draw();
+});
+draw();
+</script>
+</body>
+</html>

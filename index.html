@@ -42,13 +42,21 @@
   .newmk { position: relative; margin: 4px 0 10px; padding: 12px 36px 12px 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 15px; }
   .newmk a { color: #1d4ed8; font-weight: 700; }
   .newmk .x { position: absolute; top: 6px; right: 6px; background: none; border: 0; font-size: 20px; color: #64748b; cursor: pointer; }
+  .bell { position: relative; background: none; border: 0; font-size: 26px; padding: 2px 4px; cursor: pointer; line-height: 1; }
+  .bell .badge { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+  .hidden { display: none !important; }
+  .bellnote { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; font-size: 14px; color: #555; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
 <body>
 <div class="top">
   <div>
-    <h1>Ribello</h1>
+    <div style="display:flex;align-items:center;gap:10px">
+      <h1>Ribello</h1>
+      <!-- notifications: one bell, a number when something is new -->
+      <button type="button" class="bell" id="bell" aria-label="Notifiche">🔔<span class="badge hidden" id="bellN"></span></button>
+    </div>
     <p class="payoff">L'unica novità nel mondo dell'usato</p>
   </div>
   <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
@@ -56,7 +64,8 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v23)</p>
+<p class="step">Home (v24)</p>
+<p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -66,6 +75,7 @@
 <nav class="chips">
   <a class="chip" href="mappa.html#mappa">Mercatini</a>
   <a class="chip" href="venditore.html">Vendite</a>
+  <a class="chip" href="acquisti.html">Acquisti</a>
   <a class="chip" id="wishChip" href="lista.html" style="display:none">❤️ La mia lista</a>
   <a class="chip" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
   <a class="chip" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
@@ -208,14 +218,22 @@ async function newMarkets() {
     .map(x => ({ ...x, km: pos && x.lat != null ? kmBetween([pos.lat, pos.lng], [x.lat, x.lng]) : null }))
     .filter(x => x.km === null || x.km <= radius)
     .sort((a, b) => (a.km ?? 999) - (b.km ?? 999)).slice(0, 2);
+  bellCount(fresh.length);
   $('newMarkets').innerHTML = fresh.map(x => '<div class="newmk"><button type="button" class="x" data-seen="' + esc(x.id) + '" aria-label="Chiudi">✕</button>' +
     '📢 <strong>Nuovo mercatino vicino a te</strong><br>' + esc(x.name) + ' · ' + esc(x.city) + (x.km !== null ? ' · ' + Math.round(x.km) + ' km' : '') +
     (x.when ? '<br><span style="color:#555">' + esc(x.when) + '</span>' : '') + '<br><a href="mappa.html#mappa">Vedi sulla mappa →</a></div>').join('');
 }
+// the bell: how many news; a tap shows them (or says there are none yet)
+function bellCount(n) { $('bellN').textContent = n; $('bellN').classList.toggle('hidden', !n); }
+$('bell').addEventListener('click', () => {
+  if (Number($('bellN').textContent) > 0) $('newMarkets').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  else $('bellNote').classList.toggle('hidden');
+});
 document.getElementById('newMarkets').addEventListener('click', e => {
   const id = e.target.dataset.seen; if (!id) return;
   try { const s = JSON.parse(localStorage.getItem('ribello.seenMarkets')) || []; s.push(id); localStorage.setItem('ribello.seenMarkets', JSON.stringify(s.slice(-200))); } catch (err) {}
   e.target.closest('.newmk').remove();
+  bellCount(document.querySelectorAll('.newmk').length);
 });
 setTimeout(newMarkets, 0);
 // "La mia lista" appears once something is saved in it
