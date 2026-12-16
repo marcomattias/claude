@@ -10,7 +10,10 @@
   body { font-family: system-ui, sans-serif; max-width: 760px; margin: 16px auto; padding: 0 16px 40px; color: #1a1a1a; }
   h1 { color: #c2410c; margin: 0 0 4px; }
   .step { color: #555; font-size: 15px; }
-  #map { height: 50vh; min-height: 320px; border-radius: 8px; border: 1px solid #ddd; margin-top: 12px; }
+  #map { height: 130px; border-radius: 8px; border: 1px solid #ddd; margin-top: 4px; transition: height .2s; }
+  #map.big { height: 60vh; min-height: 320px; }
+  .maptoggle { display: block; margin: 4px 0 8px auto; background: none; border: 0; color: #c2410c; font-weight: 700; font-size: 15px; text-decoration: underline; cursor: pointer; font-family: inherit; }
+  .tabs .reporttab { flex: 1; background: #c2410c; color: #fff; font-weight: 700; }
   .nextbar { background: #c2410c; color: #fff; font-weight: 700; font-size: 17px; border-radius: 8px; padding: 8px 12px; margin: 4px 0 6px; }
   .nextbar.open { background: #1f9d55; }
   .nextbar::first-letter { text-transform: uppercase; }
@@ -160,16 +163,18 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v52)</p>
+  <p class="step">Mercatini (v53)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
+    <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
     <button class="tab" id="tabCal" style="display:none">Calendario</button>
     <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
   </nav>
 
-  <button id="openReport" class="reportbtn" style="margin:8px 0 10px">＋ Segnala un mercatino, un negozio dell'usato o un centro del riuso</button>
+  <!-- the map starts small (the markets are seen at once); "Apri la mappa" makes it big -->
   <div id="map" role="img" aria-label="Mappa dei mercatini"></div>
+  <button type="button" id="mapToggle" class="maptoggle">Apri la mappa</button>
   <p class="legend" id="legend">
     <button type="button" class="tchip on" data-type="mercatino"><span class="dot" style="background:#2a81cb"></span>Mercatini</button>
     <button type="button" class="tchip on" data-type="negozio"><span class="dot" style="background:#7c3aed"></span>Negozi dell'usato</button>
@@ -919,6 +924,11 @@ function openReport() {
   if (pickMap) setTimeout(() => pickMap.invalidateSize(), 50);
 }
 document.getElementById('openReport').addEventListener('click', () => { reportFromOutside = false; openReport(); });
+document.getElementById('mapToggle').addEventListener('click', () => {
+  const m = document.getElementById('map'), big = m.classList.toggle('big');
+  document.getElementById('mapToggle').textContent = big ? 'Chiudi la mappa' : 'Apri la mappa';
+  setTimeout(() => { try { window.map.invalidateSize(); } catch (e) {} }, 250);
+});
 // invite the organizer: WhatsApp opens, you choose the contact
 document.getElementById('inviteOrg').href = 'https://wa.me/?text=' + encodeURIComponent(
   'Ciao! Ho visto il tuo mercatino e ti consiglio Ribello: mappa dei mercatini dell\'usato, prenotazioni degli espositori e oggetti dei venditori. ' +
@@ -1360,7 +1370,8 @@ function showView(v) {
   document.getElementById('search').style.display = v === 'search' ? 'block' : 'none';
   if (v === 'search') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
-  document.getElementById('openReport').style.display = v === 'map' ? 'block' : 'none';
+  document.getElementById('openReport').style.display = v === 'map' ? '' : 'none';
+  document.getElementById('mapToggle').style.display = v === 'map' || v === 'cal' ? '' : 'none';
   document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
   document.getElementById('legend').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
   document.getElementById('filters').style.display = v === 'map' ? 'block' : 'none';
