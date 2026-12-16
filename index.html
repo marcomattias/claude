@@ -64,9 +64,13 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v24)</p>
+<p class="step">Home (v25)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
+<div id="homeCats" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">
+  <button type="button" class="like on" data-cat="">Tutto</button><button type="button" class="like" data-cat="libri">Libri</button>
+  <button type="button" class="like" data-cat="musica">Musica</button><button type="button" class="like" data-cat="oggetti">Oggetti</button>
+</div>
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
   <button type="submit">Cerca</button>
@@ -106,9 +110,18 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&am
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+// what you look for: everything, or only books / music / objects (the search then looks only there)
+let homeCat = '';
+const HOME_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+$('homeCats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  homeCat = b.dataset.cat;
+  document.querySelectorAll('#homeCats .like').forEach(x => x.classList.toggle('on', x === b));
+  $('q').placeholder = HOME_PH[homeCat]; $('q').focus();
+});
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();
-  location.href = 'mappa.html#cerca=' + encodeURIComponent($('q').value.trim());
+  location.href = 'mappa.html#cerca=' + encodeURIComponent($('q').value.trim()) + (homeCat ? '&cat=' + homeCat : '');
 });
 // the Organizzatore button only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}

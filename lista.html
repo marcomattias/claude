@@ -35,9 +35,10 @@
 </style>
 </head>
 <body>
-<p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
+<!-- back one step (where you came from) and, apart, the Home -->
+<p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="acquisti.html" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>❤️ La mia lista</h1>
-<p class="step">La mia lista (v3) · le cose che vuoi prendere, divise per venditore</p>
+<p class="step">La mia lista (v5) · le cose che vuoi prendere, con dove e quando trovarle</p>
 <div id="list"></div>
 
 <script>
@@ -49,24 +50,67 @@ const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
 function load() { try { return JSON.parse(localStorage.getItem(WISH)) || []; } catch (e) { return []; } }
 function save(l) { try { localStorage.setItem(WISH, JSON.stringify(l)); } catch (e) {} }
 function buyer() { try { return JSON.parse(localStorage.getItem('ribello.buyer')) || {}; } catch (e) { return {}; } }
+// when each place is open (the same rules as the Mercatini page)
+const MARKET_RULES = {
+  'bastia': { type: 'weekly', weekdays: [6], skip: ['2026-12-26'] }, 'pissignano': { type: 'monthly', sunday: 1 },
+  'arezzo': { type: 'monthly', sunday: 1, saturdayBefore: true }, 'spoleto': { type: 'monthly', sunday: 2 },
+  'todi': { type: 'monthly', sunday: 2 }, 'santa-maria': { type: 'monthly', sunday: 2 },
+  'terni': { type: 'monthly', sunday: 2, saturdayBefore: true, exceptMonths: [7, 8] }, 'orvieto': { type: 'monthly', sunday: 3 },
+  'passignano': { type: 'monthly', sunday: 3 }, 'bevagna': { type: 'monthly', sunday: 3 },
+  'gubbio': { type: 'monthly', sunday: 3, exceptMonths: [5] }, 'citta-di-castello': { type: 'monthly', sunday: 3 },
+  'cortona': { type: 'monthly', sunday: 4 }, 'trevi': { type: 'monthly', sunday: 4 },
+  'perugia': { type: 'monthly', sunday: 'last', saturdayBefore: true }
+};
+function mSunday(r, d) {
+  if (d.getDay() !== 0 || (r.exceptMonths && r.exceptMonths.includes(d.getMonth() + 1))) return false;
+  const last = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getMonth() !== d.getMonth();
+  return r.sunday === 'last' ? last : r.sunday === Math.ceil(d.getDate() / 7);
+}
+function mIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function mIsDay(r, d) {
+  if (r.skip && r.skip.includes(mIso(d))) return false;
+  if (r.type === 'weekly') return r.weekdays.includes(d.getDay());
+  if (mSunday(r, d)) return true;
+  return !!(r.saturdayBefore && d.getDay() === 6 && mSunday(r, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)));
+}
+function nextMarketDays(ids, days = 30) {
+  const out = [], t = new Date();
+  for (let a = 0; a <= days; a++) {
+    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + a);
+    (ids || []).forEach(id => { const r = MARKET_RULES[id]; if (r && mIsDay(r, d)) out.push([d, id]); });
+  }
+  return out;
+}
 const gone = {};        // seller -> Set of item ids no longer online
 
+function whenWhere(markets) {
+  // one line per place, with its days in the next 30 days (the place you can go first on top)
+  const l = nextMarketDays((markets || []).map(m => m[0]));
+  if (!l.length) return '';
+  const name = id => (markets.find(m => m[0] === id) || [id, id])[1], by = {};
+  l.forEach(([d, id]) => (by[id] = by[id] || []).push(d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })));
+  return '<h2 style="font-size:16px;line-height:1.45">' + Object.entries(by).map(([id, days]) => '📍 ' + esc(name(id)) +
+    '<br><span style="color:#c2410c;font-weight:600">' + days.join(' · ') + '</span>').join('<br>') + '</h2>';
+}
+// the groups in order of the first day you can find them
+function firstDay(markets) { const l = nextMarketDays((markets || []).map(m => m[0])); return l.length ? l[0][0].getTime() : 9e15; }
 function draw() {
   const list = load();
   if (!list.length) {
-    $('list').innerHTML = '<p class="empty">La lista è vuota.<br>Quando guardi un oggetto, tocca <strong>❤️ Salva nella lista</strong>:<br>lo ritrovi qui, diviso per venditore.</p>';
+    $('list').innerHTML = '<p class="empty">La lista è vuota.<br>Quando guardi un oggetto, tocca <strong>🤍 Salva tra i preferiti</strong>:<br>lo ritrovi qui, con dove e quando trovarlo.</p>';
     return;
   }
   const by = {};
   list.forEach(x => (by[x.seller] = by[x.seller] || []).push(x));
-  $('list').innerHTML = Object.entries(by).map(([seller, items]) => {
+  $('list').innerHTML = Object.entries(by).sort((a, b) => firstDay(a[1][a[1].length - 1].markets) - firstDay(b[1][b[1].length - 1].markets)).map(([seller, items]) => {
     const s = items[items.length - 1];
     const live = items.filter(x => !(gone[seller] && gone[seller].has(String(x.item))));
     const tot = live.reduce((a, x) => a + (Number(x.price) || 0), 0);
     const markets = s.markets || [];
     return '<div class="seller" data-seller="' + esc(seller) + '">' +
-      '<h2><a href="venditore.html?v=' + encodeURIComponent(seller) + '">' + esc(s.sellerName || seller) + ' →</a></h2>' +
-      (markets.length ? '<p class="where">📍 ' + markets.map(m => esc(m[1])).join(' · ') + '</p>' : '') +
+      // first WHERE you find these things (and when, next 30 days), then who sells them
+      (whenWhere(markets) || (markets.length ? '<h2>📍 ' + markets.map(m => esc(m[1])).join(' · ') + '</h2>' : '<h2>📍 Dove: da chiedere al venditore</h2>')) +
+      '<p class="where">Venditore: <a href="venditore.html?v=' + encodeURIComponent(seller) + '" style="color:#c2410c">' + esc(s.sellerName || seller) + ' →</a></p>' +
       items.map(x => {
         const isGone = gone[seller] && gone[seller].has(String(x.item));
         return '<div class="row' + (isGone ? ' gone' : '') + (x.taken ? ' taken' : '') + '">' +

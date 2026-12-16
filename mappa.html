@@ -169,7 +169,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v56)</p>
+  <p class="step">Mercatini (v57)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -215,6 +215,11 @@
     <div id="placeCards"></div>
   </div>
   <section id="search" style="display:none">
+    <!-- what you are looking for: everything, or only books / music / objects (then title and author / artist) -->
+    <div id="searchCats" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">
+      <button type="button" class="fchip on" data-cat="">Tutto</button><button type="button" class="fchip" data-cat="libri">Libri</button>
+      <button type="button" class="fchip" data-cat="musica">Musica</button><button type="button" class="fchip" data-cat="oggetti">Oggetti</button>
+    </div>
     <input type="search" id="globalSearch" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
     <p id="searchInfo" class="step"></p>
     <div id="searchSellers"></div>
@@ -1357,16 +1362,33 @@ async function loadAllSellers() {
   }));
   return allSellers;
 }
+let searchCat = '';
+const CAT_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+function inCat(b) {
+  if (!searchCat) return true;
+  if (searchCat === 'libri') return b.category === 'libri';
+  if (searchCat === 'musica') return b.category === 'dischi';
+  return b.category !== 'libri' && b.category !== 'dischi';
+}
+function setSearchCat(c) {
+  searchCat = c || '';
+  document.querySelectorAll('#searchCats .fchip').forEach(b => b.classList.toggle('on', b.dataset.cat === searchCat));
+  document.getElementById('globalSearch').placeholder = CAT_PH[searchCat];
+}
+document.getElementById('searchCats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  setSearchCat(b.dataset.cat); runSearch(document.getElementById('globalSearch').value); document.getElementById('globalSearch').focus();
+});
 async function runSearch(q) {
   const words = plain(q).split(/\s+/).filter(Boolean);
   const info = document.getElementById('searchInfo');
   if (!words.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere o il nome di un mercatino.';
     document.getElementById('searchMarkets').innerHTML = ''; document.getElementById('searchItems').innerHTML = ''; return; }
   // markets (name, place, organizer) and places reported by users (shops, reuse centres)
-  const ms = nearMarkets().filter(m => words.every(w => plain([m.name, m.city, m.place, m.source, m.note, m.kind, m.organizer].join(' ')).includes(w)));
+  const ms = searchCat ? [] : nearMarkets().filter(m => words.every(w => plain([m.name, m.city, m.place, m.source, m.note, m.kind, m.organizer].join(' ')).includes(w)));
   let places = [];
   try { places = (await (await fetch(API + '/places')).json()).places || []; } catch (e) {}
-  const ps = places.filter(p => (!maxKm || !myPos || p.lat == null || kmFrom(p.lat, p.lng) <= maxKm) && words.every(w => plain([p.name, p.city, p.place, p.note, PLACE_NAMES[p.type]].join(' ')).includes(w)));
+  const ps = searchCat ? [] : places.filter(p => (!maxKm || !myPos || p.lat == null || kmFrom(p.lat, p.lng) <= maxKm) && words.every(w => plain([p.name, p.city, p.place, p.note, PLACE_NAMES[p.type]].join(' ')).includes(w)));
   document.getElementById('searchMarkets').innerHTML =
     (ms.length || ps.length ? '<h3>Luoghi</h3>' : '') +
     ms.map(m => '<div class="market" data-id="' + m.id + '"><strong>' + clean(m.name) + '</strong> · mercatino<br>' + clean(m.city) + ' · ' + clean(nextText(m).text) + '</div>').join('') +
@@ -1380,9 +1402,9 @@ async function runSearch(q) {
   const nearIds = nearMarkets().map(m => m.id);
   const sellerNear = s => !maxKm || !myPos || (s.markets || []).some(id => nearIds.includes(id));
   sellers.filter(sellerNear).forEach(s => s.items.forEach(b => {
-    if (matchesAll([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' '), words)) hits.push([s, b]);
+    if (inCat(b) && matchesAll([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' '), words)) hits.push([s, b]);
   }));
-  const ss = sellers.filter(sellerNear).filter(x => words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words));
+  const ss = searchCat ? [] : sellers.filter(sellerNear).filter(x => words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words));
   // the exact name of a seller: go straight to their panel
   if (ss.length === 1 && plain(ss[0].name).replace(/\s+/g, ' ').trim() === words.join(' ')) { location.href = 'venditore.html?v=' + encodeURIComponent(ss[0].seller); return; }
   document.getElementById('searchSellers').innerHTML = (ss.length ? '<h3>Venditori</h3>' : '') + ss.map(x =>
@@ -1434,6 +1456,7 @@ function runSellerItems(x, keepPlaces) {
     '<br>' + clean(b.condition) + (b.price != null && b.price !== '' ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') + '</div>').join('');
 }
 function openSearch(q) {
+  const cut = String(q || '').split('&cat='); q = cut[0]; setSearchCat(cut[1] || '');
   showView('search');
   const box = document.getElementById('globalSearch');
   box.value = q || '';
