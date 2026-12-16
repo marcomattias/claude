@@ -128,6 +128,10 @@
   .undo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; background: #ecfdf5; margin: 8px 0; font-size: 15px; }
   .undo button { margin: 0; background: #fff; color: #333; border: 1px solid #d1d5db; padding: 6px 10px; }
   .btnrow { display: flex; gap: 8px; }
+  .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
+  .addgroup .addbtn { margin: 0; border-radius: 0; }
+  .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
+  .addgroup .otile { border-width: 1px; }
   .addbtn.small { flex: 1; padding: 14px 6px; font-size: 18px; margin-top: 8px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }   /* same shape as "Aggiungi", colours inverted */
   .addbtn { display: block; width: 100%; margin: 10px 0 4px; padding: 16px; font-size: 20px; font-weight: 700; border-radius: 12px; }
   .ownerhead { display: flex; gap: 14px; align-items: flex-start; }
@@ -179,19 +183,21 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v119) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v121) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
+    <!-- Inventario and Ordini on top, then "Aggiungi" with its two ways right under it, all on one screen -->
+    <div class="btnrow" id="startRow" style="margin-bottom:10px"><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button></div>
+    <!-- "Aggiungi" and its two ways in one connected block -->
+    <div class="addgroup">
     <button id="addButton" class="addbtn">＋ Aggiungi</button>
-    <!-- the two ways to add, right under "Aggiungi" -->
-    <div class="choice bigchoice hidden" id="addRow" style="margin-top:8px">
+    <div class="choice bigchoice" id="addRow">
       <button type="button" class="otile" id="startSingle">Oggetto singolo<br><span class="sub">mobili, elettrodomestici, biciclette…</span></button>
       <button type="button" class="otile" id="startMany">Più oggetti<br><span class="sub">libri, vestiti, dischi…</span></button>
     </div>
-    <!-- Inventario and Ordini: the same look as "Aggiungi", smaller, side by side -->
-    <div class="btnrow" id="startRow"><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button></div>
+    </div>
     
     <div id="myBookings"></div>
     <div class="ownerbox" id="shotBox" style="display:none">
@@ -773,7 +779,7 @@ $('untilDate').addEventListener('change', e => { try { localStorage.setItem('rib
 function openAdd() {
   placeObjForm(false);
   drawUntil(); drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
-$('addButton').addEventListener('click', () => $('addRow').classList.toggle('hidden'));
+$('addButton').addEventListener('click', () => $('addRow').scrollIntoView({ behavior: 'smooth', block: 'center' }));
 $('startSingle').addEventListener('click', () => { openAdd(); $('chooseSingle').click(); });
 $('startMany').addEventListener('click', () => { openAdd(); $('chooseMany').click(); });
 $('addBack').addEventListener('click', () => show('screenStart'));
