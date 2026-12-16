@@ -152,7 +152,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v90) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v92) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -764,27 +764,31 @@ function drawDiscFmt() {
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
   const v = $('shootVideo'), gd = $('shootGuide');
   if (!on) {     // back to the normal camera
-    v.style.aspectRatio = v.style.maxHeight = v.style.height = '';
+    v.style.width = v.style.height = v.style.maxHeight = v.style.margin = '';
     gd.style.left = gd.style.right = gd.style.top = gd.style.bottom = gd.style.width = gd.style.height = '';
     return;
   }
-  // cover and back: the camera view takes the shape of the record (square for vinyl and CD), the frame sits just inside it
+  // cover and back: the camera view takes the shape of the record (square for vinyl and CD), in exact pixels
+  // (iPhone Safari does not always follow CSS shapes on a live video), the frame sits just inside it
   const a = DISC_FMT[discFmt()][1];
-  v.style.aspectRatio = String(a); v.style.height = 'auto'; v.style.maxHeight = '70vh';
-  const r = v.getBoundingClientRect(), W = r.width || 300, H = r.height || 300;
-  let w = W * 0.94, h = w / a;
-  if (h > H * 0.94) { h = H * 0.94; w = h * a; }
-  Object.assign(gd.style, { left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px', width: w + 'px', height: h + 'px', right: 'auto', bottom: 'auto' });
+  const W = $('shoot').getBoundingClientRect().width || (document.documentElement.clientWidth - 32);
+  let w = W, h = W / a;
+  const maxH = window.innerHeight * 0.62;
+  if (h > maxH) { h = maxH; w = h * a; }
+  Object.assign(v.style, { width: Math.round(w) + 'px', height: Math.round(h) + 'px', maxHeight: 'none', margin: '0 auto' });
+  const left = (W - w) / 2;
+  Object.assign(gd.style, { left: Math.round(left + w * 0.03) + 'px', top: Math.round(h * 0.03) + 'px',
+    width: Math.round(w * 0.94) + 'px', height: Math.round(h * 0.94) + 'px', right: 'auto', bottom: 'auto' });
 }
 // the part of the camera picture that is inside the frame, in camera pixels
 function discCrop() {
   if (session.kind !== 'dischi') return null;
   const v = $('shootVideo'), gd = $('shootGuide');
   if (!v.videoWidth || !gd.style.width) return null;
-  const r = v.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
+  const r = v.getBoundingClientRect(), g = gd.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
   const offX = (v.videoWidth * k - W) / 2, offY = (v.videoHeight * k - H) / 2;
-  const x = (parseFloat(gd.style.left) + offX) / k, y = (parseFloat(gd.style.top) + offY) / k;
-  return { x, y, w: parseFloat(gd.style.width) / k, h: parseFloat(gd.style.height) / k };
+  const x = Math.max(0, (g.left - r.left + offX) / k), y = Math.max(0, (g.top - r.top + offY) / k);
+  return { x, y, w: Math.min(v.videoWidth - x, g.width / k), h: Math.min(v.videoHeight - y, g.height / k) };
 }
 $('discFmt').addEventListener('click', e => {
   const f = e.target.closest('[data-fmt]'); if (!f) return;
@@ -1182,10 +1186,18 @@ async function ocrLoop() {
     const v = $('video'), k = Math.min(1, 1400 / Math.max(v.videoWidth, v.videoHeight));
     const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
     c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    if (scanning) showMessage('Leggo le scritte… (tentativo ' + ocrTries + ' di 6)');
     const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.8), textOnly: true }) });
-    const d = r.ok ? await r.json() : {};
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {     // say why, so we know what to fix
+      showMessage(r.status === 503 ? 'La lettura delle scritte non è attiva sul server (manca la chiave Google).'
+        : 'Google non legge le scritte adesso (' + (d.detail || d.error || r.status) + ').', true);
+      ocrBusy = false; return;
+    }
     const found = catnoCandidates(d.text);
+    if (scanning && !found.length) showMessage(d.text ? 'Leggo «' + d.text.replace(/\s+/g, ' ').slice(0, 60) + '…» ma non vedo un numero di catalogo. Avvicinati al numero.'
+      : 'Non leggo scritte: avvicinati e tieni il numero di catalogo dritto e illuminato.');
     if (scanning && found.length) showMessage('Leggo: ' + found.join(' · ') + ' — lo cerco su Discogs...');
     for (const cn of found) {
       if (!scanning) break;
