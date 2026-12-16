@@ -185,11 +185,18 @@
   .pcard { background: #fff; max-width: 560px; margin: 16px auto; border-radius: 10px; padding: 16px; }
   .pphotos { display: flex; gap: 8px; overflow-x: auto; margin: 8px 0; }
   .pphotos figure { margin: 0; text-align: center; font-size: 13px; color: #555; } .pphotos img { height: 240px; border-radius: 6px; }
+  /* a photo of a piece, tapped: big, on the whole screen; ‹ › to go through the photos, ✕ or a tap to close */
+  .nextmk { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; font-size: 14px; line-height: 1.6; }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: none; align-items: center; justify-content: center; }
+  #zoom.on { display: flex; }
+  #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #zoom button { position: absolute; background: rgba(255,255,255,.9); color: #222; border: 0; border-radius: 50%; width: 44px; height: 44px; font-size: 22px; font-weight: 700; padding: 0; margin: 0; }
+  #zoomX { top: 12px; right: 12px; } #zoomL { left: 8px; top: 50%; transform: translateY(-50%); } #zoomR { right: 8px; top: 50%; transform: translateY(-50%); }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v133) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v135) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -528,7 +535,7 @@
   </section>
 
   <section id="screenEdit" class="screen">
-    <div class="edithead"><img id="editCover" alt="Foto">
+    <div class="edithead"><div style="flex:none;text-align:center"><img id="editCover" alt="Foto"><br><button type="button" class="link" id="editRotate" style="margin:2px 0 0;font-size:13px">↻ Ruota</button></div>
       <div><input id="editTitle" placeholder="Titolo" aria-label="Titolo" class="edittitle">
       <input id="editAuthor" placeholder="Autore" aria-label="Autore"></div></div>
     <label for="editCategory">Categoria</label>
@@ -2139,7 +2146,15 @@ $('editDeleteButton').addEventListener('click', () => {
     $(id).src = current[key];
   });
 });
-$('editCover').addEventListener('click', async () => {
+// tap the photo: big, with the other photos of the piece (back, defect); «↻ Ruota» turns it
+$('editCover').addEventListener('click', () => {
+  const item = loadList().find(x => x.id === editingId);
+  if (!item || !item.cover) return;
+  zoomList = [item.cover, item.back, item.defect].filter(x => x && String(x).startsWith('data:image')); zoomAt = 0;
+  if (!zoomList.length) zoomList = [item.cover];
+  zoomShow(); $('zoom').classList.add('on');
+});
+$('editRotate').addEventListener('click', async () => {
   const list = loadList();
   const item = list.find(x => x.id === editingId);
   if (!item || !item.cover) return;
@@ -2734,7 +2749,11 @@ async function openPublicProfile(code) {
       (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
+      (own ? '' : nextMarketsHtml(p.markets)) +
       (own ? '' : '<button type="button" id="wishBtn" class="secondary"></button>') +
+      // buy it straight away: a WhatsApp message to the seller about this piece
+      (own || !String(p.whatsapp || '').replace(/[^0-9]/g, '') ? '' : '<a class="askbtn wa" style="display:block;text-align:center;margin:8px 0" target="_blank" rel="noopener" href="https://wa.me/' +
+        String(p.whatsapp).replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('Ciao, su Ribello ho visto «' + (b.title || '') + '»' + (b.price != null && b.price !== '' ? ' a ' + String(b.price).replace('.', ',') + ' €' : '') + ': è ancora disponibile?') + '">💬 Contatta il venditore</a>') +
       (own || !(p.markets || []).length ? '' : '<button type="button" id="orderOpen" class="secondary">📦 Portamelo al mercatino</button>' +
         '<div id="orderForm" class="hidden">' +
         '<label for="oMarket">A quale mercatino</label><select id="oMarket">' + p.markets.map(m => '<option value="' + esc(m) + '">' + esc(marketName(m)) + '</option>').join('') + '</select>' +
@@ -2754,7 +2773,7 @@ async function openPublicProfile(code) {
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
       const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
-      const drawWish = () => { $('wishBtn').innerHTML = inWish() ? '❤️ Nella tua lista · <a href="lista.html" style="color:#c2410c">vedi →</a>' : '🤍 Salva nella lista'; };
+      const drawWish = () => { $('wishBtn').innerHTML = inWish() ? '❤️ Tra i tuoi preferiti · <a href="lista.html" style="color:#c2410c">vedi →</a>' : '🤍 Salva tra i preferiti'; };
       drawWish();
       $('wishBtn').addEventListener('click', ev => {
         if (ev.target.closest('a')) return;
@@ -3099,6 +3118,59 @@ $('objSave').addEventListener('click', () => {
   newBook();
   showMessage('Salvato: ' + title + '. Ora il prossimo.');
 });
+
+// --- When the seller will be at the markets they go to (next 30 days) ------------------
+// the same rules as the Mercatini page: weekly days, or the 1st/2nd/3rd/4th/last Sunday (and the Saturday before)
+const MARKET_RULES = {
+  'bastia': { type: 'weekly', weekdays: [6], skip: ['2026-12-26'] }, 'pissignano': { type: 'monthly', sunday: 1 },
+  'arezzo': { type: 'monthly', sunday: 1, saturdayBefore: true }, 'spoleto': { type: 'monthly', sunday: 2 },
+  'todi': { type: 'monthly', sunday: 2 }, 'santa-maria': { type: 'monthly', sunday: 2 },
+  'terni': { type: 'monthly', sunday: 2, saturdayBefore: true, exceptMonths: [7, 8] }, 'orvieto': { type: 'monthly', sunday: 3 },
+  'passignano': { type: 'monthly', sunday: 3 }, 'bevagna': { type: 'monthly', sunday: 3 },
+  'gubbio': { type: 'monthly', sunday: 3, exceptMonths: [5] }, 'citta-di-castello': { type: 'monthly', sunday: 3 },
+  'cortona': { type: 'monthly', sunday: 4 }, 'trevi': { type: 'monthly', sunday: 4 },
+  'perugia': { type: 'monthly', sunday: 'last', saturdayBefore: true }
+};
+function mSunday(r, d) {
+  if (d.getDay() !== 0 || (r.exceptMonths && r.exceptMonths.includes(d.getMonth() + 1))) return false;
+  const last = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7).getMonth() !== d.getMonth();
+  return r.sunday === 'last' ? last : r.sunday === Math.ceil(d.getDate() / 7);
+}
+function mIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function mIsDay(r, d) {
+  if (r.skip && r.skip.includes(mIso(d))) return false;
+  if (r.type === 'weekly') return r.weekdays.includes(d.getDay());
+  if (mSunday(r, d)) return true;
+  return !!(r.saturdayBefore && d.getDay() === 6 && mSunday(r, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)));
+}
+function nextMarketDays(ids, days = 30) {
+  const out = [], t = new Date();
+  for (let a = 0; a <= days; a++) {
+    const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + a);
+    (ids || []).forEach(id => { const r = MARKET_RULES[id]; if (r && mIsDay(r, d)) out.push([d, id]); });
+  }
+  return out;
+}
+function nextMarketsHtml(ids) {
+  const l = nextMarketDays(ids);
+  if (!l.length) return '';
+  return '<div class="nextmk"><strong>📅 Dove trovi il venditore nei prossimi 30 giorni</strong>' +
+    l.map(([d, id]) => '<div>' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + esc(marketName(id)) + '</div>').join('') +
+    '<span class="step" style="font-size:12px">dai mercatini che frequenta: meglio chiedergli conferma</span></div>';
+}
+
+// --- Tap a photo of a piece: it opens big ------------------------------------------
+let zoomList = [], zoomAt = 0;
+function zoomShow() { $('zoomImg').src = zoomList[zoomAt]; const many = zoomList.length > 1; $('zoomL').classList.toggle('hidden', !many); $('zoomR').classList.toggle('hidden', !many); }
+document.addEventListener('click', e => {
+  const img = e.target.closest('.pphotos img'); if (!img) return;
+  const all = [...img.closest('.pphotos').querySelectorAll('img')];
+  zoomList = all.map(x => x.src); zoomAt = all.indexOf(img); zoomShow(); $('zoom').classList.add('on');
+});
+$('zoomL').addEventListener('click', e => { e.stopPropagation(); zoomAt = (zoomAt - 1 + zoomList.length) % zoomList.length; zoomShow(); });
+$('zoomR').addEventListener('click', e => { e.stopPropagation(); zoomAt = (zoomAt + 1) % zoomList.length; zoomShow(); });
+$('zoom').addEventListener('click', e => { if (e.target.id !== 'zoomL' && e.target.id !== 'zoomR') $('zoom').classList.remove('on'); });
 </script>
+<div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
 </body>
 </html>
