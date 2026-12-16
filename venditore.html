@@ -35,6 +35,9 @@
   .hidden { display: none !important; }
   .shoot-view { position: relative; margin-top: 8px; }
   .shoot-view video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 8px; background: #000; display: block; }
+  .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
+  .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   .shoot-view .guide { position: absolute; left: 10%; right: 10%; top: 6%; bottom: 6%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
   .shutter { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: 84px; height: 84px; border-radius: 50%;
              border: 6px solid #fff; background: #c2410c; box-shadow: 0 2px 10px rgba(0,0,0,.35); margin: 0; padding: 0; z-index: 10; }
@@ -145,7 +148,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v84) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v87) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -500,6 +503,7 @@
     <div class="shoot-view"><video id="shootVideo" playsinline muted autoplay></video><div class="guide" id="shootGuide"><span id="shootLabel" class="shoot-label"></span></div>
       <div id="shootNote" class="shoot-note hidden">Codice trovato: ora scatta</div></div>
     <button id="shutterButton" class="shutter" aria-label="Scatta"></button>
+    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 MC</button><button type="button" data-fmt="dvd">🎬 DVD musicali</button></div>
     <div class="shootbar hidden" id="shootBar"><span id="shootCount" class="step" style="margin:0"></span><button type="button" id="shotDone">Avanti →</button></div>
   </div>
 
@@ -733,6 +737,7 @@ async function openCamera(placeId, step) {
   $('shootNote').classList.add('hidden');
   seenIsbn = '';
   if (step === 'back') { autoScanning = true; autoScan(); } else { autoScanning = false; }
+  drawDiscFmt();
 }
 
 function closeCamera() {
@@ -743,12 +748,50 @@ function closeCamera() {
   document.body.classList.remove('camera-on');
 }
 
+// --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
+const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.6, 'Cassette'], dvd: ['DVD musicale', 0.71, 'DVD'] };
+function discFmt() { try { return DISC_FMT[localStorage.getItem('ribello.discFmt')] ? localStorage.getItem('ribello.discFmt') : 'vinile'; } catch (e) { return 'vinile'; } }
+function drawDiscFmt() {
+  const on = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
+  $('discFmt').classList.toggle('hidden', !on);
+  $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
+  const gd = $('shootGuide');
+  if (!on || camStep !== 'cover') { gd.style.left = gd.style.right = gd.style.top = gd.style.bottom = gd.style.width = gd.style.height = ''; return; }
+  const view = $('shootVideo'), W = view.clientWidth || 300, H = view.clientHeight || 300, a = DISC_FMT[discFmt()][1];
+  let w = W * 0.9, h = w / a;
+  if (h > H * 0.9) { h = H * 0.9; w = h * a; }
+  Object.assign(gd.style, { left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px', width: w + 'px', height: h + 'px', right: 'auto', bottom: 'auto' });
+}
+// the part of the camera picture that is inside the frame, in camera pixels
+function discCrop() {
+  if (session.kind !== 'dischi') return null;
+  const v = $('shootVideo'), gd = $('shootGuide');
+  if (!v.videoWidth || !gd.style.width) return null;
+  const W = v.clientWidth, H = v.clientHeight, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
+  const offX = (v.videoWidth * k - W) / 2, offY = (v.videoHeight * k - H) / 2;
+  const x = (parseFloat(gd.style.left) + offX) / k, y = (parseFloat(gd.style.top) + offY) / k;
+  return { x, y, w: parseFloat(gd.style.width) / k, h: parseFloat(gd.style.height) / k };
+}
+$('discFmt').addEventListener('click', e => {
+  const f = e.target.closest('[data-fmt]'); if (!f) return;
+  try { localStorage.setItem('ribello.discFmt', f.dataset.fmt); } catch (err) {}
+  drawDiscFmt();
+});
+$('shootVideo').addEventListener('loadedmetadata', () => setTimeout(drawDiscFmt, 50));
+window.addEventListener('resize', () => { if (camStream) drawDiscFmt(); });
+
 // Take a full-size picture from the live camera
 function grabFrame() {
   const v = $('shootVideo');
   const canvas = document.createElement('canvas');
-  canvas.width = v.videoWidth; canvas.height = v.videoHeight;
-  canvas.getContext('2d').drawImage(v, 0, 0);
+  const g = discCrop();
+  if (g && camStep === 'cover') {     // records: keep only what is inside the square (or cassette) frame
+    canvas.width = Math.round(g.w); canvas.height = Math.round(g.h);
+    canvas.getContext('2d').drawImage(v, g.x, g.y, g.w, g.h, 0, 0, canvas.width, canvas.height);
+  } else {
+    canvas.width = v.videoWidth; canvas.height = v.videoHeight;
+    canvas.getContext('2d').drawImage(v, 0, 0);
+  }
   $('shoot').classList.remove('flash'); void $('shoot').offsetWidth; $('shoot').classList.add('flash');
   return canvas;
 }
@@ -1023,7 +1066,7 @@ async function lookupMusic(code, how, quiet) {
   if (how !== 'q') { current.isbn = code; $('isbn').value = code; }
   showMessage('Cerco ' + (how === 'catno' ? 'il numero di catalogo ' : '') + code + ' su Discogs...');
   let d = null;
-  try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code)); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
+  try { const r = await fetch(API + '/music?' + how + '=' + encodeURIComponent(code) + (session.kind === 'dischi' ? '&format=' + DISC_FMT[discFmt()][2] : '')); d = await r.json(); if (!r.ok) d = { found: false, off: r.status === 503, err: r.status === 503 ? '' : (d.detail || d.error || r.status) }; }
   catch (e) { d = { found: false, offline: true }; }
   if (!d.found) {
     if (session.kind !== 'dischi' || quiet) return false;       // maybe it is a book after all
@@ -1170,7 +1213,7 @@ $('saveButton').addEventListener('click', () => {
     id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10), box: session.box,
     isbn: current.isbn, title: title, author: $('author').value.trim(),
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
-    category: $('category').value || 'libri',
+    category: $('category').value || 'libri', format: session.kind === 'dischi' ? DISC_FMT[discFmt()][0] : '',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
     cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length, until: untilDate()
   };
@@ -1352,7 +1395,7 @@ $('soldMic').addEventListener('click', async () => {
 $('soldButton').addEventListener('click', openSold);
 $('soldBack').addEventListener('click', () => { closeSold(); renderOwnerCard(); show('screenStart'); });
 // --- Orders (owner) ---------------------------------------------------------------------
-const OSTATE = { new: ['#c2410c', 'Nuovo'], ok: ['#2a81cb', 'Pronto'], done: ['#1f9d55', 'Consegnato'], cancelled: ['#999', 'Annullato'] };
+const OSTATE = { new: ['#c2410c', 'Nuovo'], ok: ['#2a81cb', 'Pronto'], done: ['#1f9d55', 'Consegnato'], cancelled: ['#999', 'Annullato'], refused: ['#999', 'Rifiutata'] };
 let orders = [];
 async function loadOrders() {
   const s = loadSeller();
@@ -1365,11 +1408,32 @@ async function loadOrders() {
   $('ordersCount').textContent = open ? '(' + open + ')' : '';
 }
 function drawOrders() {
-  if (!orders.length) { $('ordersList').innerHTML = '<p class="step">Ancora nessun ordine. Quando qualcuno ti chiede di portare un oggetto al mercatino, lo trovi qui.</p>'; return; }
+  if (!orders.length) { $('ordersList').innerHTML = '<p class="step">Ancora nessun ordine. Quando qualcuno ti chiede di portare un oggetto al mercatino, o ti fa un\'offerta, lo trovi qui.</p>'; return; }
   const today = new Date().toISOString().slice(0, 10);
   const groups = {};
-  orders.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(o => (groups[o.date + '|' + o.market] = groups[o.date + '|' + o.market] || []).push(o));
-  $('ordersList').innerHTML = Object.entries(groups).map(([k, list]) => {
+  const euro = x => esc(String(x).replace('.', ',')) + ' €';
+  // offers first: they have no market day yet
+  const offers = orders.filter(o => o.offer).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+  const offersHtml = !offers.length ? '' : '<h3 class="oday">💶 Offerte</h3>' + offers.map(o => {
+    const st = o.status === 'ok' ? ['#2a81cb', 'Accettata'] : (OSTATE[o.status] || OSTATE.new), wa = String(o.phone || '').replace(/[^0-9]/g, '');
+    const waNum = wa.length <= 10 ? '39' + wa : wa;
+    const what = (o.items || []).length > 1 ? o.items.map(x => '"' + x.title + '"').join(', ') : '"' + o.title + '"';
+    const msg = 'Ciao ' + o.name + ', sono il venditore su Ribello: accetto la tua offerta di ' + String(o.offer).replace('.', ',') + ' € per ' + what + '. Dove e quando ci vediamo?';
+    return '<div class="orow' + (o.status === 'done' || o.status === 'cancelled' || o.status === 'refused' ? ' done' : '') + '">' +
+      (okImg(o.cover) ? '<img src="' + o.cover + '" alt="">' : '<div class="noimg"></div>') +
+      '<div class="t"><strong>' + esc(o.title) + '</strong>' +
+      ((o.items || []).length > 1 ? '<br>' + o.items.map(x => '• ' + esc(x.title)).join('<br>') : '') +
+      '<br><span style="font-size:17px;font-weight:700;color:#c2410c">Offre ' + euro(o.offer) + '</span>' + (o.price ? ' <span class="step">(prezzo ' + euro(o.price) + ')</span>' : '') +
+      '<br>' + esc(o.name) + (o.note ? ' · <em>' + esc(o.note) + '</em>' : '') +
+      '<br><span class="ostate" style="background:' + st[0] + '">' + st[1] + '</span></div><div class="acts">' +
+      (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">✓ Accetta</button>' +
+        '<button type="button" data-ost="refused" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">✗ Rifiuta</button>' : '') +
+      (wa && o.status !== 'refused' ? '<a href="https://wa.me/' + waNum + '?text=' + encodeURIComponent(o.status === 'new' || o.status === 'ok' ? msg : 'Ciao ' + o.name + ', ') + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp</a>' : '') +
+      (o.status === 'ok' ? '<button type="button" data-ost="done" data-oid="' + o.id + '" style="background:#1f9d55">Venduto</button>' : '') +
+      '</div></div>';
+  }).join('');
+  orders.filter(o => !o.offer).sort((a, b) => a.date.localeCompare(b.date)).forEach(o => (groups[o.date + '|' + o.market] = groups[o.date + '|' + o.market] || []).push(o));
+  $('ordersList').innerHTML = offersHtml + Object.entries(groups).map(([k, list]) => {
     const [date, market] = k.split('|');
     const d = new Date(date + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     const open = list.filter(o => o.status === 'new' || o.status === 'ok').length;
@@ -1536,7 +1600,7 @@ async function syncNow() {
   try {
     const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
       body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', appraise: !!s.appraise,
@@ -1747,7 +1811,7 @@ async function goOnline(auto) {
   try {
     const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
       body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
@@ -1844,7 +1908,7 @@ $('publishButton').addEventListener('click', async () => {
   const secret = s.secret || newSecret();
   const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('publishButton').disabled = true;
   $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' articolo…' : ' articoli…');
   try {
@@ -1982,6 +2046,7 @@ $('invRows').addEventListener('click', e => {
   const it = e.target.closest('.pitem');
   if (it) openEdit(it.dataset.item);
 });
+function buyerInfo() { try { return JSON.parse(localStorage.getItem('ribello.buyer')) || {}; } catch (e) { return {}; } }
 function loadWish() { try { return JSON.parse(localStorage.getItem('ribello.wish')) || []; } catch (e) { return []; } }
 // visitor: venditore.html?v=code
 async function openPublicProfile(code) {
@@ -2029,7 +2094,7 @@ async function openPublicProfile(code) {
       : [['Copertina', b.cover], ['Retro', b.back], ['Difetto', b.defect]].filter(x => okImg(x[1]));
     $('pCard').innerHTML = '<h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) +
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
-      '<p>' + [b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
+      '<p>' + [b.format, b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
       (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
@@ -2042,6 +2107,13 @@ async function openPublicProfile(code) {
         '<label for="oPhone">Telefono o WhatsApp</label><input id="oPhone" inputmode="tel">' +
         '<label for="oNote">Nota (facoltativa)</label><input id="oNote" maxlength="200" placeholder="es. arrivo verso le 10">' +
         '<button type="button" id="orderSend">Invia la richiesta</button><p id="orderMsg" class="step"></p></div>') +
+      (own ? '' : '<button type="button" id="offerOpen" class="secondary">💶 Fai un\'offerta</button>' +
+        '<div id="offerForm" class="hidden">' +
+        '<label for="fAmount">Quanto offri, in euro</label><input id="fAmount" inputmode="decimal" placeholder="' + (b.price ? 'prezzo: ' + esc(String(b.price).replace('.', ',')) + ' €' : 'es. 10') + '">' +
+        '<label for="fName">Il tuo nome</label><input id="fName" maxlength="80" value="' + esc(buyerInfo().name || '') + '">' +
+        '<label for="fPhone">Telefono o WhatsApp</label><input id="fPhone" inputmode="tel" value="' + esc(buyerInfo().phone || '') + '">' +
+        '<label for="fNote">Nota (facoltativa)</label><input id="fNote" maxlength="200">' +
+        '<button type="button" id="offerSend">Invia l\'offerta</button><p id="offerMsg" class="step"></p></div>') +
       '<button id="pClose">Chiudi</button>';
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
@@ -2056,6 +2128,20 @@ async function openPublicProfile(code) {
           item: b.id, title: b.title, author: b.author || '', price: b.price, cover: b.pics ? API + '/img/' + code + '/' + b.id + '/0' : (okImg(b.cover) && b.cover.length < 30000 ? b.cover : ''), added: Date.now() });
         try { localStorage.setItem('ribello.wish', JSON.stringify(l)); } catch (err) {}
         drawWish();
+      });
+    }
+    if ($('offerOpen')) {
+      $('offerOpen').addEventListener('click', () => { $('offerForm').classList.remove('hidden'); $('offerOpen').classList.add('hidden'); $('fAmount').focus(); });
+      $('offerSend').addEventListener('click', async () => {
+        const body = { item: b.id, offer: $('fAmount').value.trim().replace(',', '.'), name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: $('fNote').value.trim() };
+        if (!(Number(body.offer) > 0) || body.name.length < 2 || body.phone.replace(/[^0-9]/g, '').length < 6) { $('offerMsg').textContent = 'Scrivi quanto offri, il tuo nome e il telefono.'; return; }
+        try { localStorage.setItem('ribello.buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch (err) {}
+        $('offerSend').disabled = true; $('offerMsg').textContent = 'Invio…';
+        try {
+          const r = await fetch(API + '/order/' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+          if (!r.ok) throw new Error(r.status);
+          $('offerForm').innerHTML = '<p style="font-weight:700;color:#1f9d55">✓ Offerta inviata!</p><p class="step">' + esc(p.name) + ' la vede tra i suoi ordini: se l\'accetta ti scrive.</p>';
+        } catch (err) { $('offerSend').disabled = false; $('offerMsg').textContent = 'Non riesco a inviarla adesso, riprova tra poco.'; }
       });
     }
     if ($('orderOpen')) {

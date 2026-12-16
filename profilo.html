@@ -56,7 +56,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v12)</p>
+<p class="step">Il mio Ribello (v13)</p>
 
 <!-- Who you are: what the others see next to your things -->
 <div class="setup">
@@ -269,7 +269,7 @@ async function saveWho() {
   try { list = JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) {}
   const items = list.map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('whoMsg').textContent = 'Aggiorno il tuo banco online…';
   try {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
