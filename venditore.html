@@ -37,7 +37,12 @@
   #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
   #camera { position: relative; margin-top: 12px; display: none; }
   #camera video { width: 100%; border-radius: 8px; background: #000; display: block; }
-  #camera.wide video { height: 32vh; object-fit: cover; }   /* a small window as big as the frame, the page stays visible */
+  #camera.wide video { height: 32vh; object-fit: cover; }
+  #camera.strip { margin: 6px 0 0; }   /* from the left margin to the right margin, like the buttons */
+  #camera .striplab { display: none; }
+  #camera.strip .striplab { display: block; position: absolute; left: 50%; top: -2px; transform: translateX(-50%); background: #c2410c; color: #fff; font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 10px; white-space: nowrap; pointer-events: none; }
+  #camera.strip video { height: 88px; border-radius: 8px; object-fit: cover; }
+  #camera.strip .guide { left: 3%; right: 3%; top: 8%; bottom: 8%; height: auto; }   /* a small window as big as the frame, the page stays visible */
   #camera .guide { position: absolute; left: 8%; right: 8%; top: 35%; height: 30%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
   #camera.wide .guide { left: 4%; right: 4%; top: 4%; height: auto; bottom: 4%; }   /* records: the whole picture is read */
   table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
@@ -183,7 +188,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v123) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v124) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -395,14 +400,19 @@
 
     <!-- The code: only when not recognised by itself; «Non è questo?» opens it again -->
     <div id="fallback" class="hidden">
-      <label for="isbn" id="isbnLabel">ISBN</label>
+      <label for="isbn" id="isbnLabel" class="hidden">ISBN</label>
       <!-- first framing it, then (below) writing or dictating it -->
-      <p class="step" id="codeHint" style="margin:2px 0">Se non riconosce il libro:</p>
+      <!-- not recognised: a thin live strip, edge to edge, reads the code by itself -->
+      <p class="step hidden" id="codeHint" style="margin:2px 0;font-weight:700">Inquadra il codice ISBN</p>
       <button class="secondary" id="liveButton">Inquadra il codice ISBN</button>
-      <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div></div>
-      <p class="step" id="codeHint2" style="margin:8px 0 2px">oppure inseriscilo manualmente:</p>
-      <input id="isbn" placeholder="Scrivi o detta l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-      <button id="searchButton">Cerca</button>
+      <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div><span class="striplab">Inquadra il codice</span></div>
+      <button type="button" class="secondary" id="noCode" style="margin-top:6px">Non c'è</button>
+      <p class="step hidden" id="codeHint2"></p>
+      <!-- the box to write in and «Cerca» on the same line, Cerca on the right -->
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+        <input id="isbn" placeholder="oppure scrivi o detta l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;margin:0">
+        <button id="searchButton" style="flex:none;margin:0">Cerca</button>
+      </div>
     </div>
 
     <div id="foundCard"></div>
@@ -606,9 +616,8 @@ function show(screenId) {
     try { disc = session.kind === 'dischi'; } catch (e) {}
     $('isbnLabel').textContent = disc ? 'Codice a barre o numero di catalogo' : 'ISBN';
     $('liveButton').textContent = disc ? 'Inquadra il nr. di catalogo' : 'Inquadra il codice ISBN';
-    $('codeHint').textContent = disc ? 'Se non riconosce il disco:' : 'Se non riconosce il libro:';
-    $('codeHint2').textContent = 'oppure inseriscilo manualmente:';
-    $('isbn').placeholder = disc ? 'es. 3C 064-18468 (sull\'etichetta o sul dorso)' : 'Scrivi o detta l\'ISBN';
+    $('codeHint').textContent = disc ? 'Inquadra il nr. di catalogo' : 'Inquadra il codice ISBN';
+    $('isbn').placeholder = disc ? 'oppure scrivi o detta il nr. di catalogo' : 'oppure scrivi o detta l\'ISBN';
     $('discSearch').classList.add('hidden');      // title/author search: it opens only if the code is not found (or you type them)
     $('discSearch').textContent = disc ? '🔎 Cerca artista e titolo' : '🔎 Cerca titolo e autore';
     $('authorLabel').textContent = disc ? 'Artista' : 'Autore';
@@ -678,8 +687,7 @@ function drawFullBar() {
   $('shootLabel').textContent = fullLabel();
   // single object: the label walks along the top, 1 at the far left … 5 at the far right, so each photo looks different
   const n = Math.min(fullPhotos.length, MAX_PHOTOS - 1), lab = $('shootLabel');
-  if (session.mode === 'single') Object.assign(lab.style, { left: (8 + n * 21) + '%', transform: 'translateX(-' + (n * 25) + '%)' });
-  else lab.style.left = lab.style.transform = '';
+  Object.assign(lab.style, { left: (8 + n * 21) + '%', transform: 'translateX(-' + (n * 25) + '%)' });   // every kind of object, not only the single one
   $('shootCount').textContent = fullPhotos.length ? fullPhotos.length + ' di ' + MAX_PHOTOS + ' foto' : 'Fino a ' + MAX_PHOTOS + ' foto';
   $('shotDone').classList.toggle('hidden', !fullPhotos.length || session.mode === 'single');   // single: no "Avanti", the form is right here
 }
@@ -827,7 +835,9 @@ async function openCamera(placeId, step) {
   camStep = step;
   $(placeId).appendChild($('shoot'));
   $('shootLabel').textContent = step === 'back' ? 'Retro' : step === 'full' ? fullLabel() : step === 'defect' ? 'Difetto' : 'Copertina';
-  if (step !== 'full') $('shootLabel').style.left = $('shootLabel').style.transform = '';
+  // cover on the left, back on the right, defect in the middle: each step looks different at a glance
+  if (step !== 'full') Object.assign($('shootLabel').style, step === 'cover' ? { left: '8px', transform: 'none' }
+    : step === 'back' ? { left: 'calc(100% - 8px)', transform: 'translateX(-100%)' } : { left: '', transform: '' });
   $('shoot').classList.toggle('full', step === 'full');
   $('shootBar').classList.toggle('hidden', step !== 'full');
   if (step === 'full') drawFullBar();
@@ -1120,9 +1130,7 @@ async function backTaken(image, knownIsbn) {
   if (session.kind === 'dischi' && await catnoFromImage(image)) return;
   $('fallback').classList.remove('hidden');
   autoLive();
-  if (!scanning) showMessage(session.kind === 'dischi'
-    ? 'Non riesco a leggere il codice a barre del disco.\nTocca «Inquadra il nr. di catalogo», oppure scrivi o detta i numeri sotto il codice.\nSe non c\'è, scrivi artista e titolo.'
-    : 'Non riesco a leggere il codice ISBN.\nTocca «Inquadra il codice ISBN», oppure scrivilo o dettalo.\nSe il libro non ha ISBN, scrivi o detta titolo e autore.', true);
+  showMessage('');   // no pink box: the strip with «Inquadra il codice ISBN» says it all
 }
 $('backInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
@@ -1329,6 +1337,12 @@ function drawSeriesSum() {
 $('seriesOn').addEventListener('change', () => setSeries($('seriesOn').checked, $('seriesName').value || (current && current.book ? seriesOf(current.book) : ''), ''));
 $('seriesMore').addEventListener('input', drawSeriesSum);
 ['title', 'author'].forEach(id => $(id).addEventListener('input', () => { if (session.kind === 'dischi' || session.kind === 'libri') $('discSearch').classList.remove('hidden'); }));
+$('noCode').addEventListener('click', () => {
+  if (scanning) { clearTimeout(autoLiveTimer); stopScan(); }
+  $('discSearch').classList.remove('hidden');
+  showMessage(session.kind === 'dischi' ? 'Scrivi o detta artista e titolo, poi tocca «Cerca artista e titolo».' : 'Scrivi o detta titolo e autore, poi tocca «Cerca titolo e autore».');
+  $('title').focus();
+});
 $('discSearch').addEventListener('click', () => {
   if (session.kind === 'libri') return searchBookText();
   const q = [$('author').value.trim(), $('title').value.trim()].filter(Boolean).join(' — ');
@@ -1544,9 +1558,10 @@ async function marketPrice(isbn, query) {
     // Listings with shipping included and with shipping apart are two different prices: two ranges
     const rng = r => r.min === r.max ? eur(r.min) : 'min ' + eur(r.min) + '<br>max ' + eur(r.max);
     const sh = d.ship || {}, rows = [];
-    if (sh.excl) rows.push([rng(sh.excl), sh.excl.n, 'spedizione esclusa']);
-    if (sh.incl) rows.push([rng(sh.incl), sh.incl.n, 'spedizione inclusa']);
-    if (!rows.length) rows.push([d.min == null || d.max == null || d.min === d.max ? eur(d.min != null ? d.min : d.median) : 'min ' + eur(d.min) + '<br>max ' + eur(d.max), d.found, 'spedizione esclusa']);
+    const ok = r => r && r.min != null && r.max != null;     // a range without numbers is not shown (no «NaN €»)
+    if (ok(sh.excl)) rows.push([rng(sh.excl), sh.excl.n, 'spedizione esclusa']);
+    if (ok(sh.incl)) rows.push([rng(sh.incl), sh.incl.n, 'spedizione inclusa']);
+    if (!rows.length) rows.push([d.min == null || d.max == null || d.min === d.max ? (d.min != null ? eur(d.min) : d.median != null ? eur(d.median) : '—') : 'min ' + eur(d.min) + '<br>max ' + eur(d.max), d.found, 'spedizione esclusa']);
     // two columns side by side: shipping excluded | shipping included; min and max on two lines
     const cell = r => '<div style="flex:1;min-width:0"><span class="step" style="font-size:12px;display:block;margin:0">' + r[2] + ' · ' + r[1] + (r[1] === 1 ? ' annuncio' : ' annunci') + '</span>' +
       '<span style="font-size:17px;font-weight:700;display:block">' + r[0] + '</span></div>';
@@ -1589,15 +1604,15 @@ let stream = null, scanning = false;
 // if in 20 seconds it reads nothing, it closes and asks to write or dictate the code
 let autoLiveTimer = null;
 function autoLive() {
-  // no camera opening by itself: the box with the code and the «Inquadra» button, the person chooses
+  // not recognised: the thin live strip opens by itself in the box (not the whole screen)
   if (current.autoLiveDone || scanning) return;
   current.autoLiveDone = true;
   $('fallback').classList.remove('hidden');
-  showMessage(session.kind === 'dischi' ? 'Non riconosco il disco.\nTocca «Inquadra il nr. di catalogo», oppure scrivilo o dettalo nella casella.'
-    : 'Non riconosco il libro.\nTocca «Inquadra il codice ISBN», oppure scrivilo o dettalo nella casella.', true);
-  $('fallback').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  startScan(true).then(() => $('fallback').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  clearTimeout(autoLiveTimer);
+  autoLiveTimer = setTimeout(() => { if (scanning) stopScan(); }, 30000);    // not forever: the battery
 }
-async function startScan() {
+async function startScan(strip) {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
   } catch (e) { return showMessage('Non riesco ad aprire la fotocamera.', true); }
@@ -1605,7 +1620,10 @@ async function startScan() {
   await $('video').play();
   $('camera').style.display = 'block';
   $('camera').classList.add('wide');   // books too: a small window as big as the red frame
-  showMessage(session.kind === 'dischi' ? 'Inquadra il codice a barre oppure il numero di catalogo (sull\'etichetta o sul dorso), da vicino e dritto...'
+  $('camera').classList.toggle('strip', !!strip);
+  $('codeHint').classList.toggle('hidden', !!strip);
+  $('liveButton').classList.add('hidden');
+  if (strip) showMessage(''); else showMessage(session.kind === 'dischi' ? 'Inquadra il codice a barre oppure il numero di catalogo (sull\'etichetta o sul dorso), da vicino e dritto...'
     : 'Inquadra il codice a barre, a circa 20 cm...');
   scanning = true;
   scanLoop();
@@ -1676,6 +1694,8 @@ function stopScan() {
   if (stream) stream.getTracks().forEach(t => t.stop());
   stream = null;
   $('camera').style.display = 'none';
+  $('liveButton').classList.remove('hidden');
+  $('codeHint').classList.add('hidden');
 }
 
 // --- Redo a photo ------------------------------------------------------------------
