@@ -152,7 +152,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v92) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v93) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -949,7 +949,8 @@ async function lookupAndFill(raw) {
   if (/^977[0-9]{10}/.test(digits)) return periodical(digits);
   const notBook = (digits.length === 12 || digits.length === 13) && !/^97[789]/.test(digits);
   // records: letters, spaces or an odd length = catalogue number ("3C 064-18468"), not a barcode
-  if (session.kind === 'dischi' && (/[A-Za-z]/.test(raw) || digits.length < 8 || digits.length > 14)) { await lookupMusic(raw.trim(), 'catno'); return; }
+  if (session.kind === 'dischi' && (/[A-Za-z]/.test(wordsToDigits(raw)) || digits.length < 8 || digits.length > 14)) {
+    await lookupMusic(wordsToDigits(raw).toUpperCase().replace(/(\d)\s+(?=\d)/g, '$1').trim(), 'catno'); return; }
   if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
     const done = await lookupMusic(digits);
     if (done || session.kind === 'dischi') return;
@@ -1159,7 +1160,9 @@ window.ribelloDebug = { marketPrice, show, newBook };   // used by the automatic
 try { if (localStorage.getItem('ribello.adminKey')) $('adminLink').style.display = 'inline'; } catch (e) {}
 
 // --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
-$('searchButton').addEventListener('click', () => lookupAndFill($('isbn').value));
+$('searchButton').addEventListener('click', () => { stopScan(); lookupAndFill($('isbn').value); });
+// typing or dictating closes the live camera
+['isbn', 'title', 'author'].forEach(id => $(id).addEventListener('focus', () => { if (scanning) { stopScan(); showMessage('Fotocamera chiusa: scrivi o detta, poi tocca Cerca.'); } }));
 $('liveButton').addEventListener('click', startScan);
 
 let stream = null, scanning = false;
@@ -1753,7 +1756,19 @@ function checkCode(raw) {
 }
 function wordsToDigits(text) {
   const words = { zero: '0', uno: '1', un: '1', due: '2', tre: '3', quattro: '4', cinque: '5', sei: '6', sette: '7', otto: '8', nove: '9', ics: 'X' };
-  return String(text || '').toLowerCase().replace(/[a-zà-ù]+/g, w => words[w] !== undefined ? words[w] : w);
+  return String(text || '').toLowerCase().replace(/[a-zà-ù]+/g, w => words[w] !== undefined ? words[w] : italianNumber(w) || w);
+}
+// dictation can say "ventidue", "sessantaquattro", "dieci"...: 10 to 99 in words
+function italianNumber(w) {
+  const teens = { dieci: 10, undici: 11, dodici: 12, tredici: 13, quattordici: 14, quindici: 15, sedici: 16, diciassette: 17, diciotto: 18, diciannove: 19 };
+  if (teens[w]) return String(teens[w]);
+  const tens = [['novanta', 90], ['ottanta', 80], ['settanta', 70], ['sessanta', 60], ['cinquanta', 50], ['quaranta', 40], ['trenta', 30], ['venti', 20]];
+  const units = { '': 0, uno: 1, due: 2, tre: 3, 'tré': 3, quattro: 4, cinque: 5, sei: 6, sette: 7, otto: 8, nove: 9 };
+  for (const [t, n] of tens) {
+    const stem = t.slice(0, -1);
+    for (const base of [t, stem]) if (w.startsWith(base) && units[w.slice(base.length)] !== undefined && (base === t || /^[uo]/.test(w.slice(base.length)))) return String(n + units[w.slice(base.length)]);
+  }
+  return '';
 }
 function isValidIsbn13(code) {
   let sum = 0;
