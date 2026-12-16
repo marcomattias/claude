@@ -189,6 +189,9 @@ async function loadAccounts() {
   const day = x => x ? new Date(x).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   $('accounts').innerHTML = d.accounts.length ? d.accounts.map(a => '<div class="card"><strong>' + clean(a.email) + '</strong>' +
     (a.seller ? ' · banco <a href="venditore.html#' + clean(a.seller) + '" style="color:#c2410c">' + clean(a.seller) + '</a>' : ' · <span class="step">non ancora online</span>') +
+    (a.profile ? '<div>' + clean(a.profile.first + ' ' + a.profile.last) + ' · ' + (a.profile.seller ? ({ privato: 'privato', piva: 'P.IVA ' + clean(a.profile.vat), assoc: 'associazione, C.F. ' + clean(a.profile.cf) }[a.profile.kind] || '') : 'non vende') +
+      '<br><span class="step">' + clean([a.profile.street, a.profile.zip, a.profile.town, a.profile.prov].filter(Boolean).join(', ')) + ' · WhatsApp ' + clean(a.profile.whatsapp) +
+      (a.profile.newsletter ? ' · vuole le novità' : '') + '</span></div>' : '<div class="step">Registrazione non completata</div>') +
     '<div class="step">Dal ' + day(a.start) + ' · gratis fino al <strong>' + day(a.until) + '</strong>' + (Date.parse(a.until) < Date.now() ? ' (scaduto)' : '') + '</div>' +
     '<div style="display:flex;gap:8px;margin-top:6px">' + [[30, '+1 mese'], [90, '+3 mesi'], [180, '+6 mesi']].map(([n, t]) =>
       '<button type="button" class="grey" data-acc="' + clean(a.email) + '" data-days="' + n + '" style="width:auto;padding:6px 12px;margin:0">' + t + '</button>').join('') + '</div></div>').join('')

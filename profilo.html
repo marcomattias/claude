@@ -50,13 +50,14 @@
   input.ios:checked::after { left: 22px; }
   .hidden { display: none; }
   #pClearArea { margin-top: 6px; }
+  .like.other { border-style: dashed; border-color: #c2410c; color: #c2410c; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v16)</p>
+<p class="step">Il mio Ribello (v18)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -78,52 +79,67 @@
   <p class="step" id="authMsg" style="margin:6px 0 0"></p>
 </div>
 
-<!-- Who you are: what the others see next to your things -->
-<div class="setup">
-  <h3 style="margin:0 0 8px">Chi sei</h3>
+<!-- Registration, screen 1: your real details (kept by Ribello, not shown to the others) -->
+<div class="setup" id="step1">
+  <h3 style="margin:0 0 8px">I tuoi dati</h3>
   <div style="display:flex;align-items:center;gap:14px">
     <div id="avatarBox"></div>
     <label class="linkbtn" for="avatarInput" style="cursor:pointer">Scegli o scatta una foto</label>
     <input type="file" id="avatarInput" accept="image/*" style="display:none">
   </div>
-  <label class="flabel" for="pName">Nome (il tuo o quello del banco)</label>
-  <input class="finput" id="pName" maxlength="60" placeholder="es. Mario Rossi">
-  <label class="flabel" for="pKind">Vendi come</label>
-  <select class="finput" id="pKind"><option value="privato">Privato</option><option value="piva">Partita IVA</option><option value="riuso">Associazione o centro di riuso</option></select>
-  <label class="flabel" for="pPassion">Esperto di (facoltativo)</label>
-  <input class="finput" id="pPassion" maxlength="120" placeholder="es. monete, gialli, vinili">
-  <label class="flabel sw" for="pAppraise">🔎 Sei disponibile a dare valutazioni?
-    <input type="checkbox" id="pAppraise" class="ios"></label>
-  <label class="flabel" for="pTown">Comune di residenza</label>
-  <input class="finput" id="pTown" maxlength="60" placeholder="es. Assisi" autocomplete="address-level2">
-  <label class="flabel" for="pWhatsapp">WhatsApp, per chi vuole chiederti qualcosa (facoltativo)</label>
-  <input class="finput" id="pWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
-  <label class="flabel" for="pTelegram">Nome utente Telegram (facoltativo)</label>
-  <input class="finput" id="pTelegram" placeholder="es. mariolibri" autocapitalize="off" autocorrect="off">
-  <label class="flabel">📷 Foto del tuo banco (fino a 3)</label>
-  <div id="stallShots" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"></div>
-  <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
-  <label class="flabel sw" for="pClears" style="display:none">🚚 Fai sgomberi?
-    <input type="checkbox" id="pClears" class="ios"></label>
-  <div id="clearMore" class="hidden" style="display:none">
-    <input class="finput" id="pClearArea" maxlength="80" placeholder="Dove: es. Perugia e provincia">
-    <label class="flabel sw" for="pClearFir" style="font-weight:400">Hai il formulario per i rifiuti (ferro, rame…)?
-      <input type="checkbox" id="pClearFir" class="ios"></label>
+  <label class="flabel" for="pFirst">Nome</label>
+  <input class="finput" id="pFirst" maxlength="40" autocomplete="given-name" placeholder="es. Mario">
+  <label class="flabel" for="pLast">Cognome</label>
+  <input class="finput" id="pLast" maxlength="40" autocomplete="family-name" placeholder="es. Rossi">
+  <label class="flabel sw" for="pSeller">Sei un venditore?
+    <input type="checkbox" id="pSeller" class="ios"></label>
+  <div id="sellerBox" class="hidden">
+    <label class="flabel" for="pKind">Vendi come</label>
+    <select class="finput" id="pKind"><option value="privato">Privato</option><option value="piva">Partita IVA</option><option value="assoc">Associazione</option></select>
+    <div id="vatBox" class="hidden"><label class="flabel" for="pVat">Partita IVA <span id="vatOpt" class="step" style="font-weight:400"></span></label>
+      <input class="finput" id="pVat" inputmode="numeric" maxlength="13" placeholder="11 cifre"></div>
+    <div id="cfBox" class="hidden"><label class="flabel" for="pCf">Codice fiscale dell'associazione</label>
+      <input class="finput" id="pCf" maxlength="16" autocapitalize="characters" placeholder="es. 94012345678"></div>
   </div>
-  <label class="flabel" for="mkSearch">Dove ti trovano: i mercatini dove vai a vendere (se vendi)</label>
+  <label class="flabel" for="pStreet">Via e numero civico</label>
+  <input class="finput" id="pStreet" maxlength="80" autocomplete="street-address" placeholder="es. Via Roma 12">
+  <div style="display:flex;gap:8px">
+    <div style="flex:0 0 32%"><label class="flabel" for="pZip">CAP</label>
+      <input class="finput" id="pZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="06083"></div>
+    <div style="flex:1"><label class="flabel" for="pTown">Comune</label>
+      <input class="finput" id="pTown" maxlength="60" autocomplete="address-level2" placeholder="es. Bastia Umbra"></div>
+  </div>
+  <label class="flabel" for="pProv">Provincia</label>
+  <input class="finput" id="pProv" maxlength="2" autocapitalize="characters" placeholder="es. PG" style="width:90px">
+  <label class="flabel" for="pWhatsapp">Cellulare WhatsApp</label>
+  <input class="finput" id="pWhatsapp" inputmode="tel" autocomplete="tel" placeholder="es. 333 1234567">
+  <label class="flabel" for="pTelegram">Telegram (facoltativo)</label>
+  <input class="finput" id="pTelegram" placeholder="nome utente" autocapitalize="off" autocorrect="off">
+  <label class="flabel sw" for="pAdult" style="font-weight:400">Ho almeno 18 anni
+    <input type="checkbox" id="pAdult" class="ios"></label>
+  <label class="flabel sw" for="pPrivacy" style="font-weight:400">Ho letto l'informativa privacy e accetto le condizioni d'uso
+    <input type="checkbox" id="pPrivacy" class="ios"></label>
+  <label class="flabel sw" for="pNews" style="font-weight:400">Voglio ricevere le novità di Ribello (facoltativo)
+    <input type="checkbox" id="pNews" class="ios"></label>
+  <button type="button" class="donebtn" id="step1Next" style="margin-top:14px">Avanti</button>
+  <p class="step" id="step1Msg" style="margin:8px 0 0;color:#b91c1c"></p>
+</div>
+
+<!-- Registration, screen 2: your interests (for everybody, also who only buys) -->
+<h3 style="margin:18px 0 0" id="step2Title">I tuoi interessi</h3>
+<div class="setup" id="setup">
+  <label class="flabel" for="mkSearch" style="margin-top:0">Quali mercati frequenti?</label>
   <div class="likes" id="mkChosen"></div>
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
   <div id="mkResults"></div>
-  <p class="step" id="whoMsg" style="margin:8px 0 0"></p>
-</div>
-<h3 style="margin:18px 0 0">Cosa ti interessa e dove</h3>
-<!-- "Il tuo Ribello": what you like, how far, from where; asked at the first visit -->
-<div class="setup" id="setup" >
-  
-  <p class="step" style="margin:0 0 8px">Scegli cosa ti interessa e dove: in Home vedrai prima quello.</p>
-  <strong>Cosa ti interessa?</strong>
+  <strong style="display:block;margin-top:14px">Cosa ti interessa?</strong>
   <div class="likes" id="likes"></div>
-  <strong style="display:block;margin-top:12px">Quanto lontano?</strong>
+  <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
+  <label class="flabel" for="pPassion">Sei esperto in qualche materia? (facoltativo)</label>
+  <input class="finput" id="pPassion" maxlength="120" placeholder="es. monete, gialli, vinili">
+  <label class="flabel sw hidden" for="pAppraise" id="appraiseRow">Sei disponibile a dare valutazioni?
+    <input type="checkbox" id="pAppraise" class="ios"></label>
+  <strong style="display:block;margin-top:14px">Quanto lontano?</strong>
   <div class="likes" id="kms">
     <button type="button" class="like" data-km="10">10 km</button><button type="button" class="like" data-km="20">20 km</button>
     <button type="button" class="like" data-km="50">50 km</button><button type="button" class="like" data-km="100">100 km</button>
@@ -132,13 +148,26 @@
   <div id="whereRow" style="margin-top:10px">
     <strong>Da dove?</strong> <span id="whereName" class="step"></span>
     <div class="likes">
-      <button type="button" class="like" id="useGps">📍 La mia posizione</button>
+      <button type="button" class="like" id="useGps">La mia posizione</button>
       <input id="cityInput" placeholder="oppure una città" style="flex:1;min-width:120px;font-size:16px;padding:6px 10px;border:1px solid #d1d5db;border-radius:999px">
       <button type="button" class="like" id="cityGo">Cerca</button>
     </div>
   </div>
-  <label class="flabel sw" for="notifyNew" style="margin-top:14px">📢 Avvisami dei nuovi mercatini vicino a me
+  <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini vicino a me
     <input type="checkbox" id="notifyNew" class="ios"></label>
+  <div id="stallBox" class="hidden">
+    <label class="flabel">Foto del tuo banco (fino a 3, anche più tardi)</label>
+    <div id="stallShots" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"></div>
+    <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
+  </div>
+  <label class="flabel sw" for="pClears" style="display:none">Fai sgomberi?
+    <input type="checkbox" id="pClears" class="ios"></label>
+  <div id="clearMore" class="hidden" style="display:none">
+    <input class="finput" id="pClearArea" maxlength="80" placeholder="Dove: es. Perugia e provincia">
+    <label class="flabel sw" for="pClearFir" style="font-weight:400">Hai il formulario per i rifiuti (ferro, rame…)?
+      <input type="checkbox" id="pClearFir" class="ios"></label>
+  </div>
+  <p class="step" id="whoMsg" style="margin:8px 0 0"></p>
   <div style="display:flex;gap:10px;align-items:center;margin-top:12px">
     <button type="button" class="donebtn" id="setupDone">Salva</button>
     <button type="button" class="linkbtn" id="setupSkip">Indietro</button>
@@ -176,7 +205,9 @@ function liked() {
 function drawLikes() {
   const on = liked();
   $('likes').innerHTML = Object.keys(CATS).filter(k => k !== 'altro').map(k =>
-    '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + CATS[k] + '</button>').join('');
+    '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + CATS[k] + '</button>').join('') +
+    // "Altro": a different button (dashed), for what is not in the list or more precise (libri gialli, radio d'epoca…)
+    '<button type="button" class="like other' + ($('likeOther') && !$('likeOther').classList.contains('hidden') ? ' on' : '') + '" data-other="1">＋ Altro</button>';
 }
 function drawSetup() {
   drawLikes();
@@ -244,7 +275,28 @@ $('mkChosen').addEventListener('click', e => {
   myMarkets = myMarkets.filter(x => x !== b.dataset.rm); drawChosen();
 });
 drawChosen();
-$('pName').value = me.name || ''; $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pKind').value = ['privato', 'piva', 'riuso'].includes(me.kind) ? me.kind : 'privato'; $('pAppraise').checked = !!me.appraise;
+// first and last name: older profiles had one "name" only
+if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
+$('pFirst').value = me.first || ''; $('pLast').value = me.last || '';
+$('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise;
+$('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].includes(me.kind) ? me.kind : 'privato';
+$('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
+$('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value = me.street || ''; $('pZip').value = me.zip || ''; $('pProv').value = me.prov || '';
+$('pAdult').checked = !!me.adult; $('pPrivacy').checked = !!me.privacy; $('pNews').checked = !!me.newsletter;
+$('likeOther').value = me.otherInterest || ''; $('likeOther').classList.toggle('hidden', !me.otherInterest);
+function drawSellerBits() {
+  const seller = $('pSeller').checked, k = $('pKind').value;
+  $('sellerBox').classList.toggle('hidden', !seller);
+  $('vatBox').classList.toggle('hidden', !seller || k === 'privato');
+  $('vatOpt').textContent = k === 'assoc' ? '(se ce l\'ha)' : '';
+  $('cfBox').classList.toggle('hidden', !seller || k !== 'assoc');
+  $('stallBox').classList.toggle('hidden', !seller);
+}
+function drawAppraise() { $('appraiseRow').classList.toggle('hidden', !$('pPassion').value.trim()); if (!$('pPassion').value.trim()) $('pAppraise').checked = false; }
+$('pSeller').addEventListener('change', drawSellerBits); $('pKind').addEventListener('change', drawSellerBits);
+$('pPassion').addEventListener('input', drawAppraise);
+drawSellerBits(); drawAppraise();
+const fullName = () => ($('pFirst').value.trim() + ' ' + $('pLast').value.trim()).trim();
 $('pWhatsapp').value = me.whatsapp || ''; $('pTelegram').value = me.telegram || '';
 $('pClears').checked = !!me.clears; $('pClearArea').value = me.clearArea || ''; $('pClearFir').checked = !!me.clearFir;
 $('clearMore').classList.toggle('hidden', !me.clears);
@@ -257,7 +309,7 @@ $('avatarInput').addEventListener('change', async e => {
   c.width = c.height = 320;
   c.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 320, 320);
   me.avatar = c.toDataURL('image/jpeg', 0.82);
-  $('avatarBox').innerHTML = avatarHtml(me.avatar, $('pName').value);
+  $('avatarBox').innerHTML = avatarHtml(me.avatar, fullName());
 });
 // photos of the stall: shown on your public page ("Come ti vedono gli altri")
 me.stallPhotos = (me.stallPhotos || []).slice(0, 3);
@@ -302,6 +354,14 @@ $('authSend').addEventListener('click', async () => {
   catch (e) { $('authMsg').textContent = 'Non riesco: ' + e.message; }
   $('authSend').disabled = false;
 });
+// details saved on the server (another phone): back into this one
+function privateBack(p) {
+  if (!p) return {};
+  if (p.interests) try { localStorage.setItem('ribello.interests', JSON.stringify(p.interests)); } catch (e) {}
+  if (p.km) setPref('ribello.homeKm', String(p.km));
+  return { first: p.first, last: p.last, name: (p.first + ' ' + p.last).trim(), isSeller: p.seller, kind: p.kind, vat: p.vat, cf: p.cf, street: p.street, zip: p.zip, town: p.town, prov: p.prov,
+    whatsapp: p.whatsapp, telegram: p.telegram, adult: p.adult, privacy: p.privacy, newsletter: p.newsletter, markets: p.markets, otherInterest: p.other, passion: p.passion };
+}
 $('authGo').addEventListener('click', async () => {
   const email = $('authEmail').value.trim().toLowerCase(), code = $('authCode').value.replace(/\D/g, '');
   if (code.length !== 6) { $('authMsg').textContent = 'Il codice ha 6 cifre.'; return; }
@@ -311,7 +371,8 @@ $('authGo').addEventListener('click', async () => {
     const s = loadSeller();
     if (d.seller) {
       // this email already has a stall: bring back the profile and the inventory on this phone
-      saveSeller({ ...s, email, code: d.seller, secret: d.secret, authToken: undefined, trialUntil: d.trialUntil || '' });
+      saveSeller({ ...s, email, code: d.seller, secret: d.secret, authToken: undefined, trialUntil: d.trialUntil || '', session: d.session || '', ...privateBack(d.profile) });
+      if (d.profile) setPref('ribello.setupDone', '1');
       $('authMsg').textContent = 'Bentornato! Recupero il tuo banco…';
       const c = await (await fetch(API + '/catalog/' + d.seller)).json();
       const keep = ['name', 'markets', 'whatsapp', 'telegram', 'passion', 'town', 'kind', 'appraise', 'stallPhotos', 'avatar', 'clears', 'clearArea', 'clearFir'];
@@ -324,11 +385,12 @@ $('authGo').addEventListener('click', async () => {
       return;
     }
     // new email: if this phone already has a stall, tie them now; otherwise when the stall goes online
-    saveSeller({ ...s, email, authToken: d.token, trialUntil: d.trialUntil || '' });
+    saveSeller({ ...s, email, authToken: d.token, trialUntil: d.trialUntil || '', session: d.session || '', ...privateBack(d.profile) });
+    if (d.profile) { setPref('ribello.setupDone', '1'); location.reload(); return; }
     if (s.code && s.secret) {
       try { await authPost('/auth/link', { email, token: d.token, seller: s.code }, s.secret); const y = loadSeller(); delete y.authToken; saveSeller(y); } catch (e) {}
     }
-    $('authMsg').textContent = 'Fatto: sei entrato. Con questa email ritrovi il tuo banco su ogni telefono.';
+    $('authMsg').textContent = '';
     drawAuth();
   } catch (e) { $('authMsg').textContent = e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.'; }
 });
@@ -341,7 +403,9 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, stallPhotos: me.stallPhotos,
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), isSeller: $('pSeller').checked, passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked && !!$('pPassion').value.trim(),
+    vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
+    adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
     markets: myMarkets.slice(), clears: $('pClears').checked, clearArea: $('pClears').checked ? $('pClearArea').value.trim() : '', clearFir: $('pClears').checked && $('pClearFir').checked };
   saveSeller(s);
@@ -362,7 +426,48 @@ async function saveWho() {
     return true;
   } catch (e) { $('whoMsg').textContent = 'Salvato sul telefono. Non riesco ad aggiornarlo online adesso: riprova da Vendite → Metti online.'; return false; }
 }
-async function closeSetup() { setPref('ribello.setupDone', '1'); if (await saveWho()) location.href = './'; }
+// screen 1 must be complete: real details, WhatsApp, 18 years, privacy
+function check1() {
+  const v = id => $(id).value.trim();
+  if (!v('pFirst') || !v('pLast')) return 'Scrivi nome e cognome.';
+  if ($('pSeller').checked && $('pKind').value === 'piva' && !/^\d{11}$/.test(v('pVat').replace(/\s/g, ''))) return 'La partita IVA ha 11 cifre.';
+  if ($('pSeller').checked && $('pKind').value === 'assoc' && !/^(\d{11}|[A-Za-z0-9]{16})$/.test(v('pCf').replace(/\s/g, ''))) return 'Scrivi il codice fiscale dell\'associazione (11 cifre).';
+  if (!v('pStreet') || !/^\d{5}$/.test(v('pZip')) || !v('pTown') || !/^[A-Za-z]{2}$/.test(v('pProv'))) return 'Scrivi l\'indirizzo completo: via, CAP (5 cifre), comune e provincia (2 lettere).';
+  if (v('pWhatsapp').replace(/[^0-9]/g, '').length < 9) return 'Scrivi il tuo cellulare WhatsApp.';
+  if (!$('pAdult').checked) return 'Per usare Ribello devi avere almeno 18 anni.';
+  if (!$('pPrivacy').checked) return 'Per continuare accetta l\'informativa privacy e le condizioni d\'uso.';
+  return '';
+}
+// the details of the person (address, VAT…) go to Ribello's server, never on the public page
+async function saveAccount(s) {
+  if (!s.email || !(s.session || s.secret)) return;
+  try {
+    await fetch(API + '/account/profile', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (s.session || s.secret) },
+      body: JSON.stringify({ email: s.email, first: s.first, last: s.last, seller: !!s.isSeller, kind: s.kind, vat: s.vat, cf: s.cf, street: s.street, zip: s.zip, town: s.town, prov: s.prov,
+        whatsapp: s.whatsapp, telegram: s.telegram, adult: !!s.adult, privacy: s.privacy, newsletter: !!s.newsletter, markets: s.markets || [], interests: liked(), other: s.otherInterest, passion: s.passion, km: prefs().km }) });
+  } catch (e) {}
+}
+// registration: screen 1 (your details), "Avanti", then screen 2 (interests). Once done, both stay open as the profile
+const registered = () => localStorage.getItem('ribello.setupDone') === '1';
+function drawSteps() {
+  const two = !!(registered() || window.step2Open);
+  $('step2Title').classList.toggle('hidden', !two); $('setup').classList.toggle('hidden', !two);
+  $('step1Next').classList.toggle('hidden', two);
+}
+$('step1Next').addEventListener('click', () => {
+  const m = check1(); $('step1Msg').textContent = m; if (m) return;
+  window.step2Open = true; drawSteps();
+  // where you are: from your town, if not chosen yet
+  if (!prefs().pos && $('pTown').value.trim()) { $('cityInput').value = $('pTown').value.trim() + ' ' + $('pProv').value.trim(); findCity(); }
+  $('step2Title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+async function closeSetup() {
+  const m = check1(); if (m) { $('step1Msg').textContent = m; $('step1').scrollIntoView({ behavior: 'smooth' }); return; }
+  setPref('ribello.setupDone', '1');
+  const ok = await saveWho(); await saveAccount(loadSeller());
+  if (ok) location.href = './';
+}
+drawSteps();
 $('setupDone').addEventListener('click', closeSetup);
 $('setupSkip').addEventListener('click', () => { location.href = './'; });
 $('kms').addEventListener('click', e => {
@@ -394,6 +499,7 @@ $('cityGo').addEventListener('click', findCity);
 $('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } });
 $('likes').addEventListener('click', e => {
   const b = e.target.closest('.like'); if (!b) return;
+  if (b.dataset.other) { const o = $('likeOther'); o.classList.toggle('hidden'); if (!o.classList.contains('hidden')) o.focus(); else o.value = ''; drawLikes(); return; }
   const on = liked(), k = b.dataset.k;
   const next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
   try { localStorage.setItem('ribello.interests', JSON.stringify(next)); } catch (err) {}

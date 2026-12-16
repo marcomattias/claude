@@ -66,6 +66,7 @@
   .shoot-view.fmt { overflow: hidden; border-radius: 8px; margin-left: auto; margin-right: auto; }
   .shoot-view.fmt video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; }
   .shoot-view .guide { box-sizing: border-box; position: absolute; left: 10%; right: 10%; top: 6%; bottom: 6%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
+  .shutter.away { opacity: 0; pointer-events: none; }
   .shutter { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: 84px; height: 84px; border-radius: 50%;
              border: 6px solid #fff; background: #c2410c; box-shadow: 0 2px 10px rgba(0,0,0,.35); margin: 0; padding: 0; z-index: 10; }
   .shoot-label { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #c2410c; color: #fff; font-weight: 700; font-size: 20px; padding: 4px 16px; border-radius: 16px; }
@@ -176,12 +177,17 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v114) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v118) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
     <button id="addButton" class="addbtn">＋ Aggiungi</button>
+    <!-- the two ways to add, right under "Aggiungi" -->
+    <div class="choice bigchoice hidden" id="addRow" style="margin-top:8px">
+      <button type="button" class="otile" id="startSingle">Oggetto singolo<br><span class="sub">mobili, elettrodomestici, biciclette…</span></button>
+      <button type="button" class="otile" id="startMany">Più oggetti<br><span class="sub">libri, vestiti, dischi…</span></button>
+    </div>
     <button type="button" class="secondary invlink" id="ordersButton">Ordini <span id="ordersCount"></span> →</button>
     <div id="myBookings"></div>
     <div class="ownerbox" id="shotBox" style="display:none">
@@ -285,7 +291,7 @@
     <p id="objGuess" class="step"></p>
     <label for="objTitle">Titolo</label>
     <input id="objTitle" placeholder="es. lampada da tavolo">
-    <label for="objDetails">Descrizione</label>
+    <label for="objDetails">Descrizione (facoltativo)</label>
     <input id="objDetails" placeholder="marca, epoca, dettagli">
     <div class="measures" id="measures">
       <button type="button" class="secondary" id="dictate">🎤 Chiedimi le misure</button>
@@ -377,17 +383,20 @@
     <button class="link" id="retakeCoverButton">Rifai la copertina</button>
     <button class="link" id="retakeBackButton" style="margin-left:16px">Rifai il retro</button>
 
-    <div id="foundCard"></div>
-
-    <!-- Shown only when the book was not recognised -->
+    <!-- The code: only when not recognised by itself; «Non è questo?» opens it again -->
     <div id="fallback" class="hidden">
       <label for="isbn" id="isbnLabel">ISBN</label>
-      <p class="step" style="margin:2px 0">Tocca la casella: puoi scriverlo, oppure usare il microfono della tastiera per dettarlo.</p>
+      <p class="step" id="codeHint" style="margin:2px 0">Se non compare, tocca «Inquadra»; se non lo legge, scrivilo o dettalo nella casella.</p>
       <input id="isbn" placeholder="Scrivi o detta l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button id="searchButton">Cerca</button>
       <button class="secondary" id="liveButton">Inquadra dal vivo</button>
       <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div></div>
     </div>
+
+    <div id="foundCard"></div>
+    <!-- wrong result (a code dictated or typed wrong): start the search again, the photos stay -->
+    <button type="button" class="link hidden" id="notThis" style="margin:0 0 8px">Non è questo? Ricomincia la ricerca</button>
+
 
     <label for="title">Titolo</label>
     <input id="title" placeholder="Scrivi o detta il titolo">
@@ -395,6 +404,9 @@
     <input id="issue" inputmode="numeric" placeholder="es. 123" style="max-width:140px"></div>
     <label for="author" id="authorLabel">Autore</label>
     <input id="author" placeholder="Scrivi o detta l'autore">
+    <!-- not found anywhere: eBay listings that look like the cover photo; tap the right one -->
+    <button type="button" class="secondary hidden" id="ebayImg">🔎 Cerca la copertina su eBay</button>
+    <div id="ebayHits"></div>
     <button type="button" class="secondary hidden" id="discSearch">🔎 Cerca artista e titolo</button>
     <label for="category" class="hidden">Categoria</label>
     <select id="category" class="hidden">
@@ -412,7 +424,8 @@
     </select>
     <label for="condition">Condizioni</label>
     <select id="condition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
-    <label class="secondary" for="defectInput" style="font-weight:400;color:#c2410c;text-decoration:underline;cursor:pointer">+ Foto di un difetto (facoltativa)</label>
+    <button type="button" class="link hidden" id="defectLabel" style="font-weight:700;margin:2px 0 6px">＋ Fai una foto del difetto</button>
+    <div id="defectCam"></div>
     <input type="file" id="defectInput" accept="image/*" capture="environment" class="hidden">
     <!-- series / collana: the other numbers you have, sold one by one or as a lot -->
     <label class="recog" for="seriesOn" style="margin-top:12px">È una collana o una serie?
@@ -437,7 +450,7 @@
     <label for="detBox">Scatola numero</label>
     <input id="detBox" inputmode="numeric" placeholder="es. 8" style="max-width:140px">
 
-    <button id="saveButton">Salva e passa al prossimo libro</button>
+    <button id="saveButton">Salva e passa al prossimo articolo</button>
     <button class="secondary" id="skipButton">Scarta questo articolo</button>
   </section>
 
@@ -530,7 +543,7 @@
     <div class="shootbar hidden" id="shootBar"><span id="shootCount" class="step" style="margin:0"></span><button type="button" id="shotDone">Avanti →</button></div>
   </div>
 
-  <div id="message"></div>
+  <div id="msgHome"><div id="message"></div></div>
 
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
@@ -580,8 +593,11 @@ function show(screenId) {
     let disc = false;
     try { disc = session.kind === 'dischi'; } catch (e) {}
     $('isbnLabel').textContent = disc ? 'Codice a barre o numero di catalogo' : 'ISBN';
+    $('liveButton').textContent = disc ? 'Inquadra il nr. di catalogo' : 'Inquadra il codice ISBN';
+    $('codeHint').textContent = disc ? 'Se non compare, tocca «Inquadra il nr. di catalogo»; se non lo legge, scrivilo o dettalo qui.' : 'Se non compare, tocca «Inquadra il codice ISBN»; se non lo legge, scrivilo o dettalo qui.';
     $('isbn').placeholder = disc ? 'es. 3C 064-18468 (sull\'etichetta o sul dorso)' : 'Scrivi o detta l\'ISBN';
-    $('discSearch').classList.toggle('hidden', !disc);
+    $('discSearch').classList.add('hidden');      // title/author search: it opens only if the code is not found (or you type them)
+    $('discSearch').textContent = disc ? '🔎 Cerca artista e titolo' : '🔎 Cerca titolo e autore';
     $('authorLabel').textContent = disc ? 'Artista' : 'Autore';
     $('author').placeholder = disc ? 'Scrivi o detta l\'artista' : 'Scrivi o detta l\'autore';
   }
@@ -601,13 +617,16 @@ function newBook() {
   $('foundCard').innerHTML = '';
   $('issueRow').classList.add('hidden'); $('issue').value = '';
   setSeries(false, '', '');
-  $('fallback').classList.add('hidden');
+  $('fallback').classList.add('hidden');   // found by itself: the code box opens only if needed (or with «Non è questo?»)
   ['isbn', 'title', 'author'].forEach(id => $(id).value = '');
   $('condition').value = 'Buono';
   $('price').value = session.basePrice;
   $('sameNext').checked = !!session.basePrice;
   $('detBox').value = session.box || '';
   $('category').value = kindOf().cat;
+  drawSaveLabel();
+  current.autoLiveDone = false; clearTimeout(autoLiveTimer);
+  marketPrice.ticket = (marketPrice.ticket || 0) + 1; $('marketPrice').classList.add('hidden'); $('marketPrice').innerHTML = '';
   current.bigs = [];
   show('screenCover');
   if (kindOf().barcode) { placeObjForm(false); $('coverStep').textContent = 'Foto 1 di 2'; openCamera('coverCam', 'cover'); }
@@ -637,9 +656,17 @@ function placeObjForm(underCamera) {
 }
 // free photos (single object, clothes, other): up to 5, then "Avanti"
 let fullPhotos = [], fullVision = null;
-function fullLabel() { const l = kindOf().labels || ['Foto']; return l[fullPhotos.length] || 'Altra foto'; }
+// the frame says which photo this is: "Foto 1", "Foto 2"… up to 5 (single object); other kinds keep their names
+function fullLabel() {
+  if (session.mode === 'single') return 'Foto ' + Math.min(fullPhotos.length + 1, MAX_PHOTOS);
+  const l = kindOf().labels || ['Foto']; return l[fullPhotos.length] || 'Altra foto';
+}
 function drawFullBar() {
   $('shootLabel').textContent = fullLabel();
+  // single object: the label walks along the top, 1 at the far left … 5 at the far right, so each photo looks different
+  const n = Math.min(fullPhotos.length, MAX_PHOTOS - 1), lab = $('shootLabel');
+  if (session.mode === 'single') Object.assign(lab.style, { left: (8 + n * 21) + '%', transform: 'translateX(-' + (n * 25) + '%)' });
+  else lab.style.left = lab.style.transform = '';
   $('shootCount').textContent = fullPhotos.length ? fullPhotos.length + ' di ' + MAX_PHOTOS + ' foto' : 'Fino a ' + MAX_PHOTOS + ' foto';
   $('shotDone').classList.toggle('hidden', !fullPhotos.length || session.mode === 'single');   // single: no "Avanti", the form is right here
 }
@@ -742,7 +769,9 @@ $('untilDate').addEventListener('change', e => { try { localStorage.setItem('rib
 function openAdd() {
   placeObjForm(false);
   drawUntil(); drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
-$('addButton').addEventListener('click', openAdd);
+$('addButton').addEventListener('click', () => $('addRow').classList.toggle('hidden'));
+$('startSingle').addEventListener('click', () => { openAdd(); $('chooseSingle').click(); });
+$('startMany').addEventListener('click', () => { openAdd(); $('chooseMany').click(); });
 $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
   Object.assign(session, { mode: 'single', kind: '', box: '', basePrice: '', rec: readRec() });
@@ -784,7 +813,8 @@ let camStream = null, camStep = '', autoScanning = false;
 async function openCamera(placeId, step) {
   camStep = step;
   $(placeId).appendChild($('shoot'));
-  $('shootLabel').textContent = step === 'back' ? 'Retro' : step === 'full' ? fullLabel() : 'Copertina';
+  $('shootLabel').textContent = step === 'back' ? 'Retro' : step === 'full' ? fullLabel() : step === 'defect' ? 'Difetto' : 'Copertina';
+  if (step !== 'full') $('shootLabel').style.left = $('shootLabel').style.transform = '';
   $('shoot').classList.toggle('full', step === 'full');
   $('shootBar').classList.toggle('hidden', step !== 'full');
   if (step === 'full') drawFullBar();
@@ -830,25 +860,29 @@ document.querySelectorAll('select.condsel').forEach(sel => {
   const box = document.createElement('div'); box.className = 'condchips';
   sel.after(box);
   const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
-  const draw = () => { box.innerHTML = [...sel.options].map(o => '<button type="button" data-cond="' + o.value + '" class="' + (o.value === d.get.call(sel) ? 'on' : '') + '">' + o.value + '</button>').join(''); };
+  // "Con difetti": a reminder to photograph the defects
+  const draw = () => { box.innerHTML = [...sel.options].map(o => '<button type="button" data-cond="' + o.value + '" class="' + (o.value === d.get.call(sel) ? 'on' : '') + '">' + o.value + '</button>').join('') +
+    (d.get.call(sel) === 'Con difetti' && sel.id !== 'condition' ? '<p class="step" style="width:100%;margin:6px 0 0;color:#b45309;font-weight:700">Hai messo la foto dei difetti?</p>' : '');
+    // books and records: the defect photo button appears only with "Con difetti"
+    if (sel.id === 'condition' && $('defectLabel')) $('defectLabel').classList.toggle('hidden', d.get.call(sel) !== 'Con difetti'); };
   Object.defineProperty(sel, 'value', { get: () => d.get.call(sel), set: v => { v = COND_OLD[v] || v; d.set.call(sel, [...sel.options].some(o => o.value === v) ? v : 'Buono'); draw(); } });
   box.addEventListener('click', e => { const b = e.target.closest('[data-cond]'); if (b) sel.value = b.dataset.cond; });
   draw();
 });
 
 // --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
-const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 0.64, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
+const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.56, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
 function discFmt() { try { const f = localStorage.getItem('ribello.discFmt'); return DISC_FMT[f] && f !== 'altro' ? f : 'vinile'; } catch (e) { return 'vinile'; } }
 function drawDiscFmt() {
   // more pieces (a box): what they are is chosen right here, on the camera page, before the first photo of each piece
   const kindOn = session.mode === 'many' && (camStep === 'cover' || (camStep === 'full' && !fullPhotos.length));
   $('kindBar').classList.toggle('hidden', !kindOn);
   $('kindBar').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.kindsel === session.kind));
-  const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
+  const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
-  const book = session.kind === 'libri' && (camStep === 'cover' || camStep === 'back');   // books: a tall frame, the view the same shape
+  const book = session.kind === 'libri' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // books: a tall frame, the view the same shape
   const on = disc || single || book;
-  $('discFmt').classList.toggle('hidden', !disc);
+  $('discFmt').classList.toggle('hidden', !disc || camStep === 'defect');
   const books = session.kind === 'libri' && session.mode === 'many' && camStep === 'cover';
   $('bookSub').classList.toggle('hidden', !books);
   $('bookSub').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sub === bookSub()));
@@ -877,11 +911,11 @@ function drawDiscFmt() {
   let maxH = Math.max(window.innerHeight * 0.4, window.innerHeight - 120 - topY);
   // records: the back exactly as big as the cover (the cover page has more buttons above, so it decides)
   if ((disc || book) && camStep === 'cover') drawDiscFmt.coverH = maxH;
-  if ((disc || book) && camStep === 'back' && drawDiscFmt.coverH) maxH = Math.min(maxH, drawDiscFmt.coverH);
+  if ((disc || book) && (camStep === 'back' || camStep === 'defect') && drawDiscFmt.coverH) maxH = Math.min(maxH, drawDiscFmt.coverH);
   if (h > maxH) { h = maxH; w = h * va; }
   // CD: a little smaller than the vinyl square (a CD is smaller: the phone does not have to go too close)
   // cassette: a bit bigger than before, the view the same shape as the frame
-  if (small) { h = Math.min(maxH * 0.9, W0 / va); w = h * va; }
+  if (small) { w = Math.min(W0 * 0.92, maxH * 0.9 * va); h = w / va; }   // cassette lying down: wide, a little narrower than the screen
   if (disc && discFmt() === 'cd') { const side = Math.min(W0, maxH) * 0.88; w = side; h = w / va; }
   box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(h) + 'px';
   v.style.width = Math.round(w) + 'px'; v.style.height = Math.round(h) + 'px';     // iPhone: pixels, not 100%
@@ -906,6 +940,7 @@ $('kindBar').addEventListener('click', e => {
   session.kind = b.dataset.kindsel;
   try { localStorage.setItem('ribello.lastKind', session.kind); } catch (err) {}
   drawKinds();
+  drawSaveLabel();
   newBook();          // the camera starts again the right way (books and records: cover then back; others: free photos)
 });
 // single object: the shape of the photos (square, vertical, horizontal), kept for all the photos and the next objects
@@ -926,6 +961,17 @@ $('discFmt').addEventListener('click', e => {
   const f = e.target.closest('[data-fmt]'); if (!f) return;
   try { localStorage.setItem('ribello.discFmt', f.dataset.fmt); } catch (err) {}
   drawDiscFmt();
+});
+// the round shutter floats over the page: only while the camera can be seen (scrolling down to the form, it goes away)
+if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => $('shutterButton').classList.toggle('away', e.intersectionRatio < 0.3)),
+  { threshold: [0, 0.3, 0.6, 1] }).observe(document.querySelector('.shoot-view'));
+// the save button names what comes next: libro, disco or articolo
+function drawSaveLabel() { $('saveButton').textContent = 'Salva e passa al prossimo articolo'; }
+new MutationObserver(() => $('notThis').classList.toggle('hidden', !$('foundCard').innerHTML.trim())).observe($('foundCard'), { childList: true });
+$('notThis').addEventListener('click', () => {
+  clearFound(); $('isbn').value = ''; current.isbn = '';
+  showMessage('Scrivi o detta di nuovo il codice, poi tocca Cerca. Le foto restano.');
+  $('fallback').classList.remove('hidden'); $('isbn').focus();
 });
 function videoEvents(v) {
   v.addEventListener('loadedmetadata', () => setTimeout(drawDiscFmt, 50));
@@ -959,6 +1005,7 @@ function grabFrame() {
 $('shutterButton').addEventListener('click', () => {
   if (!camStream || !$('shootVideo').videoWidth) return;
   const frame = grabFrame();
+  if (camStep === 'defect') return defectTaken(frame);
   if (camStep === 'full') fullTaken(frame);
   else if (camStep === 'cover') coverTaken(frame); else backTaken(frame, seenIsbn);
 });
@@ -1061,6 +1108,7 @@ async function backTaken(image, knownIsbn) {
     ? 'Non riesco a leggere il codice a barre del disco. Scrivi o detta i numeri sotto il codice a barre, oppure inquadralo dal vivo. Se non c\'è, scrivi artista e titolo.'
     : 'Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi o detta titolo e autore.', true);
   $('fallback').classList.remove('hidden');
+  autoLive();
 }
 $('backInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
@@ -1112,6 +1160,13 @@ async function lookupAndFill(raw) {
   // records: letters, spaces or an odd length = catalogue number ("3C 064-18468"), not a barcode
   if (session.kind === 'dischi' && (/[A-Za-z]/.test(wordsToDigits(raw)) || digits.length < 8 || digits.length > 14)) {
     await lookupMusic(lettersFromWords(wordsToDigits(raw.replace(/\btrattino\b/gi, '-').replace(/\bbarra\b/gi, '/'))).toUpperCase().replace(/(\d)\s+(?=\d)/g, '$1').replace(/\b(\d)\s+([A-Z])(?=\d|\s|$)/g, '$1$2').replace(/\s*-\s*/g, '-').trim(), 'catno'); return; }
+  // a book's code (978/979) while "Musica" is chosen: it is a book, the camera page goes back to Libri
+  if (session.kind === 'dischi' && digits.length === 13 && /^97[89]/.test(digits)) {
+    session.kind = 'libri';
+    try { localStorage.setItem('ribello.lastKind', 'libri'); } catch (e) {}
+    drawKinds(); drawSaveLabel();
+    $('category').value = kindOf().cat;
+  }
   if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
     const done = await lookupMusic(digits);
     if (done || session.kind === 'dischi') return;
@@ -1123,11 +1178,12 @@ async function lookupAndFill(raw) {
   showMessage('Cerco ' + check.code + '...');
   const res = await lookupBook(check.code);
   if (!res.book) {
-    $('fallback').classList.remove('hidden');
+    $('fallback').classList.remove('hidden'); $('discSearch').classList.remove('hidden'); $('ebayImg').classList.toggle('hidden', !current.bigs[0]);
+    if (!current.autoLiveDone) autoLive();
     return showMessage('Codice ' + check.code + ' letto, ma il libro non è nelle banche dati. Scrivi tu titolo e autore. Dettagli: ' + res.report.join(' · '), true);
   }
   current.book = res.book;
-  $('fallback').classList.add('hidden');
+  $('fallback').classList.add('hidden');   // found by itself: the code box opens only if needed (or with «Non è questo?»)
   $('title').value = res.book.title || '';
   $('author').value = res.book.author || '';
   $('foundCard').innerHTML =
@@ -1139,6 +1195,74 @@ async function lookupAndFill(raw) {
   const sr = seriesOf(res.book);
   if (sr) setSeries(true, sr, '');
   marketPrice(check.code, [res.book.title, res.book.author].filter(Boolean).join(' '));
+}
+
+// --- eBay by the cover photo: listings that look like it; the seller picks the right one ------------------
+const SHOP_WORDS = /\b(lp|cd|mc|dvd|vhs|vinile|vinyl|vinili|33\s*giri|45\s*giri|33|45|rpm|giri|album|disco|musicassetta|cassetta|cassette|tape|libro|libri|romanzo|copertina rigida|brossura|ottimo|ottime|ottimo stato|buono stato|nuovo|sigillato|sealed|originale|original|prima stampa|prima edizione|1st press|first press|press|stampa|italy|italia|ita|nm|vg\+?|ex\+?|mint|raro|rare|edizione|ed\.|gatefold|ristampa|reissue|\d{4})\b/gi;
+function splitListing(t) {
+  const tidy = x => x.replace(SHOP_WORDS, ' ').replace(/[|/*#]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–:]+|[\s\-–:,]+$/g, '').trim();
+  const parts = String(t || '').split(/\s+[-–]\s+/);
+  return parts.length > 1 ? { who: tidy(parts[0]), what: tidy(parts.slice(1).join(' ')) } : { who: '', what: tidy(t) };
+}
+const okUrl = u => /^https:\/\/[^\s"'<>]+$/.test(u || '');
+let ebayHitList = [];
+$('ebayImg').addEventListener('click', async () => {
+  if (!current.bigs[0]) return showMessage('Serve la foto della copertina.', true);
+  $('ebayImg').disabled = true; showMessage('Cerco su eBay oggetti con questa copertina…');
+  try {
+    const r = await fetch(API + '/ebayimage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ image: current.bigs[0] }) });
+    const d = await r.json();
+    ebayHitList = d.items || [];
+    if (!ebayHitList.length) { showMessage('Su eBay non trovo niente con questa copertina' + (d.error ? ' (' + d.error + ')' : '') + '. Scrivi ' + (session.kind === 'dischi' ? 'artista e titolo' : 'titolo e autore') + ' e tocca Cerca.', true); }
+    else {
+      showMessage('Tocca quello giusto (sono annunci eBay: controlla prima di salvare).');
+      $('ebayHits').innerHTML = ebayHitList.map((x, i) => '<button type="button" class="card" data-hit="' + i + '" style="width:100%;text-align:left;margin:4px 0;background:#fff;border:1px solid #ddd;border-radius:8px;padding:6px;display:flex;gap:8px">' +
+        (okUrl(x.image) ? '<img src="' + clean(x.image) + '" alt="" style="width:56px;height:56px;object-fit:contain">' : '') + '<span style="font-size:14px">' + clean(x.title) + '</span></button>').join('');
+    }
+  } catch (e) { showMessage('eBay non risponde adesso: scrivi ' + (session.kind === 'dischi' ? 'artista e titolo' : 'titolo e autore') + '.', true); }
+  $('ebayImg').disabled = false;
+});
+$('ebayHits').addEventListener('click', e => {
+  const b = e.target.closest('[data-hit]'); if (!b) return;
+  const x = ebayHitList[Number(b.dataset.hit)], sp = splitListing(x.title);
+  $('title').value = sp.what || x.title; if (sp.who) $('author').value = sp.who;
+  $('ebayHits').innerHTML = '';
+  current.book = { title: $('title').value, author: $('author').value, coverUrl: okUrl(x.image) ? x.image : '' };
+  $('foundCard').innerHTML = '<div class="card">' + (okUrl(x.image) ? '<img src="' + clean(x.image) + '" alt="">' : '') + '<div><strong>' + clean($('title').value) + '</strong><br>' + clean($('author').value) +
+    '<br><span class="step" style="font-size:12px">Annuncio eBay: «' + clean(x.title) + '»</span><br><span class="step" style="font-size:12px">Fonte: eBay (da controllare)</span></div></div>';
+  showMessage('Preso da eBay: controlla titolo e ' + (session.kind === 'dischi' ? 'artista' : 'autore') + ', poi salva.');
+  marketPrice('', [$('author').value, $('title').value].filter(Boolean).join(' '));
+});
+
+// --- Books without a readable code: title and author (Google Books, then Open Library) ----------------
+async function searchBookText() {
+  const t = $('title').value.trim(), a = $('author').value.trim();
+  if (t.length < 2) return showMessage('Scrivi prima il titolo (e se puoi l\'autore), poi tocca «Cerca titolo e autore».', true);
+  showMessage('Cerco «' + t + '»…');
+  const q = 'intitle:' + t + (a ? ' inauthor:' + a : '');
+  const g = await getJson('https://www.googleapis.com/books/v1/volumes?country=IT&maxResults=5&q=' + encodeURIComponent(q) + '&key=' + GOOGLE_KEY);
+  let v = g.data && g.data.items && g.data.items[0] && g.data.items[0].volumeInfo, src = 'Google Libri', isbn = '';
+  if (v) isbn = ((v.industryIdentifiers || []).find(x => x.type === 'ISBN_13') || (v.industryIdentifiers || [])[0] || {}).identifier || '';
+  let book = v ? { title: v.title, author: (v.authors || []).join(', '), publisher: v.publisher, year: v.publishedDate,
+    coverUrl: v.imageLinks && v.imageLinks.thumbnail && v.imageLinks.thumbnail.replace('http:', 'https:'), genre: toGenre(v.categories), series: !!(v.seriesInfo && v.seriesInfo.volumeSeries) } : null;
+  if (!book) {
+    const o = await getJson('https://openlibrary.org/search.json?limit=1&title=' + encodeURIComponent(t) + (a ? '&author=' + encodeURIComponent(a) : ''));
+    const d = o.data && o.data.docs && o.data.docs[0];
+    if (d) { src = 'Open Library'; isbn = (d.isbn || []).find(x => x.length === 13) || '';
+      book = { title: d.title, author: (d.author_name || []).join(', '), publisher: (d.publisher || [])[0], year: d.first_publish_year ? String(d.first_publish_year) : '',
+        coverUrl: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : '' }; }
+  }
+  if (!book) { marketPrice('', [t, a].filter(Boolean).join(' ')); return showMessage('Non lo trovo con questo titolo e autore. Controlla come sono scritti, oppure scrivi il codice ISBN.', true); }
+  current.book = book; if (isbn) { current.isbn = isbn; $('isbn').value = isbn; }
+  $('title').value = book.title || t; $('author').value = book.author || a;
+  $('foundCard').innerHTML = '<div class="card">' + (book.coverUrl ? '<img src="' + clean(book.coverUrl) + '" alt="">' : '') +
+    '<div><strong>' + clean(book.title) + '</strong><br>' + clean(book.author) +
+    '<br><span style="color:#555">' + [clean(book.publisher), clean(book.year)].filter(Boolean).join(' · ') + '</span>' +
+    (book.genre ? '<br><span class="tag">' + clean(book.genre) + '</span>' : '') +
+    '<br><span class="step" style="font-size:12px">Fonte: ' + src + ' (trovato per titolo: controlla l\'edizione)</span></div></div>';
+  showMessage('Trovato per titolo. Controlla che sia la stessa edizione, poi salva.');
+  const sr = seriesOf(book); if (sr) setSeries(true, sr, '');
+  marketPrice(isbn, [book.title, book.author].filter(Boolean).join(' '));
 }
 
 // --- Collana / serie ------------------------------------------------------------------------
@@ -1190,8 +1314,9 @@ function drawSeriesSum() {
 }
 $('seriesOn').addEventListener('change', () => setSeries($('seriesOn').checked, $('seriesName').value || (current && current.book ? seriesOf(current.book) : ''), ''));
 $('seriesMore').addEventListener('input', drawSeriesSum);
-['title', 'author'].forEach(id => $(id).addEventListener('input', () => { if (session.kind === 'dischi') $('discSearch').classList.remove('hidden'); }));
+['title', 'author'].forEach(id => $(id).addEventListener('input', () => { if (session.kind === 'dischi' || session.kind === 'libri') $('discSearch').classList.remove('hidden'); }));
 $('discSearch').addEventListener('click', () => {
+  if (session.kind === 'libri') return searchBookText();
   const q = [$('author').value.trim(), $('title').value.trim()].filter(Boolean).join(' — ');
   if (q.length < 3) return showMessage('Scrivi prima artista e titolo, poi tocca «Cerca artista e titolo».', true);
   lookupMusic(q, 'q');
@@ -1206,7 +1331,7 @@ function periodical(code) {
   const known = periodicals()[issn];
   current.isbn = code.slice(0, 13); current.issn = issn; current.book = null; current.periodical = true;
   $('isbn').value = current.isbn;
-  $('fallback').classList.add('hidden');
+  $('fallback').classList.add('hidden');   // found by itself: the code box opens only if needed (or with «Non è questo?»)
   $('foundCard').innerHTML = '';
   $('issueRow').classList.remove('hidden');
   $('issue').value = addon;
@@ -1251,7 +1376,7 @@ function clearFound() {
   ['title', 'author'].forEach(id => $(id).value = '');
   $('foundCard').innerHTML = '';
   $('marketPrice').classList.add('hidden'); $('marketPrice').innerHTML = '';
-  $('discSearch').classList.toggle('hidden', session.kind !== 'dischi');
+  $('discSearch').classList.add('hidden'); $('ebayImg').classList.add('hidden'); $('ebayHits').innerHTML = '';
 }
 
 // --- Records: Discogs (through the Ribello server) ------------------------------------------
@@ -1327,11 +1452,18 @@ async function lookupMusic(code, how, quiet) {
     const [qa, ...qt] = code.split(' — '), words = how === 'q' ? code.replace(' — ', ' ') : code;
     const r = await fetch(API + '/price?' + (how === 'barcode' && code.length === 13 ? 'isbn=' + code + '&' : '') + 'q=' + encodeURIComponent(words));
     const e = r.ok ? await r.json() : null, ex = e && e.found && e.examples && e.examples[0];
-    if (ex) d = { found: true, source: 'eBay (da controllare)', ebay: true, artist: how === 'q' && qt.length ? qa : '',
-      title: how === 'q' && qt.length ? qt.join(' ') : ex.title, ebayTitle: ex.title, label: '', catno: how === 'catno' ? code : '', year: '', format: '', country: '', genre: '', cover: '' };
+    // a listing title is "ARTIST - Title LP Vinile 1982 Ottimo…": take away the shop words, split artist and title
+    const noise = /\b(lp|cd|mc|dvd|vhs|vinile|vinyl|vinili|33\s*giri|45\s*giri|33|45|rpm|giri|album|disco|musicassetta|cassetta|cassette|tape|ottimo|ottime|nuovo|sigillato|sealed|originale|original|prima stampa|1st press|first press|press|stampa|italy|italia|ita|nm|vg\+?|ex\+?|mint|raro|rare|edizione|ed\.|gatefold|ristampa|reissue|\d{4})\b/gi;
+    const tidy = x => x.replace(noise, ' ').replace(/[|/*#]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-–:]+|[\s\-–:,]+$/g, '').trim();
+    const parts = ex ? ex.title.split(/\s+[-–]\s+/) : [];
+    const ebArtist = parts.length > 1 ? tidy(parts[0]) : '', ebTitle = tidy(parts.length > 1 ? parts.slice(1).join(' ') : (ex ? ex.title : ''));
+    if (ex) d = { found: true, source: 'eBay (da controllare)', ebay: true, artist: how === 'q' && qt.length ? qa : ebArtist,
+      title: how === 'q' && qt.length ? qt.join(' ') : ebTitle, ebayTitle: ex.title, label: '', catno: how === 'catno' ? code : '', year: '', format: '', country: '', genre: '', cover: '' };
   } catch (e) {}
   if (!d.found) {
-    if (session.kind !== 'dischi' || quiet) return false;       // maybe it is a book after all
+    if (session.kind !== 'dischi' || quiet) return false;
+    $('discSearch').classList.remove('hidden'); $('ebayImg').classList.toggle('hidden', !current.bigs[0]);       // not found by code: eBay by the cover, or title and artist
+    if (current.autoLiveDone) $('author').focus(); else if (how !== 'q') autoLive();   // 1st miss: the live camera; then title and artist       // maybe it is a book after all
     $('fallback').classList.remove('hidden');
     showMessage(d.offline ? 'Nessuna connessione: scrivi tu artista e titolo.' : d.off ? 'La ricerca dei dischi non è ancora attiva (manca la chiave Discogs sul server): scrivi tu artista e titolo.'
       : mbDown && d.err ? 'MusicBrainz non risponde e Discogs è occupato: riprova tra poco.'
@@ -1346,7 +1478,7 @@ async function lookupMusic(code, how, quiet) {
   if (how === 'catno' && d.catno) { current.isbn = d.catno; $('isbn').value = d.catno; }
   $('discSearch').classList.add('hidden');      // found: no need to search again (it comes back if artist or title change)
   current.book = { title: d.title, author: d.artist, publisher: d.label, year: d.year, coverUrl: d.cover, genre: d.genre, format: d.format };
-  $('fallback').classList.add('hidden');
+  $('fallback').classList.add('hidden');   // found by itself: the code box opens only if needed (or with «Non è questo?»)
   $('title').value = d.title || '';
   $('author').value = d.artist || '';
   if ($('category')) $('category').value = 'dischi';
@@ -1377,6 +1509,8 @@ async function lookupMusic(code, how, quiet) {
 let lastMarket = null;
 async function marketPrice(isbn, query) {
   const box = $('marketPrice');
+  // only the last search counts: an older answer arriving late must not cover the new piece
+  const ticket = marketPrice.ticket = (marketPrice.ticket || 0) + 1;
   lastMarket = null;
   box.classList.remove('hidden');
   box.textContent = 'Cerco il prezzo di mercato su eBay…';
@@ -1386,20 +1520,23 @@ async function marketPrice(isbn, query) {
     if (query) p.set('q', query.slice(0, 100));
     const r = await fetch(API + '/price?' + p);
     const d = await r.json();
+    if (ticket !== marketPrice.ticket) return;
     if (r.status === 503) { box.classList.add('hidden'); return; }       // eBay keys not set yet
     if (!r.ok) { box.textContent = 'Prezzo di mercato non disponibile adesso.'; return; }
     if (!d.found) { box.innerHTML = 'Su eBay non ci sono annunci ' + (session.kind === 'dischi' ? 'di questo disco' : 'di questo libro') + ': <strong>prezzo libero</strong>.'; return; }
     lastMarket = d;
     const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
-    // the data as it is, nothing taken off: the average, the range, how many listings (everyone decides)
-    const avg = d.avg != null ? d.avg : d.median;
-    box.innerHTML = '<strong>Media eBay: ' + eur(avg) + '</strong> <button type="button" class="link" id="useMedian">Usa</button>' +
-      '<span class="step" style="font-size:12px;display:block;line-height:1.45;margin-top:2px">' +
-      (d.min != null && d.max != null && d.min !== d.max ? 'da ' + eur(d.min) + ' a ' + eur(d.max) + '<br>' : '') +
-      d.found + (d.found === 1 ? ' annuncio trovato' : ' annunci trovati') + '<br>' +
-      (d.ship && (d.ship.free || d.ship.paid) ? d.ship.free + ' con spedizione inclusa, ' + d.ship.paid + ' con spedizione a parte<br>' : '') +
-      (d.by === 'testo' ? 'cercato per titolo<br>' : '') + 'prezzi senza spedizione</span>';
-    $('useMedian').addEventListener('click', () => { $('price').value = String(avg).replace('.', ','); checkValue(); });
+    // the data as it is: how many listings and the range, min and max (no average: everyone decides).
+    // Listings with shipping included and with shipping apart are two different prices: two ranges
+    const rng = r => r.min === r.max ? eur(r.min) : 'min ' + eur(r.min) + ' – max ' + eur(r.max);
+    const sh = d.ship || {}, rows = [];
+    if (sh.excl) rows.push([rng(sh.excl), sh.excl.n, 'spedizione esclusa']);
+    if (sh.incl) rows.push([rng(sh.incl), sh.incl.n, 'spedizione inclusa']);
+    if (!rows.length) rows.push([d.min == null || d.max == null || d.min === d.max ? eur(d.min != null ? d.min : d.median) : 'min ' + eur(d.min) + ' – max ' + eur(d.max), d.found, 'spedizione esclusa']);
+    box.innerHTML = '<strong>eBay · ' + d.found + (d.found === 1 ? ' annuncio' : ' annunci') + '</strong>' +
+      rows.map(r => '<span style="display:block;margin-top:4px"><span style="font-size:17px;font-weight:700">' + r[0] + '</span>' +
+        '<span class="step" style="font-size:12px;display:block;margin:0">' + r[2] + (rows.length > 1 ? ' · ' + r[1] + (r[1] === 1 ? ' annuncio' : ' annunci') : '') + '</span></span>').join('') +
+      (d.by === 'testo' ? '<span class="step" style="font-size:12px;display:block;margin-top:4px">cercato per titolo</span>' : '');
     checkValue();
   } catch (e) {
     box.textContent = 'Prezzo di mercato non disponibile (nessuna connessione).';
@@ -1416,7 +1553,7 @@ function checkValue() {
   }
 }
 $('price').addEventListener('input', checkValue);
-window.ribelloDebug = { marketPrice, show, newBook };   // used by the automatic tests
+window.ribelloDebug = { marketPrice, show, newBook, session, get current() { return current; } };   // used by the automatic tests
 try { if (localStorage.getItem('ribello.adminKey')) $('adminLink').style.display = 'inline'; } catch (e) {}
 
 // --- Fallbacks: type (or keyboard dictation), live camera -------------------------------------
@@ -1432,6 +1569,25 @@ $('isbn').addEventListener('blur', () => {
 $('liveButton').addEventListener('click', startScan);
 
 let stream = null, scanning = false;
+// not recognised from the photos: the live camera opens by itself on the code (once per piece);
+// if in 20 seconds it reads nothing, it closes and asks to write or dictate the code
+let autoLiveTimer = null;
+function autoLive() {
+  if (current.autoLiveDone || scanning) return;
+  current.autoLiveDone = true;
+  $('fallback').classList.remove('hidden');
+  startScan().then(() => {
+    showMessage(session.kind === 'dischi' ? 'Non l\'ho trovato dalle foto: inquadra il numero di catalogo (sull\'etichetta o sul dorso).' : 'Non l\'ho trovato dalle foto: inquadra il codice ISBN.', true);
+    $('camera').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  clearTimeout(autoLiveTimer);
+  autoLiveTimer = setTimeout(() => {
+    if (!scanning) return;
+    stopScan();
+    showMessage('Non riesco a leggerlo: scrivilo o dettalo nella casella, poi tocca Cerca.', true);
+    $('isbn').focus();
+  }, 20000);
+}
 async function startScan() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
@@ -1528,6 +1684,19 @@ $('backToCoverButton').addEventListener('click', () => {
 });
 
 // --- Optional defect photo ---------------------------------------------------
+// the defect photo: with the camera in the page, like the others (the iPhone camera only if this one cannot open)
+$('defectLabel').addEventListener('click', async () => {
+  await openCamera('defectCam', 'defect');
+  if (!camStream) { $('defectInput').click(); return; }
+  $('defectCam').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+function defectTaken(image) {
+  current.defect = resize(image, 240).toDataURL('image/jpeg', 0.7);
+  current.bigs[2] = sharp(image);
+  $('defectPreview').src = current.defect; $('defectPreview').classList.remove('hidden');
+  closeCamera();
+  showMessage('Foto del difetto presa.');
+}
 $('defectInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
@@ -1585,7 +1754,7 @@ $('saveButton').addEventListener('click', () => {
   if (!saveList(list)) return showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true);
   newBook();
   showMessage(extra.length ? 'Salvati: ' + title + ' e altri ' + extra.length + ' numeri. Ora il prossimo.'
-    : 'Salvato: ' + item.title + '. Ora il prossimo libro.');
+    : 'Salvato: ' + item.title + '. Ora il prossimo.');
 });
 $('skipButton').addEventListener('click', () => { stopScan(); newBook(); });
 
@@ -2307,8 +2476,14 @@ $('publishButton').addEventListener('click', async () => {
 });
 
 function showMessage(text, warning) {
-  $('message').textContent = text;
-  $('message').className = warning ? 'warning' : '';
+  const m = $('message');
+  m.textContent = text;
+  m.className = warning ? 'warning' : '';
+  // on "Controlla e salva" the answer goes up, under the photos (not at the bottom of the page)
+  const det = $('screenDetails');
+  if (det && det.classList.contains('active')) { if (m.nextElementSibling !== $('foundCard')) $('foundCard').before(m); }
+  else if (m.parentElement !== $('msgHome')) $('msgHome').appendChild(m);
+  if (text && m.getBoundingClientRect().top > window.innerHeight - 60) m.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function clean(t) {
   return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -2688,6 +2863,10 @@ $('objPreview').addEventListener('click', e => {
   const x = e.target.closest('.phx'); if (!x) return;
   objPhotos.splice(Number(x.dataset.i), 1);
   showObjPhotos();
+  // single object: the camera stays (or comes back, if it had closed at 5 photos) to take the photo again
+  if (session.mode === 'single' && objPhotos.length < MAX_PHOTOS && $('objForm').closest('.screen.active')) {
+    if (!camStream || $('shoot').classList.contains('hidden')) openCamera('coverCam', 'full');
+  }
   if (camStep === 'full') drawFullBar();
 });
 // each "Indietro" goes one step back, not to the start
@@ -2805,6 +2984,12 @@ $('dictate').addEventListener('click', async () => {
   if (dictating) return;
   if (!Rec) { $('dictateMsg').textContent = 'Questo telefono non ascolta la voce qui: scrivi le misure nelle caselle.'; return; }
   dictating = true; $('dictate').textContent = '🎤 Ti ascolto…';
+  // iPhone: while the camera is on, the page cannot listen (the measures were never written): camera off,
+  // and back on at the end
+  const camWas = camStream && camStep === 'full';
+  if (camWas) { closeCamera(); await new Promise(ok => setTimeout(ok, 300)); }
+  const camBack = () => { if (camWas && $('objForm').closest('.screen.active')) openCamera('coverCam', 'full'); };
+  const stop = () => { dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure'; camBack(); };
   const steps = [['objW', 'Larghezza'], ['objD', 'Profondità'], ['objH', 'Altezza']];
   for (const [id, name] of steps) {
     if ($(id).value) continue;          // already there: go to the next one
@@ -2815,16 +3000,16 @@ $('dictate').addEventListener('click', async () => {
       const r = await listen();
       if (r.error === 'not-allowed' || r.error === 'service-not-allowed' || r.error === 'start') {
         $('dictateMsg').textContent = tries || id !== 'objW' ? 'Tocca di nuovo 🎤 per la prossima misura.' : 'Il telefono non mi fa usare il microfono: controlla il permesso, o scrivi le misure.';
-        dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure'; return;
+        stop(); return;
       }
       for (const t of r.texts) { got = toCm(t); if (!isNaN(got) && got > 0) break; got = NaN; }
     }
-    if (isNaN(got)) { $('dictateMsg').textContent = 'Non ho capito la ' + name.toLowerCase() + ': scrivila nella casella, poi tocca 🎤 per continuare.'; $(id).focus(); dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure'; return; }
+    if (isNaN(got)) { $('dictateMsg').textContent = 'Non ho capito la ' + name.toLowerCase() + ': scrivila nella casella, poi tocca 🎤 per continuare.'; $(id).focus(); stop(); return; }
     $(id).value = String(got).replace('.', ',');
   }
   await say('Fatto: ' + ['objW', 'objD', 'objH'].map(id => $(id).value).join(' per ') + ' centimetri.');
   $('dictateMsg').textContent = 'Misure prese. Controlla le caselle.';
-  dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure';
+  stop();
 });
 $('objPhotos').addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, MAX_PHOTOS - objPhotos.length);
