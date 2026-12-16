@@ -176,7 +176,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v110) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v113) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -314,7 +314,7 @@
     <select id="objCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label for="objPrice">Prezzo in euro</label>
     <input id="objPrice" inputmode="decimal">
-    <label for="objBox">Scatola (vuoto se non è in una scatola)</label>
+    <label for="objBox">Scatola (facoltativo)</label>
     <input id="objBox" inputmode="numeric">
     <button id="objSave">Salva e passa al prossimo</button>
     <button class="link" id="objDone">Ho finito</button>
@@ -415,13 +415,13 @@
     <label class="secondary" for="defectInput" style="font-weight:400;color:#c2410c;text-decoration:underline;cursor:pointer">+ Foto di un difetto (facoltativa)</label>
     <input type="file" id="defectInput" accept="image/*" capture="environment" class="hidden">
     <!-- series / collana: the other numbers you have, sold one by one or as a lot -->
-    <label class="recog" for="seriesOn" style="margin-top:12px">📚 Fa parte di una collana o serie?
+    <label class="recog" for="seriesOn" style="margin-top:12px">È una collana o una serie?
       <input type="checkbox" id="seriesOn" class="ios"></label>
     <div id="seriesBox" class="hidden" style="border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;margin-top:6px">
       <p id="seriesHint" class="step" style="margin:0 0 4px"></p>
-      <label for="seriesName">Nome della collana o serie</label>
+      <label for="seriesName">Nome</label>
       <input id="seriesName" placeholder="es. Tex, I Meridiani, Harry Potter">
-      <label for="seriesMore">Hai anche altri numeri? Scrivili qui</label>
+      <label for="seriesMore">Hai altri numeri?</label>
       <input id="seriesMore" inputmode="numeric" placeholder="es. 3, 5, 8-12">
       <div id="seriesHow" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
         <label style="font-weight:400"><input type="radio" name="seriesHow" value="each" checked> Vendili separati</label>
@@ -523,7 +523,7 @@
     <div id="kindBar" class="discfmt hidden"><button type="button" data-kindsel="libri">Libri</button><button type="button" data-kindsel="dischi">Musica</button><button type="button" data-kindsel="altro">Altri oggetti</button></div>
     <div id="shotShape" class="discfmt hidden"><button type="button" data-shape="0.75">Verticale</button><button type="button" data-shape="1">Quadrata</button><button type="button" data-shape="1.333">Orizzontale</button></div>
     <div id="bookSub" class="discfmt hidden"><button type="button" data-sub="moderni">Moderni</button><button type="button" data-sub="antichi">Antichi</button><button type="button" data-sub="fumetti">Fumetti</button></div>
-    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">Vinile</button><button type="button" data-fmt="cd">CD</button><button type="button" data-fmt="cassetta">Musicassette</button><button type="button" data-fmt="dvd">DVD e VHS</button><button type="button" data-fmt="altro">Altro</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz, Discogs, eBay</p></div>
+    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">Vinile</button><button type="button" data-fmt="cd">CD</button><button type="button" data-fmt="cassetta">Musicassette</button><button type="button" data-fmt="dvd">DVD e VHS</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz, Discogs, eBay</p></div>
     <div class="shoot-view"><video id="shootVideo" playsinline muted autoplay></video><div class="guide" id="shootGuide"><span id="shootLabel" class="shoot-label"></span></div>
       <div id="shootNote" class="shoot-note hidden">Codice trovato: ora scatta</div></div>
     <button id="shutterButton" class="shutter" aria-label="Scatta"></button>
@@ -789,6 +789,9 @@ async function openCamera(placeId, step) {
   $('shootBar').classList.toggle('hidden', step !== 'full');
   if (step === 'full') drawFullBar();
   if (!camStream) {
+    // iPhone: a video element that already showed a stopped camera keeps the old picture size (narrow and tall):
+    // every new camera gets a brand-new video element
+    freshVideo();
     try {
       camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
       $('shootVideo').srcObject = camStream;
@@ -835,7 +838,7 @@ document.querySelectorAll('select.condsel').forEach(sel => {
 
 // --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
 const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 0.64, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
-function discFmt() { try { return DISC_FMT[localStorage.getItem('ribello.discFmt')] ? localStorage.getItem('ribello.discFmt') : 'vinile'; } catch (e) { return 'vinile'; } }
+function discFmt() { try { const f = localStorage.getItem('ribello.discFmt'); return DISC_FMT[f] && f !== 'altro' ? f : 'vinile'; } catch (e) { return 'vinile'; } }
 function drawDiscFmt() {
   // more pieces (a box): what they are is chosen right here, on the camera page, before the first photo of each piece
   const kindOn = session.mode === 'many' && (camStep === 'cover' || (camStep === 'full' && !fullPhotos.length));
@@ -843,7 +846,8 @@ function drawDiscFmt() {
   $('kindBar').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.kindsel === session.kind));
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
-  const on = disc || single;
+  const book = session.kind === 'libri' && (camStep === 'cover' || camStep === 'back');   // books: a tall frame, the view the same shape
+  const on = disc || single || book;
   $('discFmt').classList.toggle('hidden', !disc);
   const books = session.kind === 'libri' && session.mode === 'many' && camStep === 'cover';
   $('bookSub').classList.toggle('hidden', !books);
@@ -856,15 +860,15 @@ function drawDiscFmt() {
   // and the red frame sits just inside it.
   const v = $('shootVideo'), box = v.parentElement, gd = $('shootGuide');
   box.classList.toggle('fmt', on);
-  if (!on) { box.style.width = box.style.height = box.style.marginLeft = box.style.borderRadius = ''; gd.style.left = gd.style.top = gd.style.width = gd.style.height = gd.style.right = gd.style.bottom = ''; return; }
-  const a = single ? Number(shotShape()) : DISC_FMT[discFmt()][1];
+  if (!on) { v.style.width = v.style.height = ''; box.style.width = box.style.height = box.style.marginLeft = box.style.borderRadius = ''; gd.style.left = gd.style.top = gd.style.width = gd.style.height = gd.style.right = gd.style.bottom = ''; return; }
+  const a = single ? Number(shotShape()) : book ? 0.7 : DISC_FMT[discFmt()][1];
   // small things (cassettes): a wider view and a smaller frame, so the phone stays further away and keeps focus
   // the view shows the whole camera picture (tall on a phone), the same on cover and back: more room around the
   // record; the red frame keeps its size (cassettes: a smaller frame, so the phone stays further away)
   const v0 = $('shootVideo'), cam = v0.videoWidth && v0.videoHeight ? v0.videoWidth / v0.videoHeight : 9 / 16;
   // vinyl is big: the whole camera picture, more room around it. CD, DVD...: the view has the shape of the frame
   const small = disc && discFmt() === 'cassetta', wide = false;   // the view has the shape of the frame (square for vinyl), as big as the screen
-  const va = wide ? cam : small ? 0.85 : a, fill = small ? 0.82 : 0.985;   // the red frame right at the edges of the view: what you see is what is saved
+  const va = wide ? cam : a, fill = 0.985;   // every format: the view has the shape of the frame, the frame at its edges   // the red frame right at the edges of the view: what you see is what is saved
   // as big as possible: the whole width of the screen, edge to edge
   const W0 = document.documentElement.clientWidth || ($('shoot').getBoundingClientRect().width + 32);
   let w = W0, h = w / va;
@@ -872,10 +876,15 @@ function drawDiscFmt() {
   const topY = box.getBoundingClientRect().top + (window.scrollY || 0);
   let maxH = Math.max(window.innerHeight * 0.4, window.innerHeight - 120 - topY);
   // records: the back exactly as big as the cover (the cover page has more buttons above, so it decides)
-  if (disc && camStep === 'cover') drawDiscFmt.coverH = maxH;
-  if (disc && camStep === 'back' && drawDiscFmt.coverH) maxH = Math.min(maxH, drawDiscFmt.coverH);
+  if ((disc || book) && camStep === 'cover') drawDiscFmt.coverH = maxH;
+  if ((disc || book) && camStep === 'back' && drawDiscFmt.coverH) maxH = Math.min(maxH, drawDiscFmt.coverH);
   if (h > maxH) { h = maxH; w = h * va; }
+  // CD: a little smaller than the vinyl square (a CD is smaller: the phone does not have to go too close)
+  // cassette: a bit bigger than before, the view the same shape as the frame
+  if (small) { h = Math.min(maxH * 0.9, W0 / va); w = h * va; }
+  if (disc && discFmt() === 'cd') { const side = Math.min(W0, maxH) * 0.88; w = side; h = w / va; }
   box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(h) + 'px';
+  v.style.width = Math.round(w) + 'px'; v.style.height = Math.round(h) + 'px';     // iPhone: pixels, not 100%
   box.style.marginLeft = Math.round((W0 - w) / 2 - ($('shoot').getBoundingClientRect().left || 16)) + 'px';
   box.style.borderRadius = w >= W0 - 1 ? '0' : '8px';
   let gw = w * fill, gh = gw / a;
@@ -918,8 +927,17 @@ $('discFmt').addEventListener('click', e => {
   try { localStorage.setItem('ribello.discFmt', f.dataset.fmt); } catch (err) {}
   drawDiscFmt();
 });
-$('shootVideo').addEventListener('loadedmetadata', () => setTimeout(drawDiscFmt, 50));
-$('shootVideo').addEventListener('playing', () => setTimeout(drawDiscFmt, 50));
+function videoEvents(v) {
+  v.addEventListener('loadedmetadata', () => setTimeout(drawDiscFmt, 50));
+  v.addEventListener('playing', () => setTimeout(drawDiscFmt, 50));
+}
+videoEvents($('shootVideo'));
+function freshVideo() {
+  const old = $('shootVideo'), v = document.createElement('video');
+  v.id = 'shootVideo'; v.playsInline = true; v.muted = true; v.autoplay = true;
+  v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.setAttribute('autoplay', '');
+  old.srcObject = null; old.replaceWith(v); videoEvents(v);
+}
 window.addEventListener('resize', () => { if (camStream) drawDiscFmt(); });
 
 // Take a full-size picture from the live camera
@@ -1119,7 +1137,7 @@ async function lookupAndFill(raw) {
     (res.book.genre ? '<br><span class="tag">' + clean(res.book.genre) + '</span>' : '') + '</div></div>';
   showMessage('Trovato. Controlla e salva.');
   const sr = seriesOf(res.book);
-  if (sr) setSeries(true, sr, 'Sembra parte di una serie. Hai anche altri numeri? Scrivili qui.');
+  if (sr) setSeries(true, sr, '');
   marketPrice(check.code, [res.book.title, res.book.author].filter(Boolean).join(' '));
 }
 
@@ -1193,7 +1211,7 @@ function periodical(code) {
   $('issueRow').classList.remove('hidden');
   $('issue').value = addon;
   if ($('category').value === '' || $('category').value === 'dischi') $('category').value = 'libri';
-  setSeries(true, known || '', 'Hai anche altri numeri di questa testata? Scrivili qui.');
+  setSeries(true, known || '', '');
   if (known) {
     $('title').value = known;
     showMessage('Codice da edicola: è «' + known + '». Scrivi il numero e salva.');
