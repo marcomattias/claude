@@ -35,6 +35,10 @@
   .hidden { display: none !important; }
   .shoot-view { position: relative; margin-top: 8px; }
   .shoot-view video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 8px; background: #000; display: block; }
+  .condsel { display: none; }
+  .condchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+  .condchips button { margin: 0; width: auto; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
+  .condchips button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
@@ -148,7 +152,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v87) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v90) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -285,7 +289,7 @@
       <option value="altro">Altro</option>
     </select>
     <label for="objCondition">Condizioni</label>
-    <select id="objCondition"><option>Come nuovo</option><option selected>Buono</option><option>Usurato</option><option>Con difetti</option></select>
+    <select id="objCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label for="objPrice">Prezzo in euro</label>
     <input id="objPrice" inputmode="decimal">
     <label for="objBox">Scatola (vuoto se non è in una scatola)</label>
@@ -381,12 +385,7 @@
       <option value="altro">Altro</option>
     </select>
     <label for="condition">Condizioni</label>
-    <select id="condition">
-      <option>Come nuovo</option>
-      <option selected>Buono</option>
-      <option>Usurato</option>
-      <option>Con difetti</option>
-    </select>
+    <select id="condition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label class="secondary" for="defectInput" style="font-weight:400;color:#c2410c;text-decoration:underline;cursor:pointer">+ Foto di un difetto (facoltativa)</label>
     <input type="file" id="defectInput" accept="image/*" capture="environment" class="hidden">
     <!-- series / collana: the other numbers you have, sold one by one or as a lot -->
@@ -484,12 +483,7 @@
       <option value="altro">Altro</option>
     </select>
     <label for="editCondition">Condizioni</label>
-    <select id="editCondition">
-      <option>Come nuovo</option>
-      <option>Buono</option>
-      <option>Usurato</option>
-      <option>Con difetti</option>
-    </select>
+    <select id="editCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label for="editPrice">Prezzo in euro</label>
     <input id="editPrice" inputmode="decimal">
     <button id="editSaveButton">Salva le modifiche</button>
@@ -748,6 +742,19 @@ function closeCamera() {
   document.body.classList.remove('camera-on');
 }
 
+// --- Condition: four buttons instead of a menu (Nuovo, Ottimo, Buono, Con difetti) -------------
+const COND_ICON = { 'Nuovo': '🆕', 'Ottimo': '⭐', 'Buono': '👍', 'Con difetti': '🔧' };
+const COND_OLD = { 'Come nuovo': 'Ottimo', 'Usurato': 'Con difetti' };      // names used before
+document.querySelectorAll('select.condsel').forEach(sel => {
+  const box = document.createElement('div'); box.className = 'condchips';
+  sel.after(box);
+  const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+  const draw = () => { box.innerHTML = [...sel.options].map(o => '<button type="button" data-cond="' + o.value + '" class="' + (o.value === d.get.call(sel) ? 'on' : '') + '">' + (COND_ICON[o.value] || '') + ' ' + o.value + '</button>').join(''); };
+  Object.defineProperty(sel, 'value', { get: () => d.get.call(sel), set: v => { v = COND_OLD[v] || v; d.set.call(sel, [...sel.options].some(o => o.value === v) ? v : 'Buono'); draw(); } });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-cond]'); if (b) sel.value = b.dataset.cond; });
+  draw();
+});
+
 // --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
 const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.6, 'Cassette'], dvd: ['DVD musicale', 0.71, 'DVD'] };
 function discFmt() { try { return DISC_FMT[localStorage.getItem('ribello.discFmt')] ? localStorage.getItem('ribello.discFmt') : 'vinile'; } catch (e) { return 'vinile'; } }
@@ -755,11 +762,18 @@ function drawDiscFmt() {
   const on = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
   $('discFmt').classList.toggle('hidden', !on);
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
-  const gd = $('shootGuide');
-  if (!on || camStep !== 'cover') { gd.style.left = gd.style.right = gd.style.top = gd.style.bottom = gd.style.width = gd.style.height = ''; return; }
-  const view = $('shootVideo'), W = view.clientWidth || 300, H = view.clientHeight || 300, a = DISC_FMT[discFmt()][1];
-  let w = W * 0.9, h = w / a;
-  if (h > H * 0.9) { h = H * 0.9; w = h * a; }
+  const v = $('shootVideo'), gd = $('shootGuide');
+  if (!on) {     // back to the normal camera
+    v.style.aspectRatio = v.style.maxHeight = v.style.height = '';
+    gd.style.left = gd.style.right = gd.style.top = gd.style.bottom = gd.style.width = gd.style.height = '';
+    return;
+  }
+  // cover and back: the camera view takes the shape of the record (square for vinyl and CD), the frame sits just inside it
+  const a = DISC_FMT[discFmt()][1];
+  v.style.aspectRatio = String(a); v.style.height = 'auto'; v.style.maxHeight = '70vh';
+  const r = v.getBoundingClientRect(), W = r.width || 300, H = r.height || 300;
+  let w = W * 0.94, h = w / a;
+  if (h > H * 0.94) { h = H * 0.94; w = h * a; }
   Object.assign(gd.style, { left: (W - w) / 2 + 'px', top: (H - h) / 2 + 'px', width: w + 'px', height: h + 'px', right: 'auto', bottom: 'auto' });
 }
 // the part of the camera picture that is inside the frame, in camera pixels
@@ -767,7 +781,7 @@ function discCrop() {
   if (session.kind !== 'dischi') return null;
   const v = $('shootVideo'), gd = $('shootGuide');
   if (!v.videoWidth || !gd.style.width) return null;
-  const W = v.clientWidth, H = v.clientHeight, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
+  const r = v.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
   const offX = (v.videoWidth * k - W) / 2, offY = (v.videoHeight * k - H) / 2;
   const x = (parseFloat(gd.style.left) + offX) / k, y = (parseFloat(gd.style.top) + offY) / k;
   return { x, y, w: parseFloat(gd.style.width) / k, h: parseFloat(gd.style.height) / k };
@@ -778,6 +792,8 @@ $('discFmt').addEventListener('click', e => {
   drawDiscFmt();
 });
 $('shootVideo').addEventListener('loadedmetadata', () => setTimeout(drawDiscFmt, 50));
+$('shootVideo').addEventListener('playing', () => setTimeout(drawDiscFmt, 50));
+setInterval(() => { if (camStream && session.kind === 'dischi') drawDiscFmt(); }, 700);   // the view can change size while it starts
 window.addEventListener('resize', () => { if (camStream) drawDiscFmt(); });
 
 // Take a full-size picture from the live camera
@@ -1150,9 +1166,35 @@ async function startScan() {
   $('video').srcObject = stream;
   await $('video').play();
   $('camera').style.display = 'block';
-  showMessage('Inquadra il codice a barre, a circa 20 cm...');
+  showMessage(session.kind === 'dischi' ? 'Inquadra il codice a barre oppure il numero di catalogo (sull\'etichetta o sul dorso), da vicino e dritto...'
+    : 'Inquadra il codice a barre, a circa 20 cm...');
   scanning = true;
   scanLoop();
+  if (session.kind === 'dischi') { ocrTries = 0; setTimeout(ocrLoop, 2500); }
+}
+// Records: while looking for the barcode, read the printed catalogue number too (Google, text only)
+let ocrTries = 0, ocrBusy = false;
+async function ocrLoop() {
+  if (!scanning || ocrBusy) return;
+  if (ocrTries >= 6) return showMessage('Non riesco a leggere il numero di catalogo. Scrivilo nella casella, oppure scrivi artista e titolo e tocca «Cerca su Discogs».', true);
+  ocrBusy = true; ocrTries++;
+  try {
+    const v = $('video'), k = Math.min(1, 1400 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+    c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+    const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.8), textOnly: true }) });
+    const d = r.ok ? await r.json() : {};
+    const found = catnoCandidates(d.text);
+    if (scanning && found.length) showMessage('Leggo: ' + found.join(' · ') + ' — lo cerco su Discogs...');
+    for (const cn of found) {
+      if (!scanning) break;
+      if (await lookupMusic(cn, 'catno', true)) { stopScan(); ocrBusy = false; return; }
+    }
+    if (scanning && found.length) showMessage('Letto ' + found[0] + ', ma non è su Discogs. Avvicinati al numero di catalogo e tienilo dritto...');
+  } catch (e) {}
+  ocrBusy = false;
+  if (scanning) setTimeout(ocrLoop, 2500);
 }
 async function scanLoop() {
   if (!scanning) return;
