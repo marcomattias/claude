@@ -13,6 +13,7 @@
   #map { height: 130px; border-radius: 8px; border: 1px solid #ddd; margin-top: 4px; transition: height .2s; }
   #map.big { height: 60vh; min-height: 320px; }
   .maptoggle { display: block; margin: 4px 0 8px auto; background: none; border: 0; color: #c2410c; font-weight: 700; font-size: 15px; text-decoration: underline; cursor: pointer; font-family: inherit; }
+  .tabs .invitetab { flex: 1; background: #25d366; border-color: #25d366; color: #fff; font-weight: 700; font-size: 13.5px; line-height: 1.2; display: flex; align-items: center; justify-content: center; }
   .tabs .reporttab { flex: 1; background: #c2410c; color: #fff; font-weight: 700; }
   .nextbar { background: #c2410c; color: #fff; font-weight: 700; font-size: 17px; border-radius: 8px; padding: 8px 12px; margin: 4px 0 6px; }
   .nextbar.open { background: #1f9d55; }
@@ -89,6 +90,8 @@
   .tchip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 8px; margin: 0 2px 4px 0; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 13px; font-family: inherit; color: #333; cursor: pointer; }
   .tchip.off { opacity: .4; text-decoration: line-through; }
   .tchip .dot { margin: 0; }
+  #legend { display: flex; gap: 4px; flex-wrap: nowrap; }   /* the three kinds on one line */
+  #legend .tchip { font-size: 12px; padding: 4px 7px; margin: 0; white-space: nowrap; }
   .typebadge { float: right; width: 54px; height: 54px; margin: 0 0 6px 10px; border-radius: 8px; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 26px; }
   #calGrid { margin: 4px 0 10px; }
   .ghead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-size: 18px; }
@@ -163,10 +166,12 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v53)</p>
+  <p class="step">Mercatini (v54)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
+    <!-- in "Segnala": the WhatsApp invitation next to the arrow (the organiser puts it in himself, with the right details) -->
+    <a class="tab invitetab" id="inviteOrg" target="_blank" rel="noopener" href="#" style="display:none">Conosci l'organizzatore o il titolare? Invitalo su WhatsApp</a>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
     <button class="tab" id="tabCal" style="display:none">Calendario</button>
     <a href="admin.html" class="tab" id="tabAdmin" style="display:none">Organizzatore</a>
@@ -251,12 +256,8 @@
 
   <!-- Report a place -->
   <section id="report" style="display:none">
-    <button class="back" id="reportBack">&larr; Torna indietro</button>
-    <div class="invite">
-      <strong>Conosci l'organizzatore?</strong> Mandagli l'invito: lo inserisce lui, con tutte le informazioni giuste.
-      <a class="invitebtn" id="inviteOrg" target="_blank" rel="noopener" href="#">📲 Invita l'organizzatore su WhatsApp</a>
-    </div>
-    <h2 style="margin:14px 0 0">Oppure segnala tu un…</h2>
+    <button class="back" id="reportBack" style="display:none">&larr; Torna indietro</button>   <!-- the arrow at the top is enough -->
+    <h2 style="margin:6px 0 0">Oppure segnala tu un…</h2>
     <div class="types">
       <label><input type="radio" name="ptype" value="mercatino"> Mercatino dell'usato</label>
       <label><input type="radio" name="ptype" value="negozio"> Negozio dell'usato</label>
@@ -266,16 +267,21 @@
     <label for="pCity">Comune</label><input id="pCity" maxlength="80" placeholder="es. Roma">
     <label for="pPlace">Indirizzo o piazza (facoltativo)</label><input id="pPlace" maxlength="160">
     <label for="pWhen">Quando: giorni, orari, date (facoltativo)</label><input id="pWhen" maxlength="300" placeholder="es. terza domenica del mese, 8-20">
-    <label>Dove si trova sulla mappa (facoltativo)</label>
-    <div id="pickMap"></div>
-    <button class="small" id="hereBtn" type="button">Sono qui adesso</button> <span id="pickNote" class="step">Tocca la mappa per mettere il segnaposto.</span>
+    <!-- the map only after comune/address: we put the point, the person just confirms it (or touches the right place) -->
+    <button type="button" class="linklike" id="pickOpen" style="background:none;border:0;padding:0;margin:6px 0;color:#c2410c;text-decoration:underline;font:inherit;cursor:pointer">Non sai l'indirizzo? Mettilo sulla mappa</button>
+    <div id="pickBox" style="display:none">
+      <label id="pickAsk">È corretto questo punto sulla mappa?</label>
+      <div id="pickMap"></div>
+      <button class="small" id="hereBtn" type="button">Sono qui adesso</button> <span id="pickNote" class="step">Se non è giusto, tocca il punto giusto sulla mappa.</span>
+    </div>
     <label for="pPhoto">Foto della locandina o del volantino (facoltativo)</label>
     <input type="file" id="pPhoto" accept="image/*"><img id="pPhotoPreview" alt="" style="display:none;max-width:160px;margin-top:6px;border-radius:6px">
     <label for="pLink">Link: pagina Facebook, Instagram o sito (facoltativo)</label><input id="pLink" maxlength="300" inputmode="url" placeholder="https://…" autocapitalize="off">
     <label for="pNote">Altro da sapere (facoltativo)</label><textarea id="pNote" maxlength="600" rows="3"></textarea>
-    <label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120">
+    <div id="byBox"><label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120"></div>
     <label class="consent" style="font-weight:400"><input type="checkbox" id="pOrg"> Sono l'organizzatore (o il titolare) di questo posto</label>
-    <p class="step" style="margin:6px 0 0">Con la posizione sulla mappa compare subito, come "da confermare": diventa confermato quando 3 persone dicono che esiste, o quando lo conferma l'organizzatore.</p>
+    <p class="step" style="margin:6px 0 0">Con la posizione sulla mappa compare subito, come "da confermare": diventa confermato quando 2 persone dicono che esiste, o quando lo conferma l'organizzatore.</p>
+    <p class="step" style="margin:4px 0 0;font-weight:700;color:#15803d">Dopo l'invio, invita amici che lo conoscono a confermarlo: almeno 2, meglio 5.</p>
     <button id="sendReport" class="send">Invia la segnalazione</button>
     <p id="reportResult"></p>
 
@@ -897,12 +903,15 @@ function drawPlaces() {
   }
   if (!places.length) { document.getElementById('placeCards').innerHTML = ''; return; }
   document.getElementById('placeCards').innerHTML = '<h2 style="margin-top:24px">Segnalati dagli utenti</h2>' + places.map(p =>
-    '<div class="market place" style="border-left:6px solid ' + (PLACE_COLORS[p.type] || '#555') + '">' +
+    '<div class="market place" id="posto-' + clean(p.id) + '" style="border-left:6px solid ' + (PLACE_COLORS[p.type] || '#555') + '">' +
     '<div class="typebadge" style="background:' + (PLACE_COLORS[p.type] || '#555') + '">' + (TYPE_ICON[p.type] || '📍') + '</div>' + info(p) +
     (p.note ? '<div class="note">' + clean(p.note) + '</div>' : '') +
     (safeLink(p.link) ? '<div><a href="' + clean(p.link) + '" target="_blank" rel="noopener">Pagina o sito</a></div>' : '') +
     (safeImg(p.photo) ? '<img src="' + p.photo + '" alt="Locandina" style="max-width:100%;max-height:260px;margin-top:6px;border-radius:6px">' : '') +
     '<br>' + placeTag(p) + voteButtons(p) + '</div>').join('');
+  // opened from a friend's WhatsApp invitation: go to that place, ready to confirm
+  const h = location.hash.match(/^#posto-(.+)$/), el = h && document.getElementById('posto-' + h[1]);
+  if (el && !el.dataset.shown) { el.dataset.shown = '1'; el.style.boxShadow = '0 0 0 3px #25d366'; setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }
 }
 loadPlaces();
 loadMarketCats();
@@ -914,7 +923,14 @@ function setPick(lat, lng) {
   if (pickMarker) pickMarker.setLatLng([lat, lng]); else pickMarker = L.marker([lat, lng]).addTo(pickMap);
   document.getElementById('pickNote').textContent = 'Segnaposto messo. Puoi spostarlo toccando un altro punto.';
 }
+// already registered in the app: name and contact are known, the field is not asked
+function meBy() {
+  let s = {}; try { s = JSON.parse(localStorage.getItem('ribello.seller')) || {}; } catch (e) {}
+  const name = s.name || [s.first, s.last].filter(Boolean).join(' '), contact = [s.email, s.whatsapp].filter(Boolean).join(' · ');
+  return name && contact ? name + ' · ' + contact : '';
+}
 function openReport() {
+  document.getElementById('byBox').style.display = meBy() ? 'none' : '';
   showView('report');
   if (typeof L !== 'undefined' && !pickMap) {
     pickMap = L.map('pickMap').setView([43.0, 12.5], 8);
@@ -924,6 +940,28 @@ function openReport() {
   if (pickMap) setTimeout(() => pickMap.invalidateSize(), 50);
 }
 document.getElementById('openReport').addEventListener('click', () => { reportFromOutside = false; openReport(); });
+// comune and address written: find the place and show it on the small map, to confirm
+async function placeFromAddress() {
+  const city = document.getElementById('pCity').value.trim(), where = document.getElementById('pPlace').value.trim();
+  if (city.length < 2) return;
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=it&accept-language=it&q=' + encodeURIComponent([where, city].filter(Boolean).join(', ')));
+    const d = (await r.json())[0];
+    if (!d) return;
+    document.getElementById('pickBox').style.display = '';
+    setTimeout(() => {
+      pickMap.invalidateSize(); pickMap.setView([+d.lat, +d.lon], where ? 17 : 14);
+      setPick(+d.lat, +d.lon);
+      document.getElementById('pickNote').textContent = 'Se non è giusto, tocca il punto giusto sulla mappa.';
+    }, 60);
+  } catch (e) {}
+}
+['pCity', 'pPlace'].forEach(id => document.getElementById(id).addEventListener('change', placeFromAddress));
+document.getElementById('pickOpen').addEventListener('click', () => {
+  document.getElementById('pickBox').style.display = ''; document.getElementById('pickAsk').textContent = 'Dove si trova? Tocca il punto sulla mappa.';
+  document.getElementById('pickOpen').style.display = 'none';
+  setTimeout(() => pickMap.invalidateSize(), 60);
+});
 document.getElementById('mapToggle').addEventListener('click', () => {
   const m = document.getElementById('map'), big = m.classList.toggle('big');
   document.getElementById('mapToggle').textContent = big ? 'Chiudi la mappa' : 'Apri la mappa';
@@ -968,7 +1006,7 @@ document.getElementById('sendReport').addEventListener('click', async () => {
   let link = val('pLink');
   if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
   const body = { type, name: val('pName'), city: val('pCity'), place: val('pPlace'), when: val('pWhen'), link,
-    note: val('pNote'), by: val('pBy'), photo: pickPhoto, lat: pickPos ? pickPos.lat : null, lng: pickPos ? pickPos.lng : null,
+    note: val('pNote'), by: meBy() || val('pBy'), photo: pickPhoto, lat: pickPos ? pickPos.lat : null, lng: pickPos ? pickPos.lng : null,
     organizer: document.getElementById('pOrg').checked };
   const btn = document.getElementById('sendReport');
   btn.disabled = true; out.textContent = 'Invio…';
@@ -979,13 +1017,20 @@ document.getElementById('sendReport').addEventListener('click', async () => {
     if (d.onMap) votedIds().push(d.id) && saveVoted();      // who reports it does not confirm it too
     out.textContent = !d.onMap ? 'Grazie! È arrivata. Senza la posizione sulla mappa la controlliamo noi, poi compare.'
       : d.status === 'organizer' ? 'Grazie! È già sulla mappa, confermato da te come organizzatore.'
-      : 'Grazie! È già sulla mappa come "da confermare": diventa confermato quando altre 3 persone dicono che esiste.';
+      : 'Grazie! È già sulla mappa come "da confermare": diventa confermato quando altre 2 persone dicono che esiste.';
+    if (d.onMap && d.status !== 'organizer') {
+      // 2 or 3 friends who know the place confirm it, and it shows as confirmed
+      const what = val('pName') || 'questo posto', link = location.origin + location.pathname + '#posto-' + d.id;
+      out.insertAdjacentHTML('beforeend', '<a class="invitebtn" target="_blank" rel="noopener" href="https://wa.me/?text=' +
+        encodeURIComponent('Ho segnalato «' + what + '» su Ribello, la mappa dei mercatini e dell\'usato. Lo conosci anche tu? Apri il link e tocca «Esiste»: con 2 conferme diventa ufficiale. ' + link) +
+        '">Invita amici a confermarlo su WhatsApp (almeno 2, meglio 5)</a>');
+    }
     document.getElementById('pOrg').checked = false;
     if (d.onMap) loadPlaces();
     ['pName', 'pCity', 'pPlace', 'pWhen', 'pLink', 'pNote'].forEach(id => document.getElementById(id).value = '');
     document.querySelectorAll('input[name=ptype]').forEach(x => x.checked = false);
     pickPhoto = ''; document.getElementById('pPhotoPreview').style.display = 'none'; document.getElementById('pPhoto').value = '';
-    if (pickMarker) { pickMarker.remove(); pickMarker = null; } pickPos = null;
+    if (pickMarker) { pickMarker.remove(); pickMarker = null; } pickPos = null; document.getElementById('pickBox').style.display = 'none';
   } catch (e) {
     out.textContent = 'Non riesco a inviarla: controlla la connessione e riprova.';
   } finally { btn.disabled = false; }
@@ -1371,9 +1416,10 @@ function showView(v) {
   if (v === 'search') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   if (v === 'booking' || v === 'booked') { document.getElementById('map').style.display = 'none'; document.getElementById('legend').style.display = 'none'; }
   document.getElementById('openReport').style.display = v === 'map' ? '' : 'none';
+  document.getElementById('inviteOrg').style.display = v === 'report' ? '' : 'none';
   document.getElementById('mapToggle').style.display = v === 'map' || v === 'cal' ? '' : 'none';
   document.getElementById('askBox').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
-  document.getElementById('legend').style.display = v === 'map' || v === 'cal' ? 'block' : 'none';
+  document.getElementById('legend').style.display = v === 'map' || v === 'cal' ? 'flex' : 'none';
   document.getElementById('filters').style.display = v === 'map' ? 'block' : 'none';
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
