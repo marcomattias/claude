@@ -18,7 +18,7 @@
   .screen.active { display: block; }
   .step { color: #555; font-size: 15px; }
   .thumbs { display: flex; gap: 8px; margin-top: 8px; }
-  .thumbs img { width: 80px; height: 110px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; }
+  .thumbs img { width: auto; max-width: 110px; height: 110px; object-fit: contain; background: #f3f3f3; border-radius: 4px; border: 1px solid #ddd; }   /* the whole photo, not cut */
   .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 12px; display: flex; gap: 12px; }
   .card img { width: 70px; }
   .tag { background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 14px; }
@@ -41,7 +41,7 @@
   .condchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
   .condchips button { margin: 0; width: auto; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
   .condchips button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
-  .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; }   /* above the camera: the shutter button does not cover it */
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   .shoot-view.fmt { overflow: hidden; border-radius: 8px; margin-left: auto; margin-right: auto; }
@@ -132,6 +132,7 @@
   .shootbar { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
   .shootbar button { margin: 0; }
   #shoot.full .guide { border-color: transparent; }
+  #shoot.full .shoot-view.fmt .guide { border-color: #c2410c; }   /* single object: square red frame */
   .ownerbox { border: 2px solid #c2410c; border-radius: 12px; padding: 12px; margin: 12px 0 6px; background: #fffaf6; }
   .profile { border: 1px solid #ddd; border-radius: 12px; padding: 12px; }
   .strip { display: flex; gap: 6px; overflow-x: auto; }
@@ -156,7 +157,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v103) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v104) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -227,8 +228,8 @@
       <p class="step" style="margin:4px 0 0">Gli oggetti che aggiungi adesso compaiono negli <strong>Sgomberi</strong> fino a quel giorno.</p>
     </div>
     <div class="choice bigchoice">
-      <button type="button" class="otile" id="chooseSingle">🪑<br>Oggetto singolo<br><span class="sub">mobili, biciclette…</span></button>
-      <button type="button" class="otile" id="chooseMany">📚<br>Più oggetti<br><span class="sub">libri, vestiti, dischi</span></button>
+      <button type="button" class="otile" id="chooseSingle">🪑<br>Oggetto singolo<br><span class="sub">mobili, elettrodomestici, biciclette…</span></button>
+      <button type="button" class="otile" id="chooseMany">📚<br>Più oggetti<br><span class="sub">libri, vestiti, dischi…</span></button>
     </div>
     <div id="manyFields" style="display:none">
       <div class="kinds" id="kinds">
@@ -331,7 +332,7 @@
     <button class="link" id="coverBack" style="margin:0 0 6px">&larr; Indietro</button>
     <p class="step"><span class="bookLabel"></span> · <span id="coverStep">Foto 1 di 2</span></p>
     <div id="coverCam"></div>
-    <label class="link-file" for="coverInput">Non vedi la fotocamera? Usa quella dell'iPhone</label>
+    <label class="link-file" for="coverInput">📷 Fotocamera dell'iPhone</label>
     <input type="file" id="coverInput" accept="image/*" capture="environment" class="hidden">
     <button class="link" id="endButton1">Ho finito</button>
   </section>
@@ -344,7 +345,7 @@
     <div id="backCam"></div>
     <p class="step">Inquadra tutto il retro nel riquadro. Quando compare "Codice trovato", premi il pulsante per scattare.</p>
     <button class="link" id="backToCoverButton">Indietro: rifai la copertina</button>
-    <label class="link-file" for="backInput">Non vedi la fotocamera? Usa quella dell'iPhone</label>
+    <label class="link-file" for="backInput">📷 Fotocamera dell'iPhone</label>
     <input type="file" id="backInput" accept="image/*" capture="environment" class="hidden">
   </section>
 
@@ -499,10 +500,11 @@
 
   <!-- In-page camera, moved into the cover or back screen as needed -->
   <div id="shoot" class="hidden">
+    <div id="shotShape" class="discfmt hidden"><button type="button" data-shape="1">⬜ Quadrata</button><button type="button" data-shape="0.75">▯ Verticale</button><button type="button" data-shape="1.333">▭ Orizzontale</button></div>
+    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 Musicassette</button><button type="button" data-fmt="dvd">🎬 DVD e VHS musicali</button><button type="button" data-fmt="altro">🎵 Altro</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz e Discogs</p></div>
     <div class="shoot-view"><video id="shootVideo" playsinline muted autoplay></video><div class="guide" id="shootGuide"><span id="shootLabel" class="shoot-label"></span></div>
       <div id="shootNote" class="shoot-note hidden">Codice trovato: ora scatta</div></div>
     <button id="shutterButton" class="shutter" aria-label="Scatta"></button>
-    <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">💿 Vinile</button><button type="button" data-fmt="cd">📀 CD</button><button type="button" data-fmt="cassetta">📼 Musicassette</button><button type="button" data-fmt="dvd">🎬 DVD e VHS musicali</button><button type="button" data-fmt="altro">🎵 Altro</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz e Discogs</p></div>
     <div class="shootbar hidden" id="shootBar"><span id="shootCount" class="step" style="margin:0"></span><button type="button" id="shotDone">Avanti →</button></div>
   </div>
 
@@ -728,7 +730,7 @@ async function openCamera(placeId, step) {
     } catch (e) {
       camStream = null;
       $('shoot').classList.add('hidden');
-      return showMessage('Non riesco ad aprire la fotocamera nella pagina. Usa il link "Usa quella dell\'iPhone".', true);
+      return showMessage('Non riesco ad aprire la fotocamera nella pagina. Tocca «📷 Fotocamera dell\'iPhone».', true);
     }
   }
   // the camera moved to another page (cover -> back): on iPhone a moved video must be restarted,
@@ -769,8 +771,12 @@ document.querySelectorAll('select.condsel').forEach(sel => {
 const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 0.64, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
 function discFmt() { try { return DISC_FMT[localStorage.getItem('ribello.discFmt')] ? localStorage.getItem('ribello.discFmt') : 'vinile'; } catch (e) { return 'vinile'; } }
 function drawDiscFmt() {
-  const on = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
-  $('discFmt').classList.toggle('hidden', !on);
+  const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
+  const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
+  const on = disc || single;
+  $('discFmt').classList.toggle('hidden', !disc);
+  $('shotShape').classList.toggle('hidden', !single);
+  $('shotShape').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.shape === shotShape()));
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
   // cover and back: the camera box has the shape of the record (square for vinyl and CD), the same size on both
   // photos. Sizes in exact pixels on the box (older iPhones do not know CSS aspect-ratio); the video fills the box
@@ -778,12 +784,17 @@ function drawDiscFmt() {
   const v = $('shootVideo'), box = v.parentElement, gd = $('shootGuide');
   box.classList.toggle('fmt', on);
   if (!on) { box.style.width = box.style.height = ''; gd.style.left = gd.style.top = gd.style.width = gd.style.height = gd.style.right = gd.style.bottom = ''; return; }
-  const a = DISC_FMT[discFmt()][1];
+  const a = single ? Number(shotShape()) : DISC_FMT[discFmt()][1];
   // small things (cassettes): a wider view and a smaller frame, so the phone stays further away and keeps focus
-  const small = discFmt() === 'cassetta', va = small ? 0.85 : a, fill = small ? 0.72 : 0.94;
+  // the view shows the whole camera picture (tall on a phone), the same on cover and back: more room around the
+  // record; the red frame keeps its size (cassettes: a smaller frame, so the phone stays further away)
+  const v0 = $('shootVideo'), cam = v0.videoWidth && v0.videoHeight ? v0.videoWidth / v0.videoHeight : 9 / 16;
+  // vinyl is big: the whole camera picture, more room around it. CD, DVD...: the view has the shape of the frame
+  const small = disc && discFmt() === 'cassetta', wide = single || discFmt() === 'vinile';
+  const va = wide ? cam : small ? 0.85 : a, fill = small ? 0.72 : 0.94;
   const W0 = ($('shoot').getBoundingClientRect().width || (document.documentElement.clientWidth - 32));
   let w = W0, h = w / va;
-  const maxH = window.innerHeight * 0.62;
+  const maxH = window.innerHeight * 0.5;     // room for the buttons above and the shutter below
   if (h > maxH) { h = maxH; w = h * va; }
   box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(h) + 'px';
   let gw = w * fill, gh = gw / a;
@@ -793,7 +804,6 @@ function drawDiscFmt() {
 }
 // the part of the camera picture that is inside the frame, in camera pixels
 function discCrop() {
-  if (session.kind !== 'dischi') return null;
   const v = $('shootVideo'), gd = $('shootGuide');
   if (!v.videoWidth || !v.parentElement.classList.contains('fmt')) return null;
   const r = v.getBoundingClientRect(), g = gd.getBoundingClientRect(), W = r.width, H = r.height, k = Math.max(W / v.videoWidth, H / v.videoHeight);   // object-fit: cover
@@ -801,6 +811,13 @@ function discCrop() {
   const x = Math.max(0, (g.left - r.left + offX) / k), y = Math.max(0, (g.top - r.top + offY) / k);
   return { x, y, w: Math.min(v.videoWidth - x, g.width / k), h: Math.min(v.videoHeight - y, g.height / k) };
 }
+// single object: the shape of the photos (square, vertical, horizontal), kept for all the photos and the next objects
+function shotShape() { try { return ['1', '0.75', '1.333'].includes(localStorage.getItem('ribello.shotShape')) ? localStorage.getItem('ribello.shotShape') : '1'; } catch (e) { return '1'; } }
+$('shotShape').addEventListener('click', e => {
+  const b = e.target.closest('[data-shape]'); if (!b) return;
+  try { localStorage.setItem('ribello.shotShape', b.dataset.shape); } catch (err) {}
+  drawDiscFmt();
+});
 $('discFmt').addEventListener('click', e => {
   const f = e.target.closest('[data-fmt]'); if (!f) return;
   try { localStorage.setItem('ribello.discFmt', f.dataset.fmt); } catch (err) {}
@@ -815,7 +832,7 @@ function grabFrame() {
   const v = $('shootVideo');
   const canvas = document.createElement('canvas');
   const g = discCrop();
-  if (g && camStep === 'cover') {     // records: keep only what is inside the square (or cassette) frame
+  if (g && (camStep === 'cover' || camStep === 'back' || camStep === 'full')) {     // records and single objects: cut along the red frame
     canvas.width = Math.round(g.w); canvas.height = Math.round(g.h);
     canvas.getContext('2d').drawImage(v, g.x, g.y, g.w, g.h, 0, 0, canvas.width, canvas.height);
   } else {
@@ -873,7 +890,7 @@ async function catnoFromCover(image, item) {
     if (r.ok) d = await r.json();
   } catch (e) { return; }
   for (const c of catnoCandidates(d.text)) {
-    if (current !== item || current.book || camStep !== 'back' || !camStream) return;     // the person has already moved on
+    if (current !== item || current.book || camStep !== 'back') return;     // the person has already moved on
     if (await lookupMusic(c, 'catno', true)) {
       if (current !== item) return;
       closeCamera(); show('screenDetails');
@@ -899,7 +916,7 @@ async function whatIsIt() {
   $('whatMsg').textContent = d && d.note ? d.note + ' Che cos\'è?' : 'Che cos\'è?';
   $('whatChoice').style.display = 'grid';
 }
-function goBarcode() { show('screenBack'); openCamera('backCam', 'back'); }
+function goBarcode() { if (session.kind === 'dischi') closeCamera(); show('screenBack'); openCamera('backCam', 'back'); }
 function goObject() {
   closeCamera();
   openObject([{ thumb: current.cover, big: current.big }], current.vision);
@@ -1140,7 +1157,11 @@ async function mbGet(query) {
 function catnoVariants(c) {
   const compact = c.replace(/[\s.\-\/]+/g, '').toUpperCase(), emi = compact.match(/^(\d[A-Z])(\d{3})(\d{4,6})$/);
   const spaced = c.replace(/[\s.\-\/]+/g, ' ').replace(/([A-Za-z])(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim();
-  return [...new Set([c.trim(), ...(emi ? [emi[1] + ' ' + emi[2] + '-' + emi[3]] : []), spaced])].slice(0, 3);
+  // numbers only (CBS/Epic "4502904", often printed "450290 4" or "450290-4"): the last digit is often apart
+  const dig = /^\d{6,10}$/.test(compact) ? [compact.slice(0, -1) + ' ' + compact.slice(-1), compact.slice(0, -1) + '-' + compact.slice(-1), compact] : [];
+  // letters + numbers ("EPC4502904", "SLP 1234"): the letters apart from the numbers
+  const lp = compact.match(/^([A-Z]{2,5})(\d{3,10})$/), lpv = lp ? [lp[1] + ' ' + lp[2], lp[1] + ' ' + lp[2].slice(0, -1) + ' ' + lp[2].slice(-1)] : [];
+  return [...new Set([c.trim(), ...(emi ? [emi[1] + ' ' + emi[2] + '-' + emi[3]] : []), spaced, ...dig, ...lpv])].slice(0, 5);
 }
 async function mbLookup(code, how) {
   const esc2 = t => String(t).replace(/["\\]/g, ' ');
@@ -1151,6 +1172,9 @@ async function mbLookup(code, how) {
     }
   } else if (how === 'catno') {
     for (const c of catnoVariants(code)) { list = await mbGet('catno:"' + esc2(c) + '"'); if (list.length) break; }
+    // last try: the numbers that start it ("450290*" finds "450290 4", "450290-4"...)
+    const lead = code.replace(/[\s.\-\/]+/g, '').replace(/^[A-Za-z]+/, '').slice(0, 6);
+    if (!list.length && lead.length >= 5) list = await mbGet('catno:' + esc2(lead) + '*');
   } else {
     const [a, ...t] = code.split(' — ');
     list = await mbGet(t.length ? 'artist:"' + esc2(a) + '" AND release:"' + esc2(t.join(' ')) + '"' : esc2(code));
@@ -1202,8 +1226,18 @@ async function lookupMusic(code, how, quiet) {
     '<div><strong>' + clean(d.title) + '</strong><br>' + clean(d.artist) +
     '<br><span style="color:#555">' + [clean(d.format), clean(d.label), clean(d.catno), clean(d.year), clean(d.country)].filter(Boolean).join(' · ') + '</span>' +
     (d.genre ? '<br><span class="tag">' + clean(d.genre) + '</span>' : '') +
-    (d.lowest ? '<br><span class="step" style="font-size:12px">Su Discogs: ' + d.forSale + ' in vendita, il più economico ' + eur(d.lowest) + '</span>' : '') + '</div></div>';
+    (d.lowest ? '<br><span class="step" style="font-size:12px">Su Discogs: ' + d.forSale + ' in vendita, il più economico ' + eur(d.lowest) + '</span>' : '') +
+    '<br><span class="step" style="font-size:12px">Fonte: ' + (d.source || 'Discogs') + '</span></div></div>';
   showMessage('Trovato su ' + (d.source || 'Discogs') + '. Controlla e salva.');
+  // found on MusicBrainz: ask Discogs only for its prices, when it is free (if it is busy, nothing is shown)
+  if (d.source === 'MusicBrainz' && how !== 'q') {
+    const item = current, key = how + '=' + encodeURIComponent(code);
+    fetch(API + '/music?' + key).then(r => r.ok ? r.json() : null).then(x => {
+      if (!x || !x.found || !x.lowest || current !== item) return;
+      $('foundCard').querySelector('.card > div').insertAdjacentHTML('beforeend',
+        '<br><span class="step" style="font-size:12px">Su Discogs: ' + x.forSale + ' in vendita, il più economico ' + eur(x.lowest) + '</span>');
+    }).catch(() => {});
+  }
   marketPrice('', [d.artist, d.title].filter(Boolean).join(' '));
   return true;
 }
@@ -1284,7 +1318,7 @@ let ocrTries = 0, ocrBusy = false;
 function visibleFrame(v) {
   const r = v.getBoundingClientRect(), k0 = Math.max(r.width / v.videoWidth, r.height / v.videoHeight) || 1;
   const sw = Math.min(v.videoWidth, r.width / k0) || v.videoWidth, sh = Math.min(v.videoHeight, r.height / k0) || v.videoHeight;
-  const sx = (v.videoWidth - sw) / 2, sy = (v.videoHeight - sh) / 2, k = Math.min(1, 1400 / Math.max(sw, sh));
+  const sx = (v.videoWidth - sw) / 2, sy = (v.videoHeight - sh) / 2, k = Math.min(1, 2000 / Math.max(sw, sh));   // big: catalogue numbers are printed small
   const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
   c.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return c;
@@ -1303,7 +1337,7 @@ async function ocrLoop() {
     const c = visibleFrame(v);
     if (scanning) showMessage('Leggo le scritte… (tentativo ' + ocrTries + ' di 6)');
     const r = await fetch(API + '/recognize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.8), textOnly: true }) });
+      body: JSON.stringify({ image: c.toDataURL('image/jpeg', 0.88), textOnly: true }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) {     // say why, so we know what to fix (and stop: the same error would come back)
       showMessage(r.status === 503 ? 'La lettura delle scritte non è attiva sul server (manca la chiave Google).'
