@@ -32,7 +32,7 @@
   .until { color: #b91c1c; font-size: 12px; font-weight: 700; }
   .forme { color: #c2410c; font-size: 13px; font-weight: 400; }
   .likes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
-  .like { padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; }
+  .like { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; }
   .like.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
   .fb { margin: 0 0 10px; padding: 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; }
   .fb textarea, .fb input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; margin-bottom: 8px; }
@@ -64,17 +64,17 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v25)</p>
+<p class="step">Home (v26)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
-<div id="homeCats" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">
-  <button type="button" class="like on" data-cat="">Tutto</button><button type="button" class="like" data-cat="libri">Libri</button>
-  <button type="button" class="like" data-cat="musica">Musica</button><button type="button" class="like" data-cat="oggetti">Oggetti</button>
-</div>
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
   <button type="submit">Cerca</button>
 </form>
+<!-- the categories appear only when you tap the search box; a row that scrolls sideways -->
+<div id="homeCats" class="hidden" style="display:flex;gap:6px;overflow-x:auto;margin:-4px -16px 10px;padding:0 16px 4px;scrollbar-width:none">
+  <button type="button" class="like on" data-cat="">Tutto</button><button type="button" class="like" data-cat="libri">Libri</button><button type="button" class="like" data-cat="musica">Musica</button><button type="button" class="like" data-cat="film">Film e DVD</button><button type="button" class="like" data-cat="giochi">Giochi</button><button type="button" class="like" data-cat="abbigliamento">Abbigliamento</button><button type="button" class="like" data-cat="antiquariato">Antiquariato</button><button type="button" class="like" data-cat="collezionismo">Collezionismo</button><button type="button" class="like" data-cat="casa">Arredamento</button><button type="button" class="like" data-cat="elettronica">Elettronica</button><button type="button" class="like" data-cat="sport">Sport e hobby</button><button type="button" class="like" data-cat="oggetti">Altri oggetti</button>
+</div>
 
 <nav class="chips">
   <a class="chip" href="mappa.html#mappa">Mercatini</a>
@@ -112,12 +112,14 @@ const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-�
 
 // what you look for: everything, or only books / music / objects (the search then looks only there)
 let homeCat = '';
-const HOME_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+const HOME_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', film: 'Titolo del film', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+$('q').addEventListener('focus', () => $('homeCats').classList.remove('hidden'));
+$('homeCats').addEventListener('mousedown', e => e.preventDefault());     // tapping a category keeps the box open
 $('homeCats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
   homeCat = b.dataset.cat;
   document.querySelectorAll('#homeCats .like').forEach(x => x.classList.toggle('on', x === b));
-  $('q').placeholder = HOME_PH[homeCat]; $('q').focus();
+  $('q').placeholder = HOME_PH[homeCat] || 'Cosa cerchi'; $('q').focus();
 });
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -159,6 +161,14 @@ function liked() {
 }
 // new arrivals, one sideways row per category; what you like comes first
 let items = [];
+// on the cards: what the piece is (CD, Vinile, Libro, Arredamento…), not who sells it
+const KIND_NAME = { libri: 'Libro', dischi: 'Musica', film: 'Film e DVD', giochi: 'Giochi', abbigliamento: 'Abbigliamento', antiquariato: 'Antiquariato',
+  collezionismo: 'Collezionismo', casa: 'Arredamento', elettronica: 'Elettronica', sport: 'Sport e hobby', altro: 'Oggetto' };
+function whatIs(x) {
+  const f = String(x.format || '');     // music: the format chosen when photographed (CD, Vinile, Musicassetta, DVD…)
+  if (f) return /dvd|vhs/i.test(f) ? 'DVD' : f;
+  return KIND_NAME[x.category] || 'Oggetto';
+}
 function drawRows() {
   if (!items.length) { $('rows').innerHTML = '<p class="step">Ancora nessun oggetto online. I primi venditori stanno caricando!</p>'; return; }
   const like = liked(), groups = {}, near = items.filter(isNear), { km, pos } = prefs();
@@ -181,7 +191,7 @@ function drawRows() {
         (x.price != null ? '<span class="price">' + esc(String(x.price).replace('.', ',')) + ' €</span> ' : '') +
         (x.dims ? '<span class="who">' + [x.dims.w, x.dims.d, x.dims.h].join('×') + ' cm</span>' : '') +
         (SGOMBERI && x.until && x.until >= today ? '<br><span class="until">🧹 entro ' + new Date(x.until + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span>' : '') +
-        '<br><span class="who">' + esc(x.sellerName) + '</span></a>').join('') + '</div>').join('');
+        '<br><span class="who">' + esc(whatIs(x)) + '</span></a>').join('') + '</div>').join('');
   // who does house clearances, near you first
   const cl = SGOMBERI ? clearers.filter(c => isNear(c)) : [];
   if (cl.length) {

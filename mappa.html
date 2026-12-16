@@ -165,11 +165,21 @@
   .ask { display: inline-block; padding: 4px 10px; border-radius: 14px; color: #fff; text-decoration: none; font-size: 13px; margin: 2px 4px 2px 0; }
   .ask.wa { background: #1f9d55; } .ask.tg { background: #2a8bd0; }
   input[type=search] { font-size: 17px; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; }
+  /* a photo of a piece, tapped: big on the whole screen; ‹ › for the other photos, ✕ or a tap to close */
+  .dimrow { display: flex; align-items: center; gap: 6px; margin: 4px 0; } .dimrow span { width: 78px; font-weight: 700; }
+  .dimrow input { width: 56px; padding: 6px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 8px; }
+  #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: none; align-items: center; justify-content: center; }
+  #zoom.on { display: flex; }
+  #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  #zoom button { position: absolute; background: rgba(255,255,255,.9); color: #222; border: 0; border-radius: 50%; width: 44px; height: 44px; font-size: 22px; font-weight: 700; padding: 0; margin: 0; }
+  #zoomX { top: 12px; right: 12px; } #zoomL { left: 8px; top: 50%; transform: translateY(-50%); } #zoomR { right: 8px; top: 50%; transform: translateY(-50%); }
+  #zoom .hid { display: none; }
 </style>
 </head>
 <body>
+<div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v57)</p>
+  <p class="step">Mercatini (v58)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -216,12 +226,19 @@
   </div>
   <section id="search" style="display:none">
     <!-- what you are looking for: everything, or only books / music / objects (then title and author / artist) -->
-    <div id="searchCats" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">
-      <button type="button" class="fchip on" data-cat="">Tutto</button><button type="button" class="fchip" data-cat="libri">Libri</button>
-      <button type="button" class="fchip" data-cat="musica">Musica</button><button type="button" class="fchip" data-cat="oggetti">Oggetti</button>
+    <div id="searchCats" style="display:flex;gap:6px;overflow-x:auto;margin:0 -16px 8px;padding:0 16px 4px;scrollbar-width:none">
+      <button type="button" class="fchip on" data-cat="">Tutto</button><button type="button" class="fchip" data-cat="libri">Libri</button><button type="button" class="fchip" data-cat="musica">Musica</button><button type="button" class="fchip" data-cat="film">Film e DVD</button><button type="button" class="fchip" data-cat="giochi">Giochi</button><button type="button" class="fchip" data-cat="abbigliamento">Abbigliamento</button><button type="button" class="fchip" data-cat="antiquariato">Antiquariato</button><button type="button" class="fchip" data-cat="collezionismo">Collezionismo</button><button type="button" class="fchip" data-cat="casa">Arredamento</button><button type="button" class="fchip" data-cat="elettronica">Elettronica</button><button type="button" class="fchip" data-cat="sport">Sport e hobby</button><button type="button" class="fchip" data-cat="oggetti">Altri oggetti</button>
     </div>
     <input type="search" id="globalSearch" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
+    <!-- furniture: the sizes you need (the sellers write them when they upload), in cm; empty = any -->
+    <div id="dimsBox" style="display:none;margin:8px 0;padding:10px;border:1px solid #e5e7eb;border-radius:12px;font-size:14px">
+      <div class="dimrow"><span>Larghezza</span> da <input data-dim="w" data-k="min" inputmode="decimal"> a <input data-dim="w" data-k="max" inputmode="decimal"> cm</div>
+      <div class="dimrow"><span>Profondità</span> da <input data-dim="d" data-k="min" inputmode="decimal"> a <input data-dim="d" data-k="max" inputmode="decimal"> cm</div>
+      <div class="dimrow"><span>Altezza</span> da <input data-dim="h" data-k="min" inputmode="decimal"> a <input data-dim="h" data-k="max" inputmode="decimal"> cm</div>
+    </div>
     <p id="searchInfo" class="step"></p>
+    <!-- keep this search: it goes into Acquisti → Ricerche salvate -->
+    <button type="button" id="saveSearch" class="chip" style="display:none;margin:0 0 8px">⭐ Salva questa ricerca</button>
     <div id="searchSellers"></div>
     <div id="searchMarkets"></div>
     <div id="searchItems" class="items"></div>
@@ -1364,22 +1381,38 @@ async function loadAllSellers() {
 }
 let searchCat = '';
 const CAT_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+// the sizes asked for furniture: every bound written must be respected (pieces without that size are left out)
+function dimBounds() {
+  const out = [];
+  document.querySelectorAll('#dimsBox input').forEach(i => { const v = Number(i.value.replace(',', '.')); if (i.value.trim() && v > 0) out.push([i.dataset.dim, i.dataset.k, v]); });
+  return out;
+}
+function fitsDims(b) {
+  if (searchCat !== 'casa') return true;
+  const bs = dimBounds(); if (!bs.length) return true;
+  const d = b.dims || {};
+  return bs.every(([k, side, v]) => d[k] > 0 && (side === 'min' ? d[k] >= v : d[k] <= v));
+}
 function inCat(b) {
+  if (!fitsDims(b)) return false;
   if (!searchCat) return true;
   if (searchCat === 'libri') return b.category === 'libri';
   if (searchCat === 'musica') return b.category === 'dischi';
-  return b.category !== 'libri' && b.category !== 'dischi';
+  if (searchCat === 'oggetti') return !['libri', 'dischi', 'film', 'giochi', 'abbigliamento', 'antiquariato', 'collezionismo', 'casa', 'elettronica', 'sport'].includes(b.category);
+  return b.category === searchCat;
 }
 function setSearchCat(c) {
   searchCat = c || '';
   document.querySelectorAll('#searchCats .fchip').forEach(b => b.classList.toggle('on', b.dataset.cat === searchCat));
-  document.getElementById('globalSearch').placeholder = CAT_PH[searchCat];
+  document.getElementById('globalSearch').placeholder = CAT_PH[searchCat] || 'Cosa cerchi';
+  document.getElementById('dimsBox').style.display = searchCat === 'casa' ? 'block' : 'none';
 }
 document.getElementById('searchCats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
   setSearchCat(b.dataset.cat); runSearch(document.getElementById('globalSearch').value); document.getElementById('globalSearch').focus();
 });
 async function runSearch(q) {
+  drawSaveSearch();
   const words = plain(q).split(/\s+/).filter(Boolean);
   const info = document.getElementById('searchInfo');
   if (!words.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere o il nome di un mercatino.';
@@ -1423,6 +1456,21 @@ async function runSearch(q) {
     '<br><span style="color:#555">' + clean(s.name) + ' · ' + clean((s.markets || []).map(mname).join(', ')) + '</span></div>').join('');
 }
 let searchTimer = null;
+function drawSaveSearch() {
+  const q = document.getElementById('globalSearch').value.trim(), b = document.getElementById('saveSearch');
+  let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}
+  const has = l.some(x => (typeof x === 'string' ? { q: x, cat: '' } : x).q.toLowerCase() === q.toLowerCase() && (x.cat || '') === searchCat);
+  b.style.display = q.length > 1 ? '' : 'none';
+  b.textContent = has ? '⭐ Salvata in Acquisti' : '⭐ Salva questa ricerca'; b.disabled = has;
+}
+document.getElementById('saveSearch').addEventListener('click', () => {
+  const q = document.getElementById('globalSearch').value.trim(); if (!q) return;
+  let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}
+  l.unshift({ q, cat: searchCat });
+  try { localStorage.setItem('ribello.savedSearches', JSON.stringify(l.slice(0, 30))); } catch (e) {}
+  drawSaveSearch();
+});
+document.getElementById('dimsBox').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => runSearch(document.getElementById('globalSearch').value), 300); });
 document.getElementById('globalSearch').addEventListener('input', e => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => runSearch(e.target.value), 250);
@@ -1585,6 +1633,20 @@ window.addEventListener('hashchange', () => {
   else if (h.startsWith('#cerca')) openSearch(decodeURIComponent(h.slice(7)));
   else showView('map');
 });
+
+// --- Tap a photo of a piece: it opens big -------------------------------------------
+let zoomList = [], zoomAt = 0;
+const zEl = id => document.getElementById(id);
+function zoomShow() { zEl('zoomImg').src = zoomList[zoomAt]; const many = zoomList.length > 1; zEl('zoomL').classList.toggle('hid', !many); zEl('zoomR').classList.toggle('hid', !many); }
+document.addEventListener('click', e => {
+  const img = e.target.closest('.photos img'); if (!img) return;
+  e.stopPropagation();
+  const all = [...img.closest('.photos').querySelectorAll('img')];
+  zoomList = all.map(x => x.src); zoomAt = all.indexOf(img); zoomShow(); zEl('zoom').classList.add('on');
+}, true);
+zEl('zoomL').addEventListener('click', e => { e.stopPropagation(); zoomAt = (zoomAt - 1 + zoomList.length) % zoomList.length; zoomShow(); });
+zEl('zoomR').addEventListener('click', e => { e.stopPropagation(); zoomAt = (zoomAt + 1) % zoomList.length; zoomShow(); });
+zEl('zoom').addEventListener('click', e => { if (e.target.id !== 'zoomL' && e.target.id !== 'zoomR') zEl('zoom').classList.remove('on'); });
 </script>
 </body>
 </html>

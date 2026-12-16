@@ -186,6 +186,7 @@
   .pphotos { display: flex; gap: 8px; overflow-x: auto; margin: 8px 0; }
   .pphotos figure { margin: 0; text-align: center; font-size: 13px; color: #555; } .pphotos img { height: 240px; border-radius: 6px; }
   /* a photo of a piece, tapped: big, on the whole screen; ‹ › to go through the photos, ✕ or a tap to close */
+  .nextmk summary { cursor: pointer; list-style: none; } .nextmk summary::-webkit-details-marker { display: none; }
   .nextmk { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; font-size: 14px; line-height: 1.6; }
   #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: none; align-items: center; justify-content: center; }
   #zoom.on { display: flex; }
@@ -196,7 +197,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v135) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v136) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -2191,7 +2192,7 @@ async function syncNow() {
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json().catch(() => ({}));
@@ -2427,7 +2428,7 @@ async function goOnline(auto) {
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (r.status === 403 && auto) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a> e i tuoi oggetti andranno online.'; $('message').className = 'warning'; return; }
     if (r.status === 403) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>.'; $('message').className = 'warning'; return; }
@@ -2529,7 +2530,7 @@ $('publishButton').addEventListener('click', async () => {
   try {
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
+      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 403) {
       $('publishResult').textContent = 'Il codice "' + code + '" è già di un altro banco: cambia il nome.';
@@ -2728,6 +2729,8 @@ async function openPublicProfile(code) {
   });
   box.addEventListener('click', async e => {
     if (e.target.closest('a')) return;
+    // the whole stall of this seller: close the piece and stay on their page (from the Home too)
+    if (e.target.id === 'pAll') { $('pSheet').style.display = 'none'; fromHomeItem = false; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (e.target.id === 'pSheet' || e.target.id === 'pClose') {
       $('pSheet').style.display = 'none';
       // opened straight from a card in the Home: closing goes back there
@@ -2750,6 +2753,7 @@ async function openPublicProfile(code) {
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
       (own ? '' : nextMarketsHtml(p.markets)) +
+      (own ? '' : '<p style="margin:6px 0">' + (p.ships ? '📦 <strong>Spedisce anche</strong> (le spese le paga chi compra)' : '🤝 Solo di persona, ai mercatini') + '</p>') +
       (own ? '' : '<button type="button" id="wishBtn" class="secondary"></button>') +
       // buy it straight away: a WhatsApp message to the seller about this piece
       (own || !String(p.whatsapp || '').replace(/[^0-9]/g, '') ? '' : '<a class="askbtn wa" style="display:block;text-align:center;margin:8px 0" target="_blank" rel="noopener" href="https://wa.me/' +
@@ -2769,6 +2773,7 @@ async function openPublicProfile(code) {
         '<label for="fPhone">Telefono o WhatsApp</label><input id="fPhone" inputmode="tel" value="' + esc(buyerInfo().phone || '') + '">' +
         '<label for="fNote">Nota (facoltativa)</label><input id="fNote" maxlength="200">' +
         '<button type="button" id="offerSend">Invia l\'offerta</button><p id="offerMsg" class="step"></p></div>') +
+      (own ? '' : '<button type="button" id="pAll" class="secondary">🛍️ Vedi tutti gli articoli di ' + esc(p.name || 'questo venditore') + '</button>') +
       '<button id="pClose">Chiudi</button>';
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
@@ -3152,11 +3157,13 @@ function nextMarketDays(ids, days = 30) {
   return out;
 }
 function nextMarketsHtml(ids) {
+  // the next market in view; a tap opens the following ones, in order of date
   const l = nextMarketDays(ids);
   if (!l.length) return '';
-  return '<div class="nextmk"><strong>📅 Dove trovi il venditore nei prossimi 30 giorni</strong>' +
-    l.map(([d, id]) => '<div>' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + esc(marketName(id)) + '</div>').join('') +
-    '<span class="step" style="font-size:12px">dai mercatini che frequenta: meglio chiedergli conferma</span></div>';
+  const line = ([d, id]) => d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + esc(marketName(id));
+  return '<details class="nextmk"><summary><strong>📅 Prossimo mercatino:</strong> ' + line(l[0]) + (l.length > 1 ? ' <span style="color:#c2410c">▾ altri ' + (l.length - 1) + '</span>' : '') + '</summary>' +
+    l.slice(1).map(x => '<div>' + line(x) + '</div>').join('') +
+    '<span class="step" style="font-size:12px">nei prossimi 30 giorni, dai mercatini che frequenta: meglio chiedergli conferma</span></details>';
 }
 
 // --- Tap a photo of a piece: it opens big ------------------------------------------

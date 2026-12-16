@@ -57,7 +57,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v18)</p>
+<p class="step">Il mio Ribello (v19)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -159,6 +159,8 @@
     <label class="flabel">Foto del tuo banco (fino a 3, anche più tardi)</label>
     <div id="stallShots" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"></div>
     <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
+    <label class="flabel sw" for="pShips">Spedisci anche? (le spese le paga chi compra)
+      <input type="checkbox" id="pShips" class="ios"></label>
   </div>
   <label class="flabel sw" for="pClears" style="display:none">Fai sgomberi?
     <input type="checkbox" id="pClears" class="ios"></label>
@@ -278,7 +280,7 @@ drawChosen();
 // first and last name: older profiles had one "name" only
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
 $('pFirst').value = me.first || ''; $('pLast').value = me.last || '';
-$('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise;
+$('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise; $('pShips').checked = !!me.ships;
 $('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].includes(me.kind) ? me.kind : 'privato';
 $('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
 $('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value = me.street || ''; $('pZip').value = me.zip || ''; $('pProv').value = me.prov || '';
@@ -375,7 +377,7 @@ $('authGo').addEventListener('click', async () => {
       if (d.profile) setPref('ribello.setupDone', '1');
       $('authMsg').textContent = 'Bentornato! Recupero il tuo banco…';
       const c = await (await fetch(API + '/catalog/' + d.seller)).json();
-      const keep = ['name', 'markets', 'whatsapp', 'telegram', 'passion', 'town', 'kind', 'appraise', 'stallPhotos', 'avatar', 'clears', 'clearArea', 'clearFir'];
+      const keep = ['name', 'markets', 'whatsapp', 'telegram', 'passion', 'town', 'kind', 'appraise', 'ships', 'stallPhotos', 'avatar', 'clears', 'clearArea', 'clearFir'];
       const x = loadSeller(); keep.forEach(k => { if (c[k] !== undefined) x[k] = c[k]; }); saveSeller(x);
       let mine = []; try { mine = JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) {}
       const have = new Set(mine.map(i => String(i.id)));
@@ -403,7 +405,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), isSeller: $('pSeller').checked, passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked && !!$('pPassion').value.trim(),
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), isSeller: $('pSeller').checked, passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked && !!$('pPassion').value.trim(), ships: $('pShips').checked,
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
@@ -419,7 +421,7 @@ async function saveWho() {
   $('whoMsg').textContent = 'Aggiorno il tuo banco online…';
   try {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', kind: s.kind || 'privato', appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     saveSeller({ ...loadSeller(), published: (await r.json()).updated });

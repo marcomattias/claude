@@ -28,7 +28,7 @@
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v3) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v4) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -42,7 +42,7 @@
   <!-- in which category: everything, books, music, objects (like the search in the Home) -->
   <div id="cats" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
     <button type="button" class="cat on" data-cat="">Tutto</button><button type="button" class="cat" data-cat="libri">Libri</button>
-    <button type="button" class="cat" data-cat="musica">Musica</button><button type="button" class="cat" data-cat="oggetti">Oggetti</button>
+    <button type="button" class="cat" data-cat="musica">Musica</button><button type="button" class="cat" data-cat="oggetti">Altri oggetti</button>
   </div>
   <div class="addrow">
     <input id="newSearch" placeholder="Cosa cerchi" autocomplete="off">
@@ -70,7 +70,7 @@ try {
 } catch (e) {}
 
 // saved searches: each one opens the same search as the Home, in its category
-const CAT_NAME = { libri: '📚 Libri', musica: '💿 Musica', oggetti: '🪑 Oggetti' };
+const CAT_NAME = { libri: '📚 Libri', musica: '💿 Musica', oggetti: '🪑 Altri oggetti' };
 const CAT_PH = { '': 'Cosa cerchi', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'es. sedia, lampada' };
 let cat = '';
 const norm = x => typeof x === 'string' ? { q: x, cat: '' } : x;     // the first ones were only words
