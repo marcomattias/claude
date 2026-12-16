@@ -44,9 +44,8 @@
   .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
-  .shoot-view.fmt { width: min(100%, calc(62vh * var(--a))); aspect-ratio: var(--a); margin: 8px auto 0; overflow: hidden; border-radius: 8px; }
+  .shoot-view.fmt { overflow: hidden; border-radius: 8px; margin-left: auto; margin-right: auto; }
   .shoot-view.fmt video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-height: none; object-fit: cover; }
-  .shoot-view.fmt .guide { left: 3%; right: 3%; top: 3%; bottom: 3%; }
   .shoot-view .guide { position: absolute; left: 10%; right: 10%; top: 6%; bottom: 6%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
   .shutter { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: 84px; height: 84px; border-radius: 50%;
              border: 6px solid #fff; background: #c2410c; box-shadow: 0 2px 10px rgba(0,0,0,.35); margin: 0; padding: 0; z-index: 10; }
@@ -157,7 +156,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v102) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v103) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -732,6 +731,9 @@ async function openCamera(placeId, step) {
       return showMessage('Non riesco ad aprire la fotocamera nella pagina. Usa il link "Usa quella dell\'iPhone".', true);
     }
   }
+  // the camera moved to another page (cover -> back): on iPhone a moved video must be restarted,
+  // otherwise it keeps its old picture size and no longer fills the frame
+  else { const v = $('shootVideo'); if (v.srcObject !== camStream) v.srcObject = camStream; v.play().catch(() => {}); }
   $('shoot').classList.remove('hidden');
   document.body.classList.add('camera-on');
   $('shootNote').classList.add('hidden');
@@ -770,11 +772,24 @@ function drawDiscFmt() {
   const on = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back');
   $('discFmt').classList.toggle('hidden', !on);
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
-  // cover and back: the camera box takes the shape of the record (square for vinyl and CD), the same on both
-  // photos; the video fills the box and the red frame sits just inside it (all in CSS: .shoot-view.fmt)
-  const box = $('shootVideo').parentElement;
+  // cover and back: the camera box has the shape of the record (square for vinyl and CD), the same size on both
+  // photos. Sizes in exact pixels on the box (older iPhones do not know CSS aspect-ratio); the video fills the box
+  // and the red frame sits just inside it.
+  const v = $('shootVideo'), box = v.parentElement, gd = $('shootGuide');
   box.classList.toggle('fmt', on);
-  if (on) box.style.setProperty('--a', String(DISC_FMT[discFmt()][1]));
+  if (!on) { box.style.width = box.style.height = ''; gd.style.left = gd.style.top = gd.style.width = gd.style.height = gd.style.right = gd.style.bottom = ''; return; }
+  const a = DISC_FMT[discFmt()][1];
+  // small things (cassettes): a wider view and a smaller frame, so the phone stays further away and keeps focus
+  const small = discFmt() === 'cassetta', va = small ? 0.85 : a, fill = small ? 0.72 : 0.94;
+  const W0 = ($('shoot').getBoundingClientRect().width || (document.documentElement.clientWidth - 32));
+  let w = W0, h = w / va;
+  const maxH = window.innerHeight * 0.62;
+  if (h > maxH) { h = maxH; w = h * va; }
+  box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(h) + 'px';
+  let gw = w * fill, gh = gw / a;
+  if (gh > h * fill) { gh = h * fill; gw = gh * a; }
+  Object.assign(gd.style, { left: Math.round((w - gw) / 2) + 'px', top: Math.round((h - gh) / 2) + 'px',
+    width: Math.round(gw) + 'px', height: Math.round(gh) + 'px', right: 'auto', bottom: 'auto' });
 }
 // the part of the camera picture that is inside the frame, in camera pixels
 function discCrop() {
@@ -906,6 +921,7 @@ async function backTaken(image, knownIsbn) {
   const wasRetake = current.retake === 'back';
   current.retake = null;
   if (wasRetake && current.book) return;      // book already found: only the photo changes
+  clearFound();                                // a new back photo: forget what was found before
   if (knownIsbn) return lookupAndFill(knownIsbn);
   showMessage(session.kind === 'dischi' ? 'Leggo il codice a barre del disco...' : 'Riconosco il libro dal retro...');
   const isbn = await isbnFromImage(image);
@@ -1044,6 +1060,7 @@ function drawSeriesSum() {
 }
 $('seriesOn').addEventListener('change', () => setSeries($('seriesOn').checked, $('seriesName').value || (current && current.book ? seriesOf(current.book) : ''), ''));
 $('seriesMore').addEventListener('input', drawSeriesSum);
+['title', 'author'].forEach(id => $(id).addEventListener('input', () => { if (session.kind === 'dischi') $('discSearch').classList.remove('hidden'); }));
 $('discSearch').addEventListener('click', () => {
   const q = [$('author').value.trim(), $('title').value.trim()].filter(Boolean).join(' — ');
   if (q.length < 3) return showMessage('Scrivi prima artista e titolo, poi tocca «Cerca artista e titolo».', true);
@@ -1098,6 +1115,15 @@ async function catnoFromImage(image) {
   return false;
 }
 
+// forget the previous result (title, artist, card, price), so an old record never stays on screen
+function clearFound() {
+  current.book = null;
+  ['title', 'author'].forEach(id => $(id).value = '');
+  $('foundCard').innerHTML = '';
+  $('marketPrice').classList.add('hidden'); $('marketPrice').innerHTML = '';
+  $('discSearch').classList.toggle('hidden', session.kind !== 'dischi');
+}
+
 // --- Records: Discogs (through the Ribello server) ------------------------------------------
 // how: 'barcode' (default), 'catno' (catalogue number) or 'q' (artist and title); quiet: no message when not found
 // --- MusicBrainz: free music catalogue, asked straight from the phone (no key, each phone has its own limit) ----
@@ -1142,6 +1168,7 @@ async function mbLookup(code, how) {
 
 async function lookupMusic(code, how, quiet) {
   how = how || 'barcode';
+  if (how !== 'q' && !quiet) clearFound();      // a new search by code: the old record goes away
   if (how !== 'q') { current.isbn = code; $('isbn').value = code; }
   showMessage('Cerco ' + (how === 'catno' ? 'il numero di catalogo ' : '') + (how === 'q' ? '' : code + ' ') + 'nei cataloghi musicali...');
   let d = null;
@@ -1163,6 +1190,7 @@ async function lookupMusic(code, how, quiet) {
     return true;
   }
   if (how === 'catno' && d.catno) { current.isbn = d.catno; $('isbn').value = d.catno; }
+  $('discSearch').classList.add('hidden');      // found: no need to search again (it comes back if artist or title change)
   current.book = { title: d.title, author: d.artist, publisher: d.label, year: d.year, coverUrl: d.cover, genre: d.genre, format: d.format };
   $('fallback').classList.add('hidden');
   $('title').value = d.title || '';
