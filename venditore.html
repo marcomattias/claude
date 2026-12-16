@@ -32,12 +32,12 @@
   button.danger, button.secondary.danger { background: #fff; color: #b91c1c; border: 1px solid #b91c1c; }
   #screenEdit #editSoldButton { font-size: 18px; padding: 12px 18px; }
   .tag { background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 14px; }
-  #message { margin-top: 12px; padding: 10px; border-radius: 6px; }
+  #message { margin-top: 12px; padding: 10px; border-radius: 6px; white-space: pre-line; }
   #message:empty { display: none; }
   #message.warning { background: #fff4ee; border: 1px solid #c2410c; }
   #camera { position: relative; margin-top: 12px; display: none; }
   #camera video { width: 100%; border-radius: 8px; background: #000; display: block; }
-  #camera.wide video { height: 32vh; object-fit: cover; }   /* records: a small window, the page stays visible */
+  #camera.wide video { height: 32vh; object-fit: cover; }   /* a small window as big as the frame, the page stays visible */
   #camera .guide { position: absolute; left: 8%; right: 8%; top: 35%; height: 30%; border: 3px solid #c2410c; border-radius: 8px; pointer-events: none; }
   #camera.wide .guide { left: 4%; right: 4%; top: 4%; height: auto; bottom: 4%; }   /* records: the whole picture is read */
   table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
@@ -183,7 +183,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v121) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v122) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -1115,8 +1115,8 @@ async function backTaken(image, knownIsbn) {
   if (isbn) return lookupAndFill(isbn);
   if (session.kind === 'dischi' && await catnoFromImage(image)) return;
   showMessage(session.kind === 'dischi'
-    ? 'Non riesco a leggere il codice a barre del disco. Scrivi o detta i numeri sotto il codice a barre, oppure inquadralo dal vivo. Se non c\'è, scrivi artista e titolo.'
-    : 'Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi o detta titolo e autore.', true);
+    ? 'Non riesco a leggere il codice a barre del disco.\nInquadralo dal vivo, oppure scrivi o detta i numeri sotto il codice.\nSe non c\'è, scrivi artista e titolo.'
+    : 'Non riesco a leggere il codice ISBN.\nInquadralo dal vivo, oppure scrivilo o dettalo.\nSe il libro non ha ISBN, scrivi o detta titolo e autore.', true);
   $('fallback').classList.remove('hidden');
   autoLive();
 }
@@ -1538,14 +1538,16 @@ async function marketPrice(isbn, query) {
     const eur = x => Number(x).toFixed(2).replace('.', ',') + ' €';
     // the data as it is: how many listings and the range, min and max (no average: everyone decides).
     // Listings with shipping included and with shipping apart are two different prices: two ranges
-    const rng = r => r.min === r.max ? eur(r.min) : 'min ' + eur(r.min) + ' – max ' + eur(r.max);
+    const rng = r => r.min === r.max ? eur(r.min) : 'min ' + eur(r.min) + '<br>max ' + eur(r.max);
     const sh = d.ship || {}, rows = [];
     if (sh.excl) rows.push([rng(sh.excl), sh.excl.n, 'spedizione esclusa']);
     if (sh.incl) rows.push([rng(sh.incl), sh.incl.n, 'spedizione inclusa']);
-    if (!rows.length) rows.push([d.min == null || d.max == null || d.min === d.max ? eur(d.min != null ? d.min : d.median) : 'min ' + eur(d.min) + ' – max ' + eur(d.max), d.found, 'spedizione esclusa']);
+    if (!rows.length) rows.push([d.min == null || d.max == null || d.min === d.max ? eur(d.min != null ? d.min : d.median) : 'min ' + eur(d.min) + '<br>max ' + eur(d.max), d.found, 'spedizione esclusa']);
+    // two columns side by side: shipping excluded | shipping included; min and max on two lines
+    const cell = r => '<div style="flex:1;min-width:0"><span class="step" style="font-size:12px;display:block;margin:0">' + r[2] + ' · ' + r[1] + (r[1] === 1 ? ' annuncio' : ' annunci') + '</span>' +
+      '<span style="font-size:17px;font-weight:700;display:block">' + r[0] + '</span></div>';
     box.innerHTML = '<strong>eBay · ' + d.found + (d.found === 1 ? ' annuncio' : ' annunci') + '</strong>' +
-      rows.map(r => '<span style="display:block;margin-top:4px"><span style="font-size:17px;font-weight:700">' + r[0] + '</span>' +
-        '<span class="step" style="font-size:12px;display:block;margin:0">' + r[2] + (rows.length > 1 ? ' · ' + r[1] + (r[1] === 1 ? ' annuncio' : ' annunci') : '') + '</span></span>').join('') +
+      '<div style="display:flex;gap:12px;margin-top:4px">' + rows.map(cell).join('') + '</div>' +
       (d.by === 'testo' ? '<span class="step" style="font-size:12px;display:block;margin-top:4px">cercato per titolo</span>' : '');
     checkValue();
   } catch (e) {
@@ -1605,7 +1607,7 @@ async function startScan() {
   $('video').srcObject = stream;
   await $('video').play();
   $('camera').style.display = 'block';
-  $('camera').classList.toggle('wide', session.kind === 'dischi');
+  $('camera').classList.add('wide');   // books too: a small window as big as the red frame
   showMessage(session.kind === 'dischi' ? 'Inquadra il codice a barre oppure il numero di catalogo (sull\'etichetta o sul dorso), da vicino e dritto...'
     : 'Inquadra il codice a barre, a circa 20 cm...');
   scanning = true;
@@ -1668,6 +1670,10 @@ async function scanLoop() {
   } catch (e) {}
   setTimeout(scanLoop, 150);
 }
+// typing by hand closes the live camera: tap any box (code, title, author) and it goes away
+document.addEventListener('focusin', e => {
+  if (scanning && e.target.matches('input, textarea')) { clearTimeout(autoLiveTimer); stopScan(); }
+});
 function stopScan() {
   scanning = false;
   if (stream) stream.getTracks().forEach(t => t.stop());
