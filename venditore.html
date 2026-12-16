@@ -183,7 +183,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v122) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v123) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -194,8 +194,8 @@
     <div class="addgroup">
     <button id="addButton" class="addbtn">＋ Aggiungi</button>
     <div class="choice bigchoice" id="addRow">
-      <button type="button" class="otile" id="startSingle">Oggetto singolo<br><span class="sub">mobili, elettrodomestici, biciclette…</span></button>
-      <button type="button" class="otile" id="startMany">Più oggetti<br><span class="sub">libri, vestiti, dischi…</span></button>
+      <button type="button" class="otile" id="startSingle">Mobili e oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
+      <button type="button" class="otile" id="startMany">Libri, dischi e piccoli oggetti<br><span class="sub">vestiti, soprammobili…</span></button>
     </div>
     </div>
     
@@ -263,8 +263,8 @@
       <p class="step" style="margin:4px 0 0">Gli oggetti che aggiungi adesso compaiono negli <strong>Sgomberi</strong> fino a quel giorno.</p>
     </div>
     <div class="choice bigchoice">
-      <button type="button" class="otile" id="chooseSingle">🪑<br>Oggetto singolo<br><span class="sub">mobili, elettrodomestici, biciclette…</span></button>
-      <button type="button" class="otile" id="chooseMany">📚<br>Più oggetti<br><span class="sub">libri, vestiti, dischi…</span></button>
+      <button type="button" class="otile" id="chooseSingle">🪑<br>Mobili e oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
+      <button type="button" class="otile" id="chooseMany">📚<br>Libri, dischi e piccoli oggetti<br><span class="sub">vestiti, soprammobili…</span></button>
     </div>
     <div id="manyFields" style="display:none">
       <div class="kinds" id="kinds" style="display:none">
@@ -396,11 +396,13 @@
     <!-- The code: only when not recognised by itself; «Non è questo?» opens it again -->
     <div id="fallback" class="hidden">
       <label for="isbn" id="isbnLabel">ISBN</label>
-      <p class="step" id="codeHint" style="margin:2px 0">Se non compare, tocca «Inquadra»; se non lo legge, scrivilo o dettalo nella casella.</p>
+      <!-- first framing it, then (below) writing or dictating it -->
+      <p class="step" id="codeHint" style="margin:2px 0">Se non riconosce il libro:</p>
+      <button class="secondary" id="liveButton">Inquadra il codice ISBN</button>
+      <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div></div>
+      <p class="step" id="codeHint2" style="margin:8px 0 2px">oppure inseriscilo manualmente:</p>
       <input id="isbn" placeholder="Scrivi o detta l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button id="searchButton">Cerca</button>
-      <button class="secondary" id="liveButton">Inquadra dal vivo</button>
-      <div id="camera"><video id="video" playsinline muted></video><div class="guide"></div></div>
     </div>
 
     <div id="foundCard"></div>
@@ -604,7 +606,8 @@ function show(screenId) {
     try { disc = session.kind === 'dischi'; } catch (e) {}
     $('isbnLabel').textContent = disc ? 'Codice a barre o numero di catalogo' : 'ISBN';
     $('liveButton').textContent = disc ? 'Inquadra il nr. di catalogo' : 'Inquadra il codice ISBN';
-    $('codeHint').textContent = disc ? 'Se non compare, tocca «Inquadra il nr. di catalogo»; se non lo legge, scrivilo o dettalo qui.' : 'Se non compare, tocca «Inquadra il codice ISBN»; se non lo legge, scrivilo o dettalo qui.';
+    $('codeHint').textContent = disc ? 'Se non riconosce il disco:' : 'Se non riconosce il libro:';
+    $('codeHint2').textContent = 'oppure inseriscilo manualmente:';
     $('isbn').placeholder = disc ? 'es. 3C 064-18468 (sull\'etichetta o sul dorso)' : 'Scrivi o detta l\'ISBN';
     $('discSearch').classList.add('hidden');      // title/author search: it opens only if the code is not found (or you type them)
     $('discSearch').textContent = disc ? '🔎 Cerca artista e titolo' : '🔎 Cerca titolo e autore';
@@ -844,13 +847,14 @@ async function openCamera(placeId, step) {
   }
   // the camera moved to another page (cover -> back): on iPhone a moved video must be restarted,
   // otherwise it keeps its old picture size and no longer fills the frame
-  else { const v = $('shootVideo'); if (v.srcObject !== camStream) v.srcObject = camStream; v.play().catch(() => {}); }
+  // (the same video element keeps the cover's sizes on iPhone: back and defect get a brand-new one on the same camera)
+  else { freshVideo(); const v = $('shootVideo'); v.srcObject = camStream; await v.play().catch(() => {}); }
   $('shoot').classList.remove('hidden');
   document.body.classList.add('camera-on');
   $('shootNote').classList.add('hidden');
   seenIsbn = '';
   if (step === 'back') { autoScanning = true; autoScan(); } else { autoScanning = false; }
-  drawDiscFmt();
+  drawDiscFmt(); setTimeout(drawDiscFmt, 400); setTimeout(drawDiscFmt, 1200);   // iPhone: sizes again once the picture is really there
   // records: while the back camera is open, also read the printed catalogue number
   if (step === 'back' && session.kind === 'dischi') { ocrTries = 0; window.scanningLive = false; setTimeout(ocrLoop, 3000); }
 }
@@ -1114,11 +1118,11 @@ async function backTaken(image, knownIsbn) {
   const isbn = await isbnFromImage(image);
   if (isbn) return lookupAndFill(isbn);
   if (session.kind === 'dischi' && await catnoFromImage(image)) return;
-  showMessage(session.kind === 'dischi'
-    ? 'Non riesco a leggere il codice a barre del disco.\nInquadralo dal vivo, oppure scrivi o detta i numeri sotto il codice.\nSe non c\'è, scrivi artista e titolo.'
-    : 'Non riesco a leggere il codice ISBN.\nInquadralo dal vivo, oppure scrivilo o dettalo.\nSe il libro non ha ISBN, scrivi o detta titolo e autore.', true);
   $('fallback').classList.remove('hidden');
   autoLive();
+  if (!scanning) showMessage(session.kind === 'dischi'
+    ? 'Non riesco a leggere il codice a barre del disco.\nTocca «Inquadra il nr. di catalogo», oppure scrivi o detta i numeri sotto il codice.\nSe non c\'è, scrivi artista e titolo.'
+    : 'Non riesco a leggere il codice ISBN.\nTocca «Inquadra il codice ISBN», oppure scrivilo o dettalo.\nSe il libro non ha ISBN, scrivi o detta titolo e autore.', true);
 }
 $('backInput').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = '';
@@ -1577,7 +1581,7 @@ $('isbn').addEventListener('blur', () => {
     .replace(/(\d)\s+(?=\d)/g, '$1').replace(/\b(\d)\s+([A-Z])(?=\d|\s|$)/g, '$1$2').replace(/\s*-\s*/g, '-').trim();
 });
 // typing or dictating closes the live camera
-['isbn', 'title', 'author'].forEach(id => $(id).addEventListener('focus', () => { if (scanning) { stopScan(); showMessage('Fotocamera chiusa: scrivi o detta, poi tocca Cerca.'); } }));
+['isbn', 'title', 'author'].forEach(id => $(id).addEventListener('focus', () => { if (scanning) { stopScan(); showMessage(''); } }));
 $('liveButton').addEventListener('click', startScan);
 
 let stream = null, scanning = false;
@@ -1585,20 +1589,13 @@ let stream = null, scanning = false;
 // if in 20 seconds it reads nothing, it closes and asks to write or dictate the code
 let autoLiveTimer = null;
 function autoLive() {
+  // no camera opening by itself: the box with the code and the «Inquadra» button, the person chooses
   if (current.autoLiveDone || scanning) return;
   current.autoLiveDone = true;
   $('fallback').classList.remove('hidden');
-  startScan().then(() => {
-    showMessage(session.kind === 'dischi' ? 'Non l\'ho trovato dalle foto: inquadra il numero di catalogo (sull\'etichetta o sul dorso).' : 'Non l\'ho trovato dalle foto: inquadra il codice ISBN.', true);
-    $('camera').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
-  clearTimeout(autoLiveTimer);
-  autoLiveTimer = setTimeout(() => {
-    if (!scanning) return;
-    stopScan();
-    showMessage('Non riesco a leggerlo: scrivilo o dettalo nella casella, poi tocca Cerca.', true);
-    $('isbn').focus();
-  }, 20000);
+  showMessage(session.kind === 'dischi' ? 'Non riconosco il disco.\nTocca «Inquadra il nr. di catalogo», oppure scrivilo o dettalo nella casella.'
+    : 'Non riconosco il libro.\nTocca «Inquadra il codice ISBN», oppure scrivilo o dettalo nella casella.', true);
+  $('fallback').scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 async function startScan() {
   try {
