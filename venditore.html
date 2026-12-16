@@ -189,7 +189,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v129) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v131) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -753,7 +753,7 @@ $('startButton').addEventListener('click', () => {
   newBook();
 });
 $('openListButton').addEventListener('click', () => { $('searchBox').value = ''; openList(); });
-$('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); if (!offerBoxLot()) openAdd(); });   // stays in Aggiungi
+$('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); if (!offerBoxLot()) goHome(); });   // back to the Vendite menu
 // "Ho finito" with a box of several pieces: offer the whole box as one lot
 function offerBoxLot() {
   if (session.mode !== 'many' || !session.box) return false;
@@ -781,7 +781,7 @@ $('blYes').addEventListener('click', () => {
     lotOf: inBox.map(x => String(x.id)), until: untilDate() });
   saveList(list);
   showMessage('Scatola ' + session.box + ' in vendita anche come lotto unico.');
-  openAdd();
+  goHome();
 });
 const endLabel = () => $('endButton1').textContent = 'Ho finito';
 try { $('box').value = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
@@ -811,6 +811,8 @@ $('untilSwitch').addEventListener('change', e => {
   drawUntil();
 });
 $('untilDate').addEventListener('change', e => { try { localStorage.setItem('ribello.until', e.target.value); } catch (err) {} drawUntil(); });
+// every «Indietro» from the photos goes back to the Vendite menu (not to the old two-tile page)
+function goHome() { closeCamera(); refreshCount(); try { renderOwnerCard(); } catch (e) {} show('screenStart'); }
 function openAdd() {
   placeObjForm(false);
   drawUntil(); drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
@@ -1127,7 +1129,7 @@ async function whatIsIt() {
   $('whatMsg').textContent = d && d.note ? d.note + ' Che cos\'è?' : 'Che cos\'è?';
   $('whatChoice').style.display = 'grid';
 }
-function goBarcode() { if (session.kind === 'dischi') closeCamera(); show('screenBack'); openCamera('backCam', 'back'); }
+function goBarcode() { closeCamera(); show('screenBack'); openCamera('backCam', 'back'); }   // books too: the camera closes a moment, the cover shrinks to its place, then the back (a sign the photo was taken)
 function goObject() {
   closeCamera();
   openObject([{ thumb: current.cover, big: current.big }], current.vision);
@@ -2926,16 +2928,11 @@ $('objPreview').addEventListener('click', e => {
   }
   if (camStep === 'full') drawFullBar();
 });
-// each "Indietro" goes one step back, not to the start
-$('objBack').addEventListener('click', () => {
-  // back to the camera, keeping the photos already taken
-  fullPhotos = objPhotos.slice(); fullVision = null;
-  show('screenCover'); $('coverStep').textContent = 'Foto';
-  openCamera('coverCam', 'full');
-});
-$('coverBack').addEventListener('click', () => { closeCamera(); openAdd(); });
-$('backTop').addEventListener('click', () => $('backToCoverButton').click());
-$('objDone').addEventListener('click', () => { closeCamera(); refreshCount(); placeObjForm(false); openAdd(); });
+// every «Indietro» at the top of the photo pages: back to the Vendite menu
+$('objBack').addEventListener('click', () => { placeObjForm(false); goHome(); });
+$('coverBack').addEventListener('click', () => goHome());
+$('backTop').addEventListener('click', () => goHome());   // «Indietro» at the top: the Vendite menu («rifai la copertina» has its own button)
+$('objDone').addEventListener('click', () => { placeObjForm(false); goHome(); });
 // words in the recognition that tell the category
 const CAT_HINTS = [
   ['abbigliamento', /cloth|shirt|dress|jacket|coat|jeans|shoe|boot|bag|handbag|hat|scarf|sweater|t-shirt|abbigl|giacca|vestit|scarp|borsa/i],
