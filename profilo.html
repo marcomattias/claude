@@ -57,7 +57,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v19)</p>
+<p class="step">Il mio Ribello (v20)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -117,7 +117,7 @@
   <input class="finput" id="pTelegram" placeholder="nome utente" autocapitalize="off" autocorrect="off">
   <label class="flabel sw" for="pAdult" style="font-weight:400">Ho almeno 18 anni
     <input type="checkbox" id="pAdult" class="ios"></label>
-  <label class="flabel sw" for="pPrivacy" style="font-weight:400">Ho letto l'informativa privacy e accetto le condizioni d'uso
+  <label class="flabel sw" for="pPrivacy" style="font-weight:400">Ho letto l'<a href="privacy.html" target="_blank" style="color:#c2410c">informativa privacy</a> <span style="color:#9a3412;font-size:12px;font-weight:700">(bozza)</span> e accetto le condizioni d'uso
     <input type="checkbox" id="pPrivacy" class="ios"></label>
   <label class="flabel sw" for="pNews" style="font-weight:400">Voglio ricevere le novità di Ribello (facoltativo)
     <input type="checkbox" id="pNews" class="ios"></label>
@@ -177,15 +177,14 @@
   <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
+<script src="categorie.js"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
-const CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
-  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
+// the categories: one list for all of Ribello (categorie.js)
+const CATS = Object.fromEntries(RIBELLO_CATS.map(c => [c[0], c[1] + ' ' + c[3]]));
 // words in "Esperto di" that point to a category
-const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
-  giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
-  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
+const INTEREST = Object.fromEntries(RIBELLO_CATS.filter(c => c[0] !== 'altro').map(c => [c[0], c[4]]));
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

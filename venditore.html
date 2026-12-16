@@ -197,7 +197,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v136) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v137) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -579,6 +579,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
+<script src="categorie.js"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -2565,8 +2566,9 @@ function clean(t) {
   return String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
 // --- Seller profile: what buyers see, and the owner's preview -------------------------
-const PROFILE_CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
-  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
+// the category menus (upload and edit) come from the same list
+document.querySelectorAll('#category, #editCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
+const PROFILE_CATS = Object.fromEntries(window.RIBELLO_CATS.map(c => [c[0], c[1] + ' ' + c[2]]));   // one list for all of Ribello (categorie.js)
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function marketName(id) { const m = MARKET_NAMES.find(x => x[0] === id); return m ? m[1] : id; }

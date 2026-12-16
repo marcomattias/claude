@@ -19,7 +19,7 @@
   .addrow button { flex: none; font-size: 16px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; font-family: inherit; }
   .saved { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #f1f1f1; }
   .saved a { flex: 1; color: #222; text-decoration: none; font-weight: 700; }
-  .cat { padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; font-family: inherit; cursor: pointer; }
+  .cat { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; font-family: inherit; cursor: pointer; }
   .cat.on { border-color: #c2410c; background: #c2410c; color: #fff; font-weight: 700; }
   .x { background: none; border: 0; font-size: 20px; color: #999; padding: 4px 6px; cursor: pointer; }
 </style>
@@ -28,7 +28,7 @@
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v4) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v5) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -40,9 +40,8 @@
   <h2>🔎 Ricerche salvate</h2>
   <p>Le cose che cerchi sempre. Ti avviseremo con la 🔔 quando arriva qualcosa di nuovo.</p>
   <!-- in which category: everything, books, music, objects (like the search in the Home) -->
-  <div id="cats" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
-    <button type="button" class="cat on" data-cat="">Tutto</button><button type="button" class="cat" data-cat="libri">Libri</button>
-    <button type="button" class="cat" data-cat="musica">Musica</button><button type="button" class="cat" data-cat="oggetti">Altri oggetti</button>
+  <div id="cats" style="display:flex;gap:6px;overflow-x:auto;margin:10px -12px 0;padding:0 12px 4px;scrollbar-width:none">
+    <button type="button" class="cat on" data-cat="">Tutto</button>
   </div>
   <div class="addrow">
     <input id="newSearch" placeholder="Cosa cerchi" autocomplete="off">
@@ -56,6 +55,7 @@
   <p>Qui troverai le offerte e gli ordini che fai ai venditori, con le loro risposte.</p>
 </div>
 
+<script src="categorie.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -70,8 +70,9 @@ try {
 } catch (e) {}
 
 // saved searches: each one opens the same search as the Home, in its category
-const CAT_NAME = { libri: '📚 Libri', musica: '💿 Musica', oggetti: '🪑 Altri oggetti' };
-const CAT_PH = { '': 'Cosa cerchi', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'es. sedia, lampada' };
+document.getElementById('cats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="cat" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
+const CAT_NAME = Object.fromEntries(RIBELLO_CATS.map(c => [c[0], c[1] + ' ' + c[3]]).concat([['musica', '💿 Musica'], ['oggetti', '📦 Altri oggetti']]));
+const CAT_PH = { '': 'Cosa cerchi', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', casa: 'es. divano, lampada' };
 let cat = '';
 const norm = x => typeof x === 'string' ? { q: x, cat: '' } : x;     // the first ones were only words
 function draw() {
@@ -83,7 +84,7 @@ function draw() {
 $('cats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
   cat = b.dataset.cat; document.querySelectorAll('#cats .cat').forEach(x => x.classList.toggle('on', x === b));
-  $('newSearch').placeholder = CAT_PH[cat]; $('newSearch').focus();
+  $('newSearch').placeholder = CAT_PH[cat] || 'Cosa cerchi'; $('newSearch').focus();
 });
 function add() {
   const q = $('newSearch').value.trim();
