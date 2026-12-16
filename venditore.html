@@ -197,7 +197,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v137) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v138) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -2754,8 +2754,10 @@ async function openPublicProfile(code) {
       (b.price != null && b.price !== '' ? '<p style="font-size:20px;font-weight:700;color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</p>' : '') +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
-      (own ? '' : nextMarketsHtml(p.markets)) +
-      (own ? '' : '<p style="margin:6px 0">' + (p.ships ? '📦 <strong>Spedisce anche</strong> (le spese le paga chi compra)' : '🤝 Solo di persona, ai mercatini') + '</p>') +
+      nextMarketsHtml(p.markets) +     // the owner too sees what buyers see
+      ('<p style="margin:6px 0">' + (p.ships ? '📦 <strong>Spedisce anche</strong> (le spese le paga chi compra)' : '🤝 Solo di persona, ai mercatini') + '</p>') +
+      // your own piece: the buyer's buttons shown as a preview (they work only for others)
+      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 Salva tra i preferiti · 💬 Contatta il venditore · 📦 Portamelo al mercatino · 💶 Fai un\'offerta · 🛍️ Vedi tutti gli articoli</p>' : '') +
       (own ? '' : '<button type="button" id="wishBtn" class="secondary"></button>') +
       // buy it straight away: a WhatsApp message to the seller about this piece
       (own || !String(p.whatsapp || '').replace(/[^0-9]/g, '') ? '' : '<a class="askbtn wa" style="display:block;text-align:center;margin:8px 0" target="_blank" rel="noopener" href="https://wa.me/' +

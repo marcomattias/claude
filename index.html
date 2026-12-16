@@ -15,7 +15,7 @@
   .search input { flex: 1; font-size: 17px; padding: 12px; border: 2px solid #c2410c; border-radius: 10px; min-width: 0; }
   .search button { font-size: 17px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; }
   /* row of buttons under the search, sideways like Amazon */
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 0 -16px 8px; padding-left: 16px; padding-right: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 16px -16px 8px; padding-left: 16px; padding-right: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; border: 2px solid #c2410c;
           background: #fff; color: #c2410c; text-decoration: none; font-size: 16px; font-weight: 700; }
@@ -64,7 +64,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v28)</p>
+<p class="step">Home (v31)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -74,7 +74,7 @@
     <div id="homeCats" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
       <button type="button" class="like" data-cat="tutto">Tutto</button>
     </div>
-    <p class="step" id="catMsg" style="margin:6px 0 0;color:#b91c1c;font-weight:700"></p>
+    <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
     <div style="display:flex;justify-content:flex-end;margin:8px 0 12px"><button type="submit" class="donebtn">Cerca</button></div>
   </div>
 </form>
@@ -119,10 +119,13 @@ const HOME_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o auto
 $('q').addEventListener('focus', () => $('searchMore').classList.remove('hidden'));
 $('homeCats').addEventListener('mousedown', e => e.preventDefault());     // tapping a category keeps the box open
 $('homeCats').addEventListener('click', e => {
+  // more categories at once (e.g. Musica + Film e DVD); «Tutto» alone
   const b = e.target.closest('[data-cat]'); if (!b) return;
-  homeCat = b.dataset.cat; $('catMsg').textContent = '';
-  document.querySelectorAll('#homeCats .like').forEach(x => x.classList.toggle('on', x === b));
-  $('q').placeholder = HOME_PH[homeCat === 'tutto' ? '' : homeCat] || 'Cosa cerchi'; $('q').focus();
+  const k = b.dataset.cat, on = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
+  const next = k === 'tutto' ? (homeCat === 'tutto' ? [] : ['tutto']) : on.includes(k) ? on.filter(x => x !== k) : on.concat(k);
+  homeCat = next.length ? next.join(',') : null; $('catMsg').textContent = '';
+  document.querySelectorAll('#homeCats .like').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
+  $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cosa cerchi'; $('q').focus();
 });
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();

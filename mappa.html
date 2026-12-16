@@ -179,7 +179,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v60)</p>
+  <p class="step">Mercatini (v61)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -1379,7 +1379,8 @@ async function loadAllSellers() {
   }));
   return allSellers;
 }
-let searchCat = '';
+let searchCat = '';     // one or more categories, joined by commas ('' = everything)
+const cats = () => searchCat ? searchCat.split(',') : [];
 document.getElementById('searchCats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="fchip" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
 const CAT_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', casa: 'Cosa cerchi (es. divano, lampada)' };
 // the sizes asked for furniture: every bound written must be respected (pieces without that size are left out)
@@ -1389,7 +1390,7 @@ function dimBounds() {
   return out;
 }
 function fitsDims(b) {
-  if (searchCat !== 'casa') return true;
+  if (!cats().includes('casa')) return true;
   const bs = dimBounds(); if (!bs.length) return true;
   const d = b.dims || {};
   return bs.every(([k, side, v]) => d[k] > 0 && (side === 'min' ? d[k] >= v : d[k] <= v));
@@ -1398,17 +1399,21 @@ function inCat(b) {
   if (!fitsDims(b)) return false;
   if (!searchCat) return true;
   const known = RIBELLO_CAT[b.category] ? b.category : 'altro';     // a piece with an old or unknown category counts as "Altri oggetti"
-  return known === searchCat;
+  return cats().includes(known);
 }
 function setSearchCat(c) {
-  searchCat = c || '';
-  document.querySelectorAll('#searchCats .fchip').forEach(b => b.classList.toggle('on', b.dataset.cat === searchCat));
-  document.getElementById('globalSearch').placeholder = CAT_PH[searchCat] || 'Cosa cerchi';
-  document.getElementById('dimsBox').style.display = searchCat === 'casa' ? 'block' : 'none';
+  searchCat = String(c || '').split(',').filter(k => RIBELLO_CAT[k]).join(',');
+  const on = cats();
+  document.querySelectorAll('#searchCats .fchip').forEach(b => b.classList.toggle('on', b.dataset.cat ? on.includes(b.dataset.cat) : !on.length));
+  document.getElementById('globalSearch').placeholder = (on.length === 1 && CAT_PH[on[0]]) || 'Cosa cerchi';
+  document.getElementById('dimsBox').style.display = on.includes('casa') ? 'block' : 'none';
 }
+// more categories at once (e.g. Musica + Film e DVD); «Tutto» clears them
 document.getElementById('searchCats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
-  setSearchCat(b.dataset.cat); runSearch(document.getElementById('globalSearch').value); document.getElementById('globalSearch').focus();
+  const k = b.dataset.cat, on = cats();
+  setSearchCat(!k ? '' : on.includes(k) ? on.filter(x => x !== k).join(',') : on.concat(k).join(','));
+  runSearch(document.getElementById('globalSearch').value); document.getElementById('globalSearch').focus();
 });
 async function runSearch(q) {
   drawSaveSearch();
@@ -1503,7 +1508,7 @@ function runSellerItems(x, keepPlaces) {
     '<br>' + clean(b.condition) + (b.price != null && b.price !== '' ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') + '</div>').join('');
 }
 function openSearch(q) {
-  const cut = String(q || '').split('&cat='); q = cut[0]; setSearchCat(({ musica: 'dischi', oggetti: 'altro', tutto: '' })[cut[1]] ?? cut[1] ?? '');
+  const cut = String(q || '').split('&cat='); q = cut[0]; setSearchCat(String(cut[1] || '').split(',').map(k => ({ musica: 'dischi', oggetti: 'altro', tutto: '' })[k] ?? k).join(','));
   showView('search');
   const box = document.getElementById('globalSearch');
   box.value = q || '';

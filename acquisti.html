@@ -28,7 +28,7 @@
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v5) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v6) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -78,7 +78,7 @@ const norm = x => typeof x === 'string' ? { q: x, cat: '' } : x;     // the firs
 function draw() {
   $('searches').innerHTML = load().map(norm).map((x, i) =>
     '<div class="saved"><a href="mappa.html#cerca=' + encodeURIComponent(x.q) + (x.cat ? '&cat=' + x.cat : '') + '">' +
-    (x.cat ? '<span style="color:#c2410c;font-weight:400">' + CAT_NAME[x.cat] + ' · </span>' : '') + esc(x.q) + '</a>' +
+    (x.cat ? '<span style="color:#c2410c;font-weight:400">' + x.cat.split(',').map(k => CAT_NAME[k] || k).join(', ') + ' · </span>' : '') + esc(x.q) + '</a>' +
     '<button type="button" class="x" data-i="' + i + '" aria-label="Togli">✕</button></div>').join('');
 }
 $('cats').addEventListener('click', e => {
