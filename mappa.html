@@ -168,7 +168,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v54)</p>
+  <p class="step">Mercatini (v55)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -265,18 +265,17 @@
       <label for="pPhoto" class="qbox">Carica la locandina<span>foto, volantino, biglietto da visita o screenshot</span>
         <img id="pPhotoPreview" alt="" style="display:none;max-width:100%;max-height:90px;margin-top:6px;border-radius:6px"></label>
       <input type="file" id="pPhoto" accept="image/*" style="display:none">
-      <div class="qbox">Pagina Facebook, Instagram o sito<span>incolla il link</span>
-        <input id="pLink" maxlength="300" inputmode="url" placeholder="https://…" autocapitalize="off" style="margin-top:6px;font-size:15px;padding:8px"></div>
+      <div class="qbox">Pagina Facebook, Instagram o sito
+        <input id="pLink" maxlength="300" inputmode="url" placeholder="incolla il link" autocapitalize="off" style="margin-top:6px;font-size:13px;padding:5px 6px;width:100%;box-sizing:border-box"></div>
     </div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="pOrg" style="width:20px;height:20px;margin:0;flex:none"> Sono l'organizzatore o il titolare</label>
-    <p style="margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-weight:700;font-size:14px;text-align:center">Per registrare l'evento servono almeno 3 conferme.</p>
     <button id="sendQuick" class="send" style="margin-top:10px">Invia</button>
     <p id="quickResult"></p>
     <!-- by hand: only if asked, the fields open under the button -->
     <button type="button" id="manualOpen" class="send" style="background:#fff;color:#c2410c;border:2px solid #c2410c">Oppure inseriscilo manualmente</button>
     <div id="manualBox" style="display:none">
     <div class="types">
-      <label><input type="radio" name="ptype" value="mercatino"> Mercatino dell'usato</label>
+      <label><input type="radio" name="ptype" value="mercatino" checked> Mercatino dell'usato</label>
       <label><input type="radio" name="ptype" value="negozio"> Negozio dell'usato</label>
       <label><input type="radio" name="ptype" value="riuso"> Centro del riuso</label>
     </div>
@@ -293,9 +292,9 @@
     </div>
     <textarea id="pNote" maxlength="600" rows="3" style="display:none"></textarea>
     <div id="byBox"><label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120"></div>
-    <p class="step" style="margin:4px 0 0;font-weight:700;color:#15803d">Servono 3 conferme per apparire sulla mappa: dopo l'invio, invita i tuoi amici.</p>
-    <button id="sendReport" class="send">Invia la segnalazione</button>
+    <button id="sendReport" class="send">Invia la segnalazione ai tuoi contatti</button>
     </div>
+    <p style="margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-weight:700;font-size:14px;text-align:center">Per registrare l'evento servono almeno 3 conferme.</p>
     <p id="reportResult"></p>
 
   </section>
@@ -1013,9 +1012,15 @@ document.getElementById('pPhoto').addEventListener('change', async e => {
 });
 // poster or link only: we read it and complete the rest
 document.getElementById('manualOpen').addEventListener('click', () => {
-  document.getElementById('manualBox').style.display = ''; document.getElementById('manualOpen').style.display = 'none';
-  document.getElementById('manualBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const box = document.getElementById('manualBox'), b = document.getElementById('manualOpen');
+  const open = box.style.display === 'none';
+  box.style.display = open ? '' : 'none';
+  document.getElementById('sendQuick').style.display = open ? 'none' : '';
+  document.getElementById('quickResult').textContent = '';
+  b.textContent = open ? 'Chiudi inserimento manuale' : 'Oppure inseriscilo manualmente';
+  if (open) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+document.querySelectorAll('#manualBox input, #pLink, #pPhoto').forEach(el => el.addEventListener('input', () => { document.getElementById('reportResult').textContent = ''; document.getElementById('quickResult').textContent = ''; }));
 document.getElementById('sendQuick').addEventListener('click', async () => {
   const out = document.getElementById('quickResult');
   let link = document.getElementById('pLink').value.trim();
@@ -1062,7 +1067,7 @@ document.getElementById('sendReport').addEventListener('click', async () => {
     document.getElementById('pOrg').checked = false;
     if (d.onMap) loadPlaces();
     ['pName', 'pCity', 'pPlace', 'pWhen', 'pLink', 'pNote'].forEach(id => document.getElementById(id).value = '');
-    document.querySelectorAll('input[name=ptype]').forEach(x => x.checked = false);
+    document.querySelectorAll('input[name=ptype]').forEach(x => x.checked = x.value === 'mercatino');
     pickPhoto = ''; document.getElementById('pPhotoPreview').style.display = 'none'; document.getElementById('pPhoto').value = '';
     if (pickMarker) { pickMarker.remove(); pickMarker = null; } pickPos = null; document.getElementById('pickBox').style.display = 'none';
   } catch (e) {
