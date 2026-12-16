@@ -179,7 +179,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v58)</p>
+  <p class="step">Mercatini (v60)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -226,8 +226,8 @@
   </div>
   <section id="search" style="display:none">
     <!-- what you are looking for: everything, or only books / music / objects (then title and author / artist) -->
-    <div id="searchCats" style="display:flex;gap:6px;overflow-x:auto;margin:0 -16px 8px;padding:0 16px 4px;scrollbar-width:none">
-      <button type="button" class="fchip on" data-cat="">Tutto</button><button type="button" class="fchip" data-cat="libri">Libri</button><button type="button" class="fchip" data-cat="musica">Musica</button><button type="button" class="fchip" data-cat="film">Film e DVD</button><button type="button" class="fchip" data-cat="giochi">Giochi</button><button type="button" class="fchip" data-cat="abbigliamento">Abbigliamento</button><button type="button" class="fchip" data-cat="antiquariato">Antiquariato</button><button type="button" class="fchip" data-cat="collezionismo">Collezionismo</button><button type="button" class="fchip" data-cat="casa">Arredamento</button><button type="button" class="fchip" data-cat="elettronica">Elettronica</button><button type="button" class="fchip" data-cat="sport">Sport e hobby</button><button type="button" class="fchip" data-cat="oggetti">Altri oggetti</button>
+    <div id="searchCats" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">
+      <button type="button" class="fchip on" data-cat="">Tutto</button>
     </div>
     <input type="search" id="globalSearch" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
     <!-- furniture: the sizes you need (the sellers write them when they upload), in cm; empty = any -->
@@ -332,6 +332,7 @@
   </section>
 
 <div id="sheet"><div class="card" id="sheetCard"></div></div>
+<script src="categorie.js"></script>
 <script>
 // --- The markets -------------------------------------------------------------------
 // rule.type 'weekly': every week on rule.weekdays (0 = domenica ... 6 = sabato)
@@ -677,9 +678,8 @@ function zoomToPlace() {
 }
 
 // --- Categories: what you find at each market (from the sellers' catalogues) -----------
-const CATS = { libri: ['📚', 'Libri'], dischi: ['💿', 'Musica'], film: ['🎬', 'Film e DVD'], giochi: ['🎲', 'Giochi'],
-  abbigliamento: ['👕', 'Abbigliamento'], antiquariato: ['🏺', 'Antiquariato'], collezionismo: ['🪙', 'Collezionismo'],
-  casa: ['🏠', 'Arredamento e oggettistica'], elettronica: ['📺', 'Elettronica'], sport: ['🚲', 'Sport e hobby'], altro: ['📦', 'Altro'] };
+// the categories: one list for all of Ribello (categorie.js)
+const CATS = Object.fromEntries(RIBELLO_CATS.map(c => [c[0], [c[1], c[2]]]));
 function catSummary(counts, max) {
   return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, max || 9)
     .map(([k, n]) => (CATS[k] || CATS.altro)[0] + ' ' + (CATS[k] || CATS.altro)[1] + ' ' + n).join(' · ');
@@ -1380,7 +1380,8 @@ async function loadAllSellers() {
   return allSellers;
 }
 let searchCat = '';
-const CAT_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+document.getElementById('searchCats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="fchip" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
+const CAT_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', casa: 'Cosa cerchi (es. divano, lampada)' };
 // the sizes asked for furniture: every bound written must be respected (pieces without that size are left out)
 function dimBounds() {
   const out = [];
@@ -1396,10 +1397,8 @@ function fitsDims(b) {
 function inCat(b) {
   if (!fitsDims(b)) return false;
   if (!searchCat) return true;
-  if (searchCat === 'libri') return b.category === 'libri';
-  if (searchCat === 'musica') return b.category === 'dischi';
-  if (searchCat === 'oggetti') return !['libri', 'dischi', 'film', 'giochi', 'abbigliamento', 'antiquariato', 'collezionismo', 'casa', 'elettronica', 'sport'].includes(b.category);
-  return b.category === searchCat;
+  const known = RIBELLO_CAT[b.category] ? b.category : 'altro';     // a piece with an old or unknown category counts as "Altri oggetti"
+  return known === searchCat;
 }
 function setSearchCat(c) {
   searchCat = c || '';
@@ -1504,7 +1503,7 @@ function runSellerItems(x, keepPlaces) {
     '<br>' + clean(b.condition) + (b.price != null && b.price !== '' ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') + '</div>').join('');
 }
 function openSearch(q) {
-  const cut = String(q || '').split('&cat='); q = cut[0]; setSearchCat(cut[1] || '');
+  const cut = String(q || '').split('&cat='); q = cut[0]; setSearchCat(({ musica: 'dischi', oggetti: 'altro', tutto: '' })[cut[1]] ?? cut[1] ?? '');
   showView('search');
   const box = document.getElementById('globalSearch');
   box.value = q || '';

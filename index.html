@@ -64,17 +64,20 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v26)</p>
+<p class="step">Home (v28)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
-<form id="searchForm" class="search">
-  <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
-  <button type="submit">Cerca</button>
+<!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
+<form id="searchForm">
+  <div class="search" style="margin:0"><input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off"></div>
+  <div id="searchMore" class="hidden">
+    <div id="homeCats" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
+      <button type="button" class="like" data-cat="tutto">Tutto</button>
+    </div>
+    <p class="step" id="catMsg" style="margin:6px 0 0;color:#b91c1c;font-weight:700"></p>
+    <div style="display:flex;justify-content:flex-end;margin:8px 0 12px"><button type="submit" class="donebtn">Cerca</button></div>
+  </div>
 </form>
-<!-- the categories appear only when you tap the search box; a row that scrolls sideways -->
-<div id="homeCats" class="hidden" style="display:flex;gap:6px;overflow-x:auto;margin:-4px -16px 10px;padding:0 16px 4px;scrollbar-width:none">
-  <button type="button" class="like on" data-cat="">Tutto</button><button type="button" class="like" data-cat="libri">Libri</button><button type="button" class="like" data-cat="musica">Musica</button><button type="button" class="like" data-cat="film">Film e DVD</button><button type="button" class="like" data-cat="giochi">Giochi</button><button type="button" class="like" data-cat="abbigliamento">Abbigliamento</button><button type="button" class="like" data-cat="antiquariato">Antiquariato</button><button type="button" class="like" data-cat="collezionismo">Collezionismo</button><button type="button" class="like" data-cat="casa">Arredamento</button><button type="button" class="like" data-cat="elettronica">Elettronica</button><button type="button" class="like" data-cat="sport">Sport e hobby</button><button type="button" class="like" data-cat="oggetti">Altri oggetti</button>
-</div>
 
 <nav class="chips">
   <a class="chip" href="mappa.html#mappa">Mercatini</a>
@@ -97,33 +100,35 @@
   <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
+<script src="categorie.js"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
-const CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
-  antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
+// the categories: one list for all of Ribello (categorie.js)
+const CATS = Object.fromEntries(RIBELLO_CATS.map(c => [c[0], c[1] + ' ' + c[2]]));
 // words in "Esperto di" that point to a category
-const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
-  giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
-  antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
+const INTEREST = Object.fromEntries(RIBELLO_CATS.filter(c => c[0] !== 'altro').map(c => [c[0], c[4]]));
 const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-// what you look for: everything, or only books / music / objects (the search then looks only there)
-let homeCat = '';
-const HOME_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', musica: 'Artista o titolo', film: 'Titolo del film', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
-$('q').addEventListener('focus', () => $('homeCats').classList.remove('hidden'));
+// what you look for: everything, or one category (the same 18 categories as everywhere in Ribello)
+$('homeCats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="like" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
+let homeCat = null;     // no category yet: the search does not start
+const HOME_PH = { '': 'Cerca libri, autori, mercatini…', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', film: 'Titolo del film', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
+$('q').addEventListener('focus', () => $('searchMore').classList.remove('hidden'));
 $('homeCats').addEventListener('mousedown', e => e.preventDefault());     // tapping a category keeps the box open
 $('homeCats').addEventListener('click', e => {
   const b = e.target.closest('[data-cat]'); if (!b) return;
-  homeCat = b.dataset.cat;
+  homeCat = b.dataset.cat; $('catMsg').textContent = '';
   document.querySelectorAll('#homeCats .like').forEach(x => x.classList.toggle('on', x === b));
-  $('q').placeholder = HOME_PH[homeCat] || 'Cosa cerchi'; $('q').focus();
+  $('q').placeholder = HOME_PH[homeCat === 'tutto' ? '' : homeCat] || 'Cosa cerchi'; $('q').focus();
 });
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();
-  location.href = 'mappa.html#cerca=' + encodeURIComponent($('q').value.trim()) + (homeCat ? '&cat=' + homeCat : '');
+  $('searchMore').classList.remove('hidden');
+  if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // first the category
+  location.href = 'mappa.html#cerca=' + encodeURIComponent($('q').value.trim()) + '&cat=' + homeCat;
 });
 // the Organizzatore button only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}
@@ -162,8 +167,7 @@ function liked() {
 // new arrivals, one sideways row per category; what you like comes first
 let items = [];
 // on the cards: what the piece is (CD, Vinile, Libro, Arredamento…), not who sells it
-const KIND_NAME = { libri: 'Libro', dischi: 'Musica', film: 'Film e DVD', giochi: 'Giochi', abbigliamento: 'Abbigliamento', antiquariato: 'Antiquariato',
-  collezionismo: 'Collezionismo', casa: 'Arredamento', elettronica: 'Elettronica', sport: 'Sport e hobby', altro: 'Oggetto' };
+const KIND_NAME = Object.fromEntries(RIBELLO_CATS.map(c => [c[0], c[0] === 'libri' ? 'Libro' : c[3]]));
 function whatIs(x) {
   const f = String(x.format || '');     // music: the format chosen when photographed (CD, Vinile, Musicassetta, DVD…)
   if (f) return /dvd|vhs/i.test(f) ? 'DVD' : f;
