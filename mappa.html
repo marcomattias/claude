@@ -129,6 +129,8 @@
   #report input:not([type=radio]):not([type=file]), #report textarea { width: 100%; box-sizing: border-box; font-size: 17px; padding: 10px; font-family: inherit; }
   #pickMap { height: 240px; border-radius: 8px; border: 1px solid #ddd; margin: 6px 0; }
   .small { padding: 8px 12px; font-size: 15px; border: 1px solid #c2410c; background: #fff; color: #c2410c; border-radius: 6px; cursor: pointer; }
+  .qbox { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 12px 8px; border: 2px solid #c2410c; border-radius: 12px; color: #c2410c; font-weight: 700; font-size: 15px; cursor: pointer; background: #fff; }
+  .qbox span { display: block; font-weight: 400; font-size: 12px; color: #555; margin-top: 4px; }
   .send { width: 100%; margin-top: 18px; padding: 14px; font-size: 18px; background: #c2410c; color: #fff; border: 0; border-radius: 8px; cursor: pointer; }
   .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-right: 4px; }
   .legend { font-size: 14px; color: #444; margin: 6px 0 0; }
@@ -257,7 +259,22 @@
   <!-- Report a place -->
   <section id="report" style="display:none">
     <button class="back" id="reportBack" style="display:none">&larr; Torna indietro</button>   <!-- the arrow at the top is enough -->
-    <h2 style="margin:6px 0 0">Oppure segnala tu un…</h2>
+    <!-- the less one writes the better: 1) a poster, 2) a link, 3) only then by hand -->
+    <!-- two boxes side by side: the poster (photo) on the left, the page link on the right -->
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <label for="pPhoto" class="qbox">Carica la locandina<span>foto, volantino, biglietto da visita o screenshot</span>
+        <img id="pPhotoPreview" alt="" style="display:none;max-width:100%;max-height:90px;margin-top:6px;border-radius:6px"></label>
+      <input type="file" id="pPhoto" accept="image/*" style="display:none">
+      <div class="qbox">Pagina Facebook, Instagram o sito<span>incolla il link</span>
+        <input id="pLink" maxlength="300" inputmode="url" placeholder="https://…" autocapitalize="off" style="margin-top:6px;font-size:15px;padding:8px"></div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400;margin-top:12px"><input type="checkbox" id="pOrg" style="width:20px;height:20px;margin:0;flex:none"> Sono l'organizzatore o il titolare</label>
+    <p style="margin:10px 0 0;padding:8px 10px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-weight:700;font-size:14px;text-align:center">Per registrare l'evento servono almeno 3 conferme.</p>
+    <button id="sendQuick" class="send" style="margin-top:10px">Invia</button>
+    <p id="quickResult"></p>
+    <!-- by hand: only if asked, the fields open under the button -->
+    <button type="button" id="manualOpen" class="send" style="background:#fff;color:#c2410c;border:2px solid #c2410c">Oppure inseriscilo manualmente</button>
+    <div id="manualBox" style="display:none">
     <div class="types">
       <label><input type="radio" name="ptype" value="mercatino"> Mercatino dell'usato</label>
       <label><input type="radio" name="ptype" value="negozio"> Negozio dell'usato</label>
@@ -265,24 +282,20 @@
     </div>
     <label for="pName">Nome</label><input id="pName" maxlength="120" placeholder="es. Mercatino dell'usato">
     <label for="pCity">Comune</label><input id="pCity" maxlength="80" placeholder="es. Roma">
-    <label for="pPlace">Indirizzo o piazza (facoltativo)</label><input id="pPlace" maxlength="160">
-    <label for="pWhen">Quando: giorni, orari, date (facoltativo)</label><input id="pWhen" maxlength="300" placeholder="es. terza domenica del mese, 8-20">
+    <label for="pPlace">Indirizzo</label><input id="pPlace" maxlength="160">
+    <label for="pWhen">Data e orari</label><input id="pWhen" maxlength="300" placeholder="es. terza domenica del mese, 8-20">
     <!-- the map only after comune/address: we put the point, the person just confirms it (or touches the right place) -->
-    <button type="button" class="linklike" id="pickOpen" style="background:none;border:0;padding:0;margin:6px 0;color:#c2410c;text-decoration:underline;font:inherit;cursor:pointer">Non sai l'indirizzo? Mettilo sulla mappa</button>
+    <button type="button" class="linklike" id="pickOpen" style="background:none;border:0;padding:0;margin:6px 0;color:#c2410c;text-decoration:underline;font:inherit;cursor:pointer">Non sai l'indirizzo? Trovalo sulla mappa</button>
     <div id="pickBox" style="display:none">
       <label id="pickAsk">È corretto questo punto sulla mappa?</label>
       <div id="pickMap"></div>
       <button class="small" id="hereBtn" type="button">Sono qui adesso</button> <span id="pickNote" class="step">Se non è giusto, tocca il punto giusto sulla mappa.</span>
     </div>
-    <label for="pPhoto">Foto della locandina o del volantino (facoltativo)</label>
-    <input type="file" id="pPhoto" accept="image/*"><img id="pPhotoPreview" alt="" style="display:none;max-width:160px;margin-top:6px;border-radius:6px">
-    <label for="pLink">Link: pagina Facebook, Instagram o sito (facoltativo)</label><input id="pLink" maxlength="300" inputmode="url" placeholder="https://…" autocapitalize="off">
-    <label for="pNote">Altro da sapere (facoltativo)</label><textarea id="pNote" maxlength="600" rows="3"></textarea>
+    <textarea id="pNote" maxlength="600" rows="3" style="display:none"></textarea>
     <div id="byBox"><label for="pBy">Il tuo nome e un contatto, se vuoi che ti richiamiamo (facoltativo, non sarà pubblicato)</label><input id="pBy" maxlength="120"></div>
-    <label class="consent" style="font-weight:400"><input type="checkbox" id="pOrg"> Sono l'organizzatore (o il titolare) di questo posto</label>
-    <p class="step" style="margin:6px 0 0">Con la posizione sulla mappa compare subito, come "da confermare": diventa confermato quando 2 persone dicono che esiste, o quando lo conferma l'organizzatore.</p>
-    <p class="step" style="margin:4px 0 0;font-weight:700;color:#15803d">Dopo l'invio, invita amici che lo conoscono a confermarlo: almeno 2, meglio 5.</p>
+    <p class="step" style="margin:4px 0 0;font-weight:700;color:#15803d">Servono 3 conferme per apparire sulla mappa: dopo l'invio, invita i tuoi amici.</p>
     <button id="sendReport" class="send">Invia la segnalazione</button>
+    </div>
     <p id="reportResult"></p>
 
   </section>
@@ -957,6 +970,7 @@ async function placeFromAddress() {
   } catch (e) {}
 }
 ['pCity', 'pPlace'].forEach(id => document.getElementById(id).addEventListener('change', placeFromAddress));
+
 document.getElementById('pickOpen').addEventListener('click', () => {
   document.getElementById('pickBox').style.display = ''; document.getElementById('pickAsk').textContent = 'Dove si trova? Tocca il punto sulla mappa.';
   document.getElementById('pickOpen').style.display = 'none';
@@ -997,6 +1011,26 @@ document.getElementById('pPhoto').addEventListener('change', async e => {
   while (pickPhoto.length > 380000 && q > 0.3) { q -= 0.1; pickPhoto = c.toDataURL('image/jpeg', q); }
   const img = document.getElementById('pPhotoPreview'); img.src = pickPhoto; img.style.display = 'block';
 });
+// poster or link only: we read it and complete the rest
+document.getElementById('manualOpen').addEventListener('click', () => {
+  document.getElementById('manualBox').style.display = ''; document.getElementById('manualOpen').style.display = 'none';
+  document.getElementById('manualBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+document.getElementById('sendQuick').addEventListener('click', async () => {
+  const out = document.getElementById('quickResult');
+  let link = document.getElementById('pLink').value.trim();
+  if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+  if (!pickPhoto && !link) { out.textContent = 'Carica la foto della locandina o incolla il link.'; return; }
+  const btn = document.getElementById('sendQuick'); btn.disabled = true; out.textContent = 'Invio…';
+  try {
+    const r = await fetch(API + '/report', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ photo: pickPhoto, link, by: meBy() || document.getElementById('pBy').value.trim(), organizer: document.getElementById('pOrg').checked }) });
+    if (!r.ok) throw new Error(r.status);
+    out.textContent = 'Grazie! È arrivata: leggiamo noi la locandina o la pagina e la mettiamo sulla mappa.';
+    pickPhoto = ''; document.getElementById('pPhotoPreview').style.display = 'none'; document.getElementById('pPhoto').value = ''; document.getElementById('pLink').value = '';
+  } catch (e) { out.textContent = 'Non riesco a inviarla: controlla la connessione e riprova.'; }
+  btn.disabled = false;
+});
 document.getElementById('sendReport').addEventListener('click', async () => {
   const val = id => document.getElementById(id).value.trim();
   const type = (document.querySelector('input[name=ptype]:checked') || {}).value;
@@ -1017,13 +1051,13 @@ document.getElementById('sendReport').addEventListener('click', async () => {
     if (d.onMap) votedIds().push(d.id) && saveVoted();      // who reports it does not confirm it too
     out.textContent = !d.onMap ? 'Grazie! È arrivata. Senza la posizione sulla mappa la controlliamo noi, poi compare.'
       : d.status === 'organizer' ? 'Grazie! È già sulla mappa, confermato da te come organizzatore.'
-      : 'Grazie! È già sulla mappa come "da confermare": diventa confermato quando altre 2 persone dicono che esiste.';
-    if (d.onMap && d.status !== 'organizer') {
+      : 'Grazie! È già sulla mappa come "da confermare": diventa confermato quando altre 3 persone dicono che esiste.';
+    if (d.onMap) {      // also the organiser: friends who confirm make it stronger
       // 2 or 3 friends who know the place confirm it, and it shows as confirmed
       const what = val('pName') || 'questo posto', link = location.origin + location.pathname + '#posto-' + d.id;
       out.insertAdjacentHTML('beforeend', '<a class="invitebtn" target="_blank" rel="noopener" href="https://wa.me/?text=' +
-        encodeURIComponent('Ho segnalato «' + what + '» su Ribello, la mappa dei mercatini e dell\'usato. Lo conosci anche tu? Apri il link e tocca «Esiste»: con 2 conferme diventa ufficiale. ' + link) +
-        '">Invita amici a confermarlo su WhatsApp (almeno 2, meglio 5)</a>');
+        encodeURIComponent('Ho segnalato «' + what + '» su Ribello, la mappa dei mercatini e dell\'usato. Lo conosci anche tu? Apri il link e tocca «Esiste»: con 3 conferme diventa ufficiale. ' + link) +
+        '">Invita i tuoi amici</a>');
     }
     document.getElementById('pOrg').checked = false;
     if (d.onMap) loadPlaces();
