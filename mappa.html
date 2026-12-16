@@ -186,7 +186,9 @@
       repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px) left top / 100% calc(100% - 8px) no-repeat; }
   .counter.open .ftabs button.on { opacity: 1; z-index: 2; box-shadow: 0 -3px 8px rgba(0,0,0,.2); border-bottom-color: transparent; border-radius: 48px 48px 0 0;
     background: linear-gradient(#fff 30%, var(--t)); }     /* the open tab and the search box become one piece, the colour fades into it */
-  .counter.open .ftabs button.on::before { height: 16px; }     /* the awning rolls up: only its top stays, with the edge */
+  .counter.open .ftabs button.on { overflow: hidden; }     /* the rolled awning stays inside the arch */
+  .counter.open .ftabs button.on::before { height: 16px; }
+  .counter.open .ftabs button.on::after { content: ''; position: absolute; top: 12px; left: 28%; right: 28%; height: 9px; border-left: 3px solid var(--c); border-right: 3px solid var(--c); border-radius: 0 0 3px 3px; pointer-events: none; }     /* two little straps hold it rolled up */     /* the awning rolls up: only its top stays, with the edge */
   .ftabs button span { position: relative; z-index: 1; display: inline-block; background: #fff; color: var(--c); font-size: 15px; font-weight: 800; padding: 3px 9px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: font-size .35s; }
   .counter.open .ftabs button.on span { font-size: 19px; box-shadow: none; background: transparent; }
   /* on arrival the awnings lift a little, one after the other: they can be opened */
@@ -207,7 +209,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v71)</p>
+  <p class="step">Mercatini (v76)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -1435,7 +1437,7 @@ function setTipo(t) {
   document.getElementById('genreChips').style.display = searchTipo === 'mercatini' ? 'flex' : 'none';
   document.getElementById('searchCats').style.display = searchTipo === 'mercatini' ? 'none' : 'block';
   document.getElementById('catsLabel').style.display = searchTipo === 'espositori' ? 'block' : 'none';
-  document.getElementById('globalSearch').placeholder = searchTipo === 'mercatini' ? 'Nome del mercatino o città' : searchTipo === 'espositori' ? 'Nome e cognome o soprannome' : ((cats().length === 1 && CAT_PH[cats()[0]]) || 'Cerca articoli');
+  document.getElementById('globalSearch').placeholder = searchTipo === 'mercatini' ? 'Nome o città' : searchTipo === 'espositori' ? 'Nome o soprannome' : ((cats().length === 1 && CAT_PH[cats()[0]]) || 'Cerca articoli');
   if (searchTipo === 'mercatini') document.getElementById('dimsBox').style.display = 'none';
 }
 document.getElementById('searchTabs').addEventListener('click', e => {
