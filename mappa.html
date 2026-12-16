@@ -182,17 +182,12 @@
     transition: height .4s ease-in-out;
     background:
       radial-gradient(circle at 6px 0, var(--c) 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,
-      radial-gradient(circle at 18px 0, #fff 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,     /* plain scallops, like the first awning */
+      radial-gradient(circle at 18px 0, #fff 4.2px, var(--c) 4.6px 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,
       repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px) left top / 100% calc(100% - 8px) no-repeat; }
   .counter.open .ftabs button.on { opacity: 1; z-index: 2; box-shadow: 0 -3px 8px rgba(0,0,0,.2); border-bottom-color: transparent; border-radius: 48px 48px 0 0;
     background: linear-gradient(#fff 30%, var(--t)); }     /* the open tab and the search box become one piece, the colour fades into it */
   .counter.open .ftabs button.on { overflow: hidden; }     /* the rolled awning stays inside the arch */
-  .counter.open .ftabs button.on::before { clip-path: polygon(0 0, 100% 0, 100% 34px, 80% 20px, 65% 13px, 50% 11px, 35% 13px, 20% 20px, 0 34px); animation: awningRoll .55s ease-in-out; }
-  /* it rolls up like a real awning, following the arch: the middle goes up first, then the sides */
-  @keyframes awningRoll {
-    0% { clip-path: polygon(0 0, 100% 0, 100% 100%, 80% 100%, 65% 100%, 50% 100%, 35% 100%, 20% 100%, 0 100%); }
-    45% { clip-path: polygon(0 0, 100% 0, 100% 100%, 80% 70%, 65% 45%, 50% 35%, 35% 45%, 20% 70%, 0 100%); }
-    100% { clip-path: polygon(0 0, 100% 0, 100% 34px, 80% 20px, 65% 13px, 50% 11px, 35% 13px, 20% 20px, 0 34px); } }
+  .counter.open .ftabs button.on::before { height: 16px; }
   .ftabs button span { position: relative; z-index: 1; display: inline-block; background: #fff; color: var(--c); font-size: 15px; font-weight: 800; padding: 3px 9px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: font-size .35s; }
   .counter.open .ftabs button.on span { font-size: 19px; box-shadow: none; background: transparent; }
   /* on arrival the awnings lift a little, one after the other: they can be opened */
@@ -213,7 +208,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v78)</p>
+  <p class="step">Mercatini (v77)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
