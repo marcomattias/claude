@@ -143,6 +143,7 @@
   #kmRange { flex: 1; min-width: 90px; accent-color: #c2410c; margin: 0 4px; }
   .kmlabel { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: #c2410c; min-width: 62px; text-align: right; }
   #whereBar { align-items: center; overflow: visible; }
+  #catGrid .fchip { text-align: center; padding: 6px 4px; }
   .fchip.on { border-color: #c2410c; background: #c2410c; color: #fff; font-weight: 700; }
   .frow { display: flex; gap: 6px; align-items: center; margin: 8px 0 0; flex-wrap: wrap; font-size: 14px; }
   .frow input { font-size: 16px; padding: 7px; border: 1px solid #d1d5db; border-radius: 8px; font-family: inherit; }
@@ -166,12 +167,20 @@
   .ask.wa { background: #1f9d55; } .ask.tg { background: #2a8bd0; }
   input[type=search] { font-size: 17px; padding: 10px; width: 100%; box-sizing: border-box; margin-top: 8px; }
   /* a photo of a piece, tapped: big on the whole screen; ‹ › for the other photos, ✕ or a tap to close */
-  /* folder tabs, like old binders */
-  #searchOpts.optsclosed { display: none; }
-  #searchOpts { padding-top: 8px; }
-  .ftabs { display: flex; gap: 4px; margin: 0 0 -1px; position: relative; z-index: 1; }
-  .ftabs button { flex: 1; padding: 8px 4px; font-size: 15px; font-weight: 700; font-family: inherit; color: #9a3412; background: #fff7ed; border: 2px solid #fdba74; border-bottom: 0; border-radius: 10px 10px 0 0; cursor: pointer; }
-  .ftabs button.on { background: #fff; color: #c2410c; border-color: #c2410c; }
+  /* the box under the awnings: the stall counter, in the colour of the chosen awning */
+  .counter { --c: #c2410c; --t: #fff7ed; }
+  .counter[data-tipo=mercatini] { --c: #15803d; --t: #f0fdf4; } .counter[data-tipo=espositori] { --c: #1d4ed8; --t: #eff6ff; }
+  .counter input[type=search]:focus { outline: none; }
+  .counter input[type=search] { border: 2px solid var(--c) !important; border-top-width: 6px !important; border-radius: 4px 4px 16px 16px !important; background: var(--t) !important; box-shadow: 0 3px 0 var(--c); }
+  /* folder tabs as market-stall awnings: an arch on top, red and white stripes, scallops hanging below */
+  .ftabs { display: flex; gap: 6px; margin: 0 0 8px; position: relative; z-index: 1; }
+  .ftabs button { flex: 1; position: relative; padding: 16px 4px 12px; border: 2px solid var(--c); border-radius: 48px 48px 6px 6px; cursor: pointer; font-family: inherit;
+    background: repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px); opacity: .5; filter: saturate(.6); }
+  .ftabs button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+    background: radial-gradient(circle at 6px 0, var(--c) 5.5px, transparent 6px) 0 0 / 24px 8px repeat-x, radial-gradient(circle at 18px 0, #fff 5.5px, transparent 6px) 0 0 / 24px 8px repeat-x; }
+  .ftabs button.on { opacity: 1; filter: none; }
+  .ftabs button span { display: inline-block; background: #fff; color: var(--c); font-size: 14px; font-weight: 800; padding: 3px 8px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .ftabs [data-tipo=articoli] { --c: #c2410c; } .ftabs [data-tipo=mercatini] { --c: #15803d; } .ftabs [data-tipo=espositori] { --c: #1d4ed8; }   /* each awning its colour */
   .dimrow { display: flex; align-items: center; gap: 6px; margin: 4px 0; } .dimrow span { width: 78px; font-weight: 700; }
   .dimrow input { width: 56px; padding: 6px; font-size: 15px; border: 1px solid #d1d5db; border-radius: 8px; }
   #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: none; align-items: center; justify-content: center; }
@@ -185,7 +194,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v64)</p>
+  <p class="step">Mercatini (v68)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -230,19 +239,21 @@
     <div id="cards"></div>
     <div id="placeCards"></div>
   </div>
-  <section id="search" style="display:none">
+  <section id="search" class="counter" data-tipo="articoli" style="display:none">
     <!-- what you are looking for: everything, or only books / music / objects (then title and author / artist) -->
     <!-- three folder tabs: Articoli (categories), Mercatini (zone, when), Espositori (expert in, zone) -->
-    <div id="searchTabs" class="ftabs"><button type="button" data-tipo="articoli" class="on">Articoli</button><button type="button" data-tipo="mercatini">Mercatini</button><button type="button" data-tipo="espositori">Espositori</button></div>
-    <input type="search" id="globalSearch" placeholder="Cerca articoli, mercatini, espositori" autocomplete="off" style="border-radius:0 0 10px 10px">
+    <div id="searchTabs" class="ftabs"><button type="button" data-tipo="articoli" class="on"><span>Articoli</span></button><button type="button" data-tipo="mercatini"><span>Mercatini</span></button><button type="button" data-tipo="espositori"><span>Espositori</span></button></div>
+    <input type="search" id="globalSearch" placeholder="Cerca articoli, mercatini, espositori" autocomplete="off" >
     <div id="searchOpts" class="optsclosed">
+    <div id="genreChips" style="display:none;flex-wrap:wrap;gap:6px;margin:0 0 6px"><button type="button" class="fchip on" data-genere="">Tutti i generi</button><button type="button" class="fchip" data-genere="usato">Usato</button><button type="button" class="fchip" data-genere="antiquariato">Antiquariato</button><button type="button" class="fchip" data-genere="collezionismo">Collezionismo</button><button type="button" class="fchip" data-genere="vintage">Vintage e modernariato</button><button type="button" class="fchip" data-genere="artigianato">Artigianato</button><button type="button" class="fchip" data-genere="hobbistica">Hobbistica</button></div>
     <div id="zoneBox" style="display:none;margin:0 0 8px">
       <div id="provChips" style="display:flex;flex-wrap:wrap;gap:6px"><button type="button" class="fchip on" data-prov="">Tutte le zone</button><button type="button" class="fchip" data-prov="PG">Perugia</button><button type="button" class="fchip" data-prov="TR">Terni</button><button type="button" class="fchip" data-prov="AR">Arezzo</button></div>
       <div id="whenChips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px"><button type="button" class="fchip on" data-quando="">Sempre</button><button type="button" class="fchip" data-quando="weekend">Questo weekend</button><button type="button" class="fchip" data-quando="30">Prossimi 30 giorni</button></div>
     </div>
     <p id="catsLabel" class="step" style="display:none;margin:0 0 4px">Esperti in:</p>
-    <div id="searchCats" style="display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px">
-      <button type="button" class="fchip on" data-cat="">Tutto</button>
+    <div id="searchCats" style="margin:0 0 8px">
+      <button type="button" class="fchip on" data-cat="" style="display:block;margin:0 auto 6px;padding:6px 22px">Tutto</button>
+      <div id="catGrid" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px"></div>
     </div>
     </div>
     <!-- furniture: the sizes you need (the sellers write them when they upload), in cm; empty = any -->
@@ -1394,15 +1405,24 @@ async function loadAllSellers() {
   }));
   return allSellers;
 }
-let searchTipo = 'articoli', searchProv = '', searchWhen = '';
+let searchTipo = 'articoli', searchProv = '', searchWhen = '', searchGenre = '';
+// the kind of market, read from its description (usato, antiquariato, collezionismo…)
+const GENRE_RE = { usato: /usat|svuota|cantin|pulci|rigatt|second|riuso|baratt/, antiquariato: /antiq/, collezionismo: /collez|monet|francob|numism/,
+  vintage: /vintage|modernariato|retro/, artigianato: /artigian|creativ|fatto a mano/, hobbistica: /hobb/ };
+document.getElementById('genreChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-genere]'); if (!b) return; searchGenre = b.dataset.genere;
+  document.querySelectorAll('#genreChips .fchip').forEach(x => x.classList.toggle('on', x === b)); runSearch(document.getElementById('globalSearch').value);
+});
 function setTipo(t) {
   searchTipo = ['mercatini', 'espositori'].includes(t) ? t : 'articoli';
   document.querySelectorAll('#searchTabs button').forEach(b => b.classList.toggle('on', b.dataset.tipo === searchTipo));
+  document.getElementById('search').dataset.tipo = searchTipo;
   document.getElementById('zoneBox').style.display = searchTipo === 'articoli' ? 'none' : 'block';
   document.getElementById('whenChips').style.display = searchTipo === 'mercatini' ? 'flex' : 'none';
-  document.getElementById('searchCats').style.display = searchTipo === 'mercatini' ? 'none' : 'flex';
+  document.getElementById('genreChips').style.display = searchTipo === 'mercatini' ? 'flex' : 'none';
+  document.getElementById('searchCats').style.display = searchTipo === 'mercatini' ? 'none' : 'block';
   document.getElementById('catsLabel').style.display = searchTipo === 'espositori' ? 'block' : 'none';
-  document.getElementById('globalSearch').placeholder = searchTipo === 'mercatini' ? 'Nome o comune del mercatino (facoltativo)' : searchTipo === 'espositori' ? 'Nome dell\'espositore (facoltativo)' : ((cats().length === 1 && CAT_PH[cats()[0]]) || 'Cerca articoli');
+  document.getElementById('globalSearch').placeholder = searchTipo === 'mercatini' ? 'Nome del mercatino o città' : searchTipo === 'espositori' ? 'Nome e cognome o soprannome' : ((cats().length === 1 && CAT_PH[cats()[0]]) || 'Cerca articoli');
   if (searchTipo === 'mercatini') document.getElementById('dimsBox').style.display = 'none';
 }
 document.getElementById('searchTabs').addEventListener('click', e => {
@@ -1423,7 +1443,7 @@ document.getElementById('whenChips').addEventListener('click', e => {
 });
 let searchCat = '';     // one or more categories, joined by commas ('' = everything)
 const cats = () => searchCat ? searchCat.split(',') : [];
-document.getElementById('searchCats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="fchip" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
+document.getElementById('catGrid').innerHTML = ribelloCatButtons('fchip');
 const CAT_PH = { '': 'Cerca articoli, mercatini, espositori', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', casa: 'Cosa cerchi (es. divano, lampada)' };
 // the sizes asked for furniture: every bound written must be respected (pieces without that size are left out)
 function dimBounds() {
@@ -1468,7 +1488,7 @@ async function runSearch(q) {
   if (searchTipo === 'mercatini') {
     const now = new Date(), sat = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((6 - now.getDay() + 7) % 7));
     const until = searchWhen === 'weekend' ? new Date(sat.getFullYear(), sat.getMonth(), sat.getDate() + 1) : searchWhen === '30' ? new Date(now.getTime() + 30 * 86400000) : null;
-    const ms = nearMarkets().filter(m => inProv(m.city) && words.every(w => plain([m.name, m.city, m.place, m.organizer].join(' ')).includes(w)))
+    const ms = nearMarkets().filter(m => inProv(m.city) && (!searchGenre || GENRE_RE[searchGenre].test(plain([m.kind, m.name, m.note].join(' ')))) && words.every(w => plain([m.name, m.city, m.place, m.organizer].join(' ')).includes(w)))
       .map(m => [m, nextOpening(m)]).filter(([m, n]) => !until || (n && n.date <= until))
       .sort((x, y) => ((x[1] && x[1].date) || 9e15) - ((y[1] && y[1].date) || 9e15));
     document.getElementById('searchMarkets').innerHTML = ms.map(([m]) => '<div class="market" data-id="' + m.id + '"><strong>' + clean(m.name) + '</strong><br>' + clean(m.city) + ' · ' + clean(nextText(m).text) + '</div>').join('');
@@ -1518,7 +1538,7 @@ function drawSaveSearch() {
 document.getElementById('saveSearch').addEventListener('click', () => {
   const q = document.getElementById('globalSearch').value.trim(); if (!q && searchTipo === 'articoli') return;
   let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}
-  l.unshift({ q, cat: searchTipo === 'mercatini' ? '' : searchCat, tipo: searchTipo, prov: searchProv, quando: searchTipo === 'mercatini' ? searchWhen : '' });
+  l.unshift({ q, cat: searchTipo === 'mercatini' ? '' : searchCat, tipo: searchTipo, prov: searchProv, quando: searchTipo === 'mercatini' ? searchWhen : '', genere: searchTipo === 'mercatini' ? searchGenre : '' });
   try { localStorage.setItem('ribello.savedSearches', JSON.stringify(l.slice(0, 30))); } catch (e) {}
   drawSaveSearch();
 });
@@ -1560,7 +1580,8 @@ function openSearch(q) {
   // #cerca=<words>&tipo=mercatini&cat=dischi,film&prov=PG&quando=weekend
   const parts = String(q || '').split('&'), get = k => (parts.find(x => x.startsWith(k + '=')) || '').slice(k.length + 1);
   q = parts[0];
-  searchProv = get('prov'); searchWhen = get('quando');
+  searchProv = get('prov'); searchWhen = get('quando'); searchGenre = get('genere');
+  document.querySelectorAll('#genreChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.genere === searchGenre));
   document.querySelectorAll('#provChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.prov === searchProv));
   document.querySelectorAll('#whenChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.quando === searchWhen));
   searchTipo = get('tipo') || 'articoli';

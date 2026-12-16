@@ -23,3 +23,11 @@ window.RIBELLO_CATS = [
 ];
 // key -> [emoji, name]; old names of categories still found on older pieces
 window.RIBELLO_CAT = Object.fromEntries(window.RIBELLO_CATS.map(c => [c[0], [c[1], c[2], c[3]]]));
+// the categories in three columns of six (search boxes): reading down each column
+window.RIBELLO_COLUMNS = [
+  ['libri', 'fumetti', 'dischi', 'film', 'videogiochi', 'giochi'],
+  ['antiquariato', 'collezionismo', 'gioielli', 'elettrodomestici', 'elettronica', 'bambini'],
+  ['abbigliamento', 'casa', 'fotografia', 'sport', 'strumenti', 'altro']
+];
+// buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 6 rows)
+window.ribelloCatButtons = cls => window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" class="' + cls + '" data-cat="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>').join('');

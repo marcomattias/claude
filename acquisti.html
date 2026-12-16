@@ -22,6 +22,7 @@
   .hidden { display: none !important; }
   .savebtn { font-size: 16px; padding: 10px 20px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; font-family: inherit; }
   .cat { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; font-family: inherit; cursor: pointer; }
+  #catGrid .cat { text-align: center; padding: 6px 4px; font-size: 13px; }
   .cat.on { border-color: #c2410c; background: #c2410c; color: #fff; font-weight: 700; }
   .x { background: none; border: 0; font-size: 20px; color: #999; padding: 4px 6px; cursor: pointer; }
 </style>
@@ -30,7 +31,7 @@
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v7) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v9) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -44,8 +45,9 @@
   <!-- like the Home: write what you look for, then the categories (all visible, more than one), then «Salva» at the bottom right -->
   <input id="newSearch" placeholder="Cerca articoli, mercatini, espositori" autocomplete="off" style="width:100%;box-sizing:border-box;margin-top:10px;font-size:16px;padding:10px;border:1px solid #d1d5db;border-radius:10px;font-family:inherit">
   <div id="saveMore" class="hidden">
-    <div id="cats" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
-      <button type="button" class="cat" data-cat="tutto">Tutto</button>
+    <div id="cats" style="margin-top:10px">
+      <button type="button" class="cat" data-cat="tutto" style="display:block;margin:0 auto 6px;padding:6px 22px">Tutto</button>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px" id="catGrid"></div>
     </div>
     <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
   </div>
@@ -74,15 +76,15 @@ try {
 } catch (e) {}
 
 // saved searches: each one opens the same search as the Home, in its category
-document.getElementById('cats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="cat" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
+document.getElementById('catGrid').innerHTML = ribelloCatButtons('cat');
 const CAT_NAME = Object.fromEntries(RIBELLO_CATS.map(c => [c[0], c[1] + ' ' + c[3]]).concat([['musica', '💿 Musica'], ['oggetti', '📦 Altri oggetti']]));
 const CAT_PH = { '': 'Cerca articoli, mercatini, espositori', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', casa: 'es. divano, lampada' };
 let cat = null;     // no category yet: nothing is saved
 const norm = x => typeof x === 'string' ? { q: x, cat: '' } : x;     // the first ones were only words
 function draw() {
   $('searches').innerHTML = load().map(norm).map((x, i) =>
-    '<div class="saved"><a href="mappa.html#cerca=' + encodeURIComponent(x.q) + (x.tipo && x.tipo !== 'articoli' ? '&tipo=' + x.tipo : '') + (x.cat ? '&cat=' + x.cat : '') + (x.prov ? '&prov=' + x.prov : '') + (x.quando ? '&quando=' + x.quando : '') + '">' +
-    '<span style="color:#c2410c;font-weight:400">' + [x.tipo === 'mercatini' ? '📍 Mercatini' : x.tipo === 'espositori' ? '🧑 Espositori' : '', x.cat ? x.cat.split(',').map(k => CAT_NAME[k] || k).join(', ') : '', ({ PG: 'Perugia', TR: 'Terni', AR: 'Arezzo' })[x.prov] || '', x.quando === 'weekend' ? 'questo weekend' : x.quando === '30' ? 'prossimi 30 giorni' : ''].filter(Boolean).join(' · ') + (x.q ? ' · ' : '') + '</span>' + esc(x.q) + '</a>' +
+    '<div class="saved"><a href="mappa.html#cerca=' + encodeURIComponent(x.q) + (x.tipo && x.tipo !== 'articoli' ? '&tipo=' + x.tipo : '') + (x.cat ? '&cat=' + x.cat : '') + (x.prov ? '&prov=' + x.prov : '') + (x.quando ? '&quando=' + x.quando : '') + (x.genere ? '&genere=' + x.genere : '') + '">' +
+    '<span style="color:#c2410c;font-weight:400">' + [x.tipo === 'mercatini' ? '📍 Mercatini' : x.tipo === 'espositori' ? '🧑 Espositori' : '', x.cat ? x.cat.split(',').map(k => CAT_NAME[k] || k).join(', ') : '', ({ PG: 'Perugia', TR: 'Terni', AR: 'Arezzo' })[x.prov] || '', x.quando === 'weekend' ? 'questo weekend' : x.quando === '30' ? 'prossimi 30 giorni' : '', x.genere || ''].filter(Boolean).join(' · ') + (x.q ? ' · ' : '') + '</span>' + esc(x.q) + '</a>' +
     '<button type="button" class="x" data-i="' + i + '" aria-label="Togli">✕</button></div>').join('');
 }
 $('newSearch').addEventListener('focus', () => { $('saveMore').classList.remove('hidden'); $('saveBar').classList.remove('hidden'); });

@@ -32,6 +32,7 @@
   .until { color: #b91c1c; font-size: 12px; font-weight: 700; }
   .forme { color: #c2410c; font-size: 13px; font-weight: 400; }
   .likes { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  #homeCats .like { padding: 6px 4px; font-size: 13px; text-align: center; }
   .like { flex: 0 0 auto; padding: 6px 10px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 14px; color: #333; }
   .like.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
   .fb { margin: 0 0 10px; padding: 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; }
@@ -42,10 +43,20 @@
   .newmk { position: relative; margin: 4px 0 10px; padding: 12px 36px 12px 12px; border-radius: 12px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 15px; }
   .newmk a { color: #1d4ed8; font-weight: 700; }
   .newmk .x { position: absolute; top: 6px; right: 6px; background: none; border: 0; font-size: 20px; color: #64748b; cursor: pointer; }
-  /* folder tabs, like old binders */
-  .ftabs { display: flex; gap: 4px; margin: 0 0 -2px; position: relative; z-index: 1; }
-  .ftabs button { flex: 1; padding: 8px 4px; font-size: 15px; font-weight: 700; font-family: inherit; color: #9a3412; background: #fff7ed; border: 2px solid #fdba74; border-bottom: 0; border-radius: 10px 10px 0 0; cursor: pointer; }
-  .ftabs button.on { background: #fff; color: #c2410c; border-color: #c2410c; }
+  /* the box under the awnings: the stall counter, in the colour of the chosen awning */
+  .counter { --c: #c2410c; --t: #fff7ed; }
+  .counter[data-tipo=mercatini] { --c: #15803d; --t: #f0fdf4; } .counter[data-tipo=espositori] { --c: #1d4ed8; --t: #eff6ff; }
+  .counter input[type=search]:focus { outline: none; }
+  .counter input[type=search] { border: 2px solid var(--c) !important; border-top-width: 6px !important; border-radius: 4px 4px 16px 16px !important; background: var(--t) !important; box-shadow: 0 3px 0 var(--c); }
+  /* folder tabs as market-stall awnings: an arch on top, red and white stripes, scallops hanging below */
+  .ftabs { display: flex; gap: 6px; margin: 0 0 8px; position: relative; z-index: 1; }
+  .ftabs button { flex: 1; position: relative; padding: 16px 4px 12px; border: 2px solid var(--c); border-radius: 48px 48px 6px 6px; cursor: pointer; font-family: inherit;
+    background: repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px); opacity: .5; filter: saturate(.6); }
+  .ftabs button::after { content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+    background: radial-gradient(circle at 6px 0, var(--c) 5.5px, transparent 6px) 0 0 / 24px 8px repeat-x, radial-gradient(circle at 18px 0, #fff 5.5px, transparent 6px) 0 0 / 24px 8px repeat-x; }
+  .ftabs button.on { opacity: 1; filter: none; }
+  .ftabs button span { display: inline-block; background: #fff; color: var(--c); font-size: 14px; font-weight: 800; padding: 3px 8px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+  .ftabs [data-tipo=articoli] { --c: #c2410c; } .ftabs [data-tipo=mercatini] { --c: #15803d; } .ftabs [data-tipo=espositori] { --c: #1d4ed8; }   /* each awning its colour */
   .bell { position: relative; background: none; border: 0; font-size: 26px; padding: 2px 4px; cursor: pointer; line-height: 1; }
   .bell .badge { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
   .hidden { display: none !important; }
@@ -68,15 +79,16 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v33)</p>
+<p class="step">Home (v37)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
-<form id="searchForm">
+<form id="searchForm" class="counter" data-tipo="articoli">
   <!-- three folder tabs over one box: Articoli (category required), Mercatini and Espositori (free search, filters optional) -->
-  <div id="homeTabs" class="ftabs"><button type="button" data-tipo="articoli" class="on">Articoli</button><button type="button" data-tipo="mercatini">Mercatini</button><button type="button" data-tipo="espositori">Espositori</button></div>
-  <div class="search" style="margin:0"><input type="search" id="q" placeholder="Cerca articoli" autocomplete="off" style="border-radius:0 0 10px 10px"></div>
+  <div id="homeTabs" class="ftabs"><button type="button" data-tipo="articoli" class="on"><span>Articoli</span></button><button type="button" data-tipo="mercatini"><span>Mercatini</span></button><button type="button" data-tipo="espositori"><span>Espositori</span></button></div>
+  <div class="search" style="margin:0"><input type="search" id="q" placeholder="Cerca articoli" autocomplete="off" ></div>
   <div id="searchMore" class="hidden">
+    <div id="genreRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0"><button type="button" class="like on" data-genere="">Tutti i generi</button><button type="button" class="like" data-genere="usato">Usato</button><button type="button" class="like" data-genere="antiquariato">Antiquariato</button><button type="button" class="like" data-genere="collezionismo">Collezionismo</button><button type="button" class="like" data-genere="vintage">Vintage e modernariato</button><button type="button" class="like" data-genere="artigianato">Artigianato</button><button type="button" class="like" data-genere="hobbistica">Hobbistica</button></div>
     <div id="zoneRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
       <button type="button" class="like on" data-prov="">Tutte le zone</button><button type="button" class="like" data-prov="PG">Perugia</button><button type="button" class="like" data-prov="TR">Terni</button><button type="button" class="like" data-prov="AR">Arezzo</button>
     </div>
@@ -84,8 +96,10 @@
       <button type="button" class="like on" data-quando="">Sempre</button><button type="button" class="like" data-quando="weekend">Questo weekend</button><button type="button" class="like" data-quando="30">Prossimi 30 giorni</button>
     </div>
     <p id="expertLabel" class="step hidden" style="margin:10px 0 0">Esperti in (facoltativo):</p>
-    <div id="homeCats" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
-      <button type="button" class="like" data-cat="tutto">Tutto</button>
+    <div id="homeCatsBox">
+      <button type="button" class="like" data-cat="tutto" style="display:block;margin:10px auto 6px;padding:6px 22px">Tutto</button>
+      <!-- three columns of six -->
+      <div id="homeCats" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px"></div>
     </div>
     <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
     <div style="display:flex;justify-content:flex-end;margin:8px 0 12px"><button type="submit" class="donebtn">Cerca</button></div>
@@ -126,31 +140,33 @@ const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u
 const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // what you look for: everything, or one category (the same 18 categories as everywhere in Ribello)
-$('homeCats').insertAdjacentHTML('beforeend', RIBELLO_CATS.map(c => '<button type="button" class="like" data-cat="' + c[0] + '">' + c[3] + '</button>').join(''));
+$('homeCats').innerHTML = ribelloCatButtons('like');
 let homeCat = null;     // no category yet: the search does not start
 const HOME_PH = { '': 'Cerca articoli, mercatini, espositori', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', film: 'Titolo del film', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
 $('q').addEventListener('focus', () => $('searchMore').classList.remove('hidden'));
-$('homeCats').addEventListener('mousedown', e => e.preventDefault());     // tapping a category keeps the box open
-$('homeCats').addEventListener('click', e => {
+$('homeCatsBox').addEventListener('mousedown', e => e.preventDefault());     // tapping a category keeps the box open
+$('homeCatsBox').addEventListener('click', e => {
   // more categories at once (e.g. Musica + Film e DVD); «Tutto» alone
   const b = e.target.closest('[data-cat]'); if (!b) return;
   const k = b.dataset.cat, on = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
   const next = k === 'tutto' ? (homeCat === 'tutto' ? [] : ['tutto']) : on.includes(k) ? on.filter(x => x !== k) : on.concat(k);
   homeCat = next.length ? next.join(',') : null; $('catMsg').textContent = '';
-  document.querySelectorAll('#homeCats .like').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
+  document.querySelectorAll('#homeCatsBox .like').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
   if (homeTipo === 'articoli') $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli'; $('q').focus();
 });
 // the tab: what you look for
-let homeTipo = 'articoli', homeProv = '', homeWhen = '';
+let homeTipo = 'articoli', homeProv = '', homeWhen = '', homeGenre = '';
 function drawTipo() {
   document.querySelectorAll('#homeTabs button').forEach(b => b.classList.toggle('on', b.dataset.tipo === homeTipo));
+  $('searchForm').dataset.tipo = homeTipo;
   $('zoneRow').classList.toggle('hidden', homeTipo === 'articoli');
   $('whenRow').classList.toggle('hidden', homeTipo !== 'mercatini');
-  $('homeCats').classList.toggle('hidden', homeTipo === 'mercatini');
+  $('genreRow').classList.toggle('hidden', homeTipo !== 'mercatini');
+  $('homeCatsBox').classList.toggle('hidden', homeTipo === 'mercatini');
   $('expertLabel').classList.toggle('hidden', homeTipo !== 'espositori');
-  $('homeCats').querySelector('[data-cat=tutto]').classList.toggle('hidden', homeTipo === 'espositori');
+  $('homeCatsBox').querySelector('[data-cat=tutto]').classList.toggle('hidden', homeTipo === 'espositori');
   $('catMsg').textContent = '';
-  $('q').placeholder = homeTipo === 'mercatini' ? 'Nome o comune (facoltativo)' : homeTipo === 'espositori' ? 'Nome dell\'espositore (facoltativo)' : 'Cerca articoli';
+  $('q').placeholder = homeTipo === 'mercatini' ? 'Nome del mercatino o città' : homeTipo === 'espositori' ? 'Nome e cognome o soprannome' : 'Cerca articoli';
 }
 $('homeTabs').addEventListener('mousedown', e => e.preventDefault());
 $('homeTabs').addEventListener('click', e => {
@@ -159,19 +175,19 @@ $('homeTabs').addEventListener('click', e => {
   if (b.dataset.tipo === homeTipo && !$('searchMore').classList.contains('hidden')) { $('searchMore').classList.add('hidden'); $('q').blur(); return; }
   homeTipo = b.dataset.tipo; $('searchMore').classList.remove('hidden'); drawTipo(); $('q').focus();
 });
-['zoneRow', 'whenRow'].forEach(id => {
+['zoneRow', 'whenRow', 'genreRow'].forEach(id => {
   $(id).addEventListener('mousedown', e => e.preventDefault());
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-    if (id === 'zoneRow') homeProv = b.dataset.prov; else homeWhen = b.dataset.quando;
+    if (id === 'zoneRow') homeProv = b.dataset.prov; else if (id === 'genreRow') homeGenre = b.dataset.genere; else homeWhen = b.dataset.quando;
   });
 });
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();
   $('searchMore').classList.remove('hidden');
   const q = encodeURIComponent($('q').value.trim());
-  if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : ''); return; }
+  if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
   if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : ''); return; }
   if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // articles: first the category
   location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat;

@@ -186,6 +186,10 @@
   .pphotos { display: flex; gap: 8px; overflow-x: auto; margin: 8px 0; }
   .pphotos figure { margin: 0; text-align: center; font-size: 13px; color: #555; } .pphotos img { height: 240px; border-radius: 6px; }
   /* a photo of a piece, tapped: big, on the whole screen; ‹ › to go through the photos, ✕ or a tap to close */
+  .lotbadge { flex: none; background: #7c3aed; color: #fff; border: 0; border-radius: 12px; padding: 8px 10px; font-size: 13px; font-weight: 800; line-height: 1.3; text-align: center; box-shadow: 0 2px 6px rgba(124,58,237,.45); animation: lotpulse 1.6s ease-in-out 2; cursor: pointer; margin: 0; }
+  .lotbadge span { font-weight: 600; font-size: 12px; }
+  @keyframes lotpulse { 50% { transform: scale(1.08); } }
+  .lotbox { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f5f3ff; border: 1px solid #c4b5fd; font-size: 14px; cursor: pointer; }
   .callbtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; text-decoration: none; font-size: 18px; }
   .heartbtn { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; color: #222; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; font-size: 26px; margin: 8px 0; cursor: pointer; }
   .heartbtn span { font-size: 15px; font-weight: 600; }
@@ -200,7 +204,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v139) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v140) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -2734,6 +2738,9 @@ async function openPublicProfile(code) {
   });
   box.addEventListener('click', async e => {
     if (e.target.closest('a')) return;
+    // the lot this piece belongs to: open it
+    const lotEl = e.target.closest('.lotbadge');
+    if (lotEl) { const card = [...box.querySelectorAll('.pitem')].find(x => x.dataset.item === lotEl.dataset.lot); if (card) card.click(); return; }
     // the whole stall of this seller: close the piece and stay on their page (from the Home too)
     if (e.target.id === 'pAll') { $('pSheet').style.display = 'none'; fromHomeItem = false; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     if (e.target.id === 'pSheet' || e.target.id === 'pClose') {
@@ -2751,7 +2758,12 @@ async function openPublicProfile(code) {
     b = b || p.items.find(x => String(x.id) === it.dataset.item);
     const ph = b.pics ? Array.from({ length: b.pics }, (_, n) => ['Foto ' + (n + 1), API + '/img/' + code + '/' + b.id + '/' + n])
       : [['Copertina', b.cover], ['Retro', b.back], ['Difetto', b.defect]].filter(x => okImg(x[1]));
-    $('pCard').innerHTML = '<h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) +
+    // part of a box sold as one lot (and until when): a badge at the top right, above the photos, very visible
+    const lot = (p.items || []).find(x => (x.lotOf || []).map(String).includes(String(b.id)));
+    const lotTill = lot && lot.until && lot.until >= new Date().toISOString().slice(0, 10) ? new Date(lot.until + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '';
+    const lotBadge = lot ? '<button type="button" class="lotbadge" data-lot="' + esc(String(lot.id)) + '">📦 IN LOTTO' +
+      (lot.price != null && lot.price !== '' ? '<br>' + esc(String(lot.price).replace('.', ',')) + ' € tutto' : '') + (lotTill ? '<br><span>fino al ' + lotTill + '</span>' : '') + '</button>' : '';
+    $('pCard').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) + '</div>' + lotBadge + '</div>' +
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
       '<p>' + [b.format, b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
       // price on the left, shipping on the right, same line
