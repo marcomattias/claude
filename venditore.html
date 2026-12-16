@@ -145,7 +145,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v77) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v83) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -196,6 +196,17 @@
   </section>
 
   <!-- Add: one object, or many (libri, vestiti...) with the box; automatic recognition on or off -->
+  <!-- after a box: sell the whole box as one lot -->
+  <section id="screenBoxLot" class="screen">
+    <h2 style="margin-bottom:6px" id="blTitle">Scatola finita</h2>
+    <p id="blText" class="step"></p>
+    <label for="blPrice">Prezzo di tutta la scatola, in euro</label>
+    <input id="blPrice" inputmode="decimal" placeholder="es. 30">
+    <p class="step" style="margin:6px 0">I pezzi restano in vendita anche uno per uno. Se qualcuno compra la scatola intera, escono tutti dall'inventario insieme.</p>
+    <button id="blYes">📦 Metti in vendita la scatola intera</button>
+    <button class="secondary" id="blNo">No, solo i pezzi singoli</button>
+  </section>
+
   <section id="screenAdd" class="screen">
     <button class="link" id="addBack" style="margin:0 0 6px">&larr; Indietro</button>
     <h2 style="margin-bottom:8px">Aggiungi</h2>
@@ -337,7 +348,7 @@
 
     <!-- Shown only when the book was not recognised -->
     <div id="fallback" class="hidden">
-      <label for="isbn">ISBN</label>
+      <label for="isbn" id="isbnLabel">ISBN</label>
       <p class="step" style="margin:2px 0">Tocca la casella: puoi scriverlo, oppure usare il microfono della tastiera per dettarlo.</p>
       <input id="isbn" placeholder="Scrivi o detta l'ISBN" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button id="searchButton">Cerca</button>
@@ -347,7 +358,9 @@
 
     <label for="title">Titolo</label>
     <input id="title" placeholder="Scrivi o detta il titolo">
-    <label for="author">Autore</label>
+    <div id="issueRow" class="hidden"><label for="issue">Numero</label>
+    <input id="issue" inputmode="numeric" placeholder="es. 123" style="max-width:140px"></div>
+    <label for="author" id="authorLabel">Autore</label>
     <input id="author" placeholder="Scrivi o detta l'autore">
     <label for="category">Categoria</label>
     <select id="category">
@@ -372,7 +385,22 @@
     </select>
     <label class="secondary" for="defectInput" style="font-weight:400;color:#c2410c;text-decoration:underline;cursor:pointer">+ Foto di un difetto (facoltativa)</label>
     <input type="file" id="defectInput" accept="image/*" capture="environment" class="hidden">
-    <label for="price">Prezzo in euro</label>
+    <!-- series / collana: the other numbers you have, sold one by one or as a lot -->
+    <label class="recog" for="seriesOn" style="margin-top:12px">📚 Fa parte di una collana o serie?
+      <input type="checkbox" id="seriesOn" class="ios"></label>
+    <div id="seriesBox" class="hidden" style="border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;margin-top:6px">
+      <p id="seriesHint" class="step" style="margin:0 0 4px"></p>
+      <label for="seriesName">Nome della collana o serie</label>
+      <input id="seriesName" placeholder="es. Tex, I Meridiani, Harry Potter">
+      <label for="seriesMore">Hai anche altri numeri? Scrivili qui</label>
+      <input id="seriesMore" inputmode="numeric" placeholder="es. 3, 5, 8-12">
+      <div id="seriesHow" style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
+        <label style="font-weight:400"><input type="radio" name="seriesHow" value="each" checked> Vendili separati</label>
+        <label style="font-weight:400"><input type="radio" name="seriesHow" value="lot"> In un lotto unico</label>
+      </div>
+      <p id="seriesSum" class="step" style="margin:6px 0 0"></p>
+    </div>
+    <label for="price" id="priceLabel">Prezzo in euro</label>
     <input id="price" inputmode="decimal">
     <div id="marketPrice" class="mprice hidden"></div>
 
@@ -520,6 +548,14 @@ let current = null;   // the book being loaded right now
 
 // --- Screens --------------------------------------------------------------
 function show(screenId) {
+  if (screenId === 'screenDetails') {   // records: barcode and artist instead of ISBN and author
+    let disc = false;
+    try { disc = session.kind === 'dischi'; } catch (e) {}
+    $('isbnLabel').textContent = disc ? 'Codice a barre' : 'ISBN';
+    $('isbn').placeholder = disc ? 'Scrivi o detta i numeri sotto il codice a barre' : 'Scrivi o detta l\'ISBN';
+    $('authorLabel').textContent = disc ? 'Artista' : 'Autore';
+    $('author').placeholder = disc ? 'Scrivi o detta l\'artista' : 'Scrivi o detta l\'autore';
+  }
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId));
   if (screenId === 'screenStart') { try { renderOwnerCard(); } catch (e) {} }   // keep the inventory on top up to date
   document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1));
@@ -534,6 +570,8 @@ function newBook() {
   ['coverPreview1', 'coverPreview2', 'backPreview', 'defectPreview'].forEach(id => $(id).removeAttribute('src'));
   $('defectPreview').classList.add('hidden');
   $('foundCard').innerHTML = '';
+  $('issueRow').classList.add('hidden'); $('issue').value = '';
+  setSeries(false, '', '');
   $('fallback').classList.add('hidden');
   ['isbn', 'title', 'author'].forEach(id => $(id).value = '');
   $('condition').value = 'Buono';
@@ -578,7 +616,36 @@ $('startButton').addEventListener('click', () => {
   newBook();
 });
 $('openListButton').addEventListener('click', () => { $('searchBox').value = ''; openList(); });
-$('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); openAdd(); });   // stays in Aggiungi
+$('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); if (!offerBoxLot()) openAdd(); });   // stays in Aggiungi
+// "Ho finito" with a box of several pieces: offer the whole box as one lot
+function offerBoxLot() {
+  if (session.mode !== 'many' || !session.box) return false;
+  const inBox = loadList().filter(x => String(x.box) === String(session.box) && !x.lotOf);
+  if (inBox.length < 2 || loadList().some(x => x.lotOf && String(x.box) === String(session.box))) return false;
+  const kind = { libri: 'libri', dischi: 'dischi' }[session.kind] || 'oggetti';
+  const sum = inBox.reduce((a, x) => a + (Number(x.price) || 0), 0);
+  $('blTitle').textContent = 'Scatola ' + session.box + ' finita: ' + inBox.length + ' ' + kind;
+  $('blText').textContent = 'Vuoi metterla in vendita anche tutta insieme, come lotto?' + (sum ? ' I prezzi singoli fanno ' + sum.toFixed(2).replace('.', ',') + ' €.' : '');
+  $('blPrice').value = sum ? String(Math.round(sum * 0.6)) : '';
+  show('screenBoxLot');
+  return true;
+}
+$('blNo').addEventListener('click', openAdd);
+$('blYes').addEventListener('click', () => {
+  const price = $('blPrice').value.trim().replace(',', '.');
+  if (price === '' || isNaN(Number(price))) { $('blPrice').focus(); return showMessage('Scrivi il prezzo della scatola intera.', true); }
+  const list = loadList(), inBox = list.filter(x => String(x.box) === String(session.box) && !x.lotOf);
+  const cats = {}; inBox.forEach(x => cats[x.category || 'libri'] = (cats[x.category || 'libri'] || 0) + 1);
+  const cat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0][0];
+  const kind = { libri: 'libri', dischi: 'dischi' }[cat] || 'oggetti';
+  list.push({ id: Date.now() * 1000 + 999, date: new Date().toISOString().slice(0, 10), box: session.box,
+    title: 'Scatola di ' + inBox.length + ' ' + kind + ' · lotto unico', author: inBox.slice(0, 4).map(x => x.title).join(', ') + (inBox.length > 4 ? '…' : ''),
+    category: cat, condition: 'Buono', price: price, cover: (inBox.find(x => x.cover) || {}).cover || '', pics: 0,
+    lotOf: inBox.map(x => String(x.id)), until: untilDate() });
+  saveList(list);
+  showMessage('Scatola ' + session.box + ' in vendita anche come lotto unico.');
+  openAdd();
+});
 const endLabel = () => $('endButton1').textContent = 'Ho finito';
 try { $('box').value = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
 // Aggiungi: one object (camera at once) or many (what, which box, then go)
@@ -698,8 +765,9 @@ async function autoScan() {
   if (!autoScanning || camStep !== 'back') return;
   try {
     const found = await detector.detect($('shootVideo'));
-    if (found.length && checkCode(found[0].rawValue).ok) {
-      seenIsbn = checkCode(found[0].rawValue).code;
+    const raw = found.length ? found[0].rawValue : '';
+    if (raw && (checkCode(raw).ok || /^977[0-9]{10}/.test(raw) || (session.kind === 'dischi' && /^[0-9]{8,14}$/.test(raw)))) {
+      seenIsbn = checkCode(raw).ok ? checkCode(raw).code : raw;
       $('shootNote').classList.remove('hidden');
     }
   } catch (e) {}
@@ -762,7 +830,9 @@ async function backTaken(image, knownIsbn) {
   showMessage(session.kind === 'dischi' ? 'Leggo il codice a barre del disco...' : 'Riconosco il libro dal retro...');
   const isbn = await isbnFromImage(image);
   if (isbn) return lookupAndFill(isbn);
-  showMessage('Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi o detta titolo e autore.', true);
+  showMessage(session.kind === 'dischi'
+    ? 'Non riesco a leggere il codice a barre del disco. Scrivi o detta i numeri sotto il codice a barre, oppure inquadralo dal vivo. Se non c\'è, scrivi artista e titolo.'
+    : 'Non riesco a leggere il codice dal retro. Scrivi o detta l\'ISBN, oppure inquadralo dal vivo. Se il libro non ha ISBN, scrivi o detta titolo e autore.', true);
   $('fallback').classList.remove('hidden');
 }
 $('backInput').addEventListener('change', async e => {
@@ -777,7 +847,8 @@ async function isbnFromImage(image) {
     if (!found.length) found = await detector.detect(image);
     const barcode = found.length ? found[0].rawValue : '';
     if (barcode && checkCode(barcode).ok) return checkCode(barcode).code;
-    if (barcode && session.kind === 'dischi') return barcode;   // records: any EAN/UPC, looked up on Discogs
+    if (session.kind === 'dischi') return barcode;   // records: any EAN/UPC, looked up on Discogs; no ISBN to read
+    if (/^977/.test(barcode)) return barcode;         // newsstand code (comics, magazines)
     showMessage('Leggo il numero ISBN stampato (qualche secondo)...');
     return await readIsbnText(resize(image, 1600));
   } catch (e) {
@@ -809,6 +880,7 @@ function rotateImage(dataUrl, degrees) {
 async function lookupAndFill(raw) {
   // records (or any barcode that is not a book): ask Discogs through the Ribello server
   const digits = wordsToDigits(raw).replace(/[^0-9]/g, '');
+  if (/^977[0-9]{10}/.test(digits)) return periodical(digits);
   const notBook = (digits.length === 12 || digits.length === 13) && !/^97[789]/.test(digits);
   if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
     const done = await lookupMusic(digits);
@@ -834,7 +906,82 @@ async function lookupAndFill(raw) {
     '<br><span style="color:#555">' + [clean(res.book.publisher), clean(res.book.year)].filter(Boolean).join(' · ') + '</span>' +
     (res.book.genre ? '<br><span class="tag">' + clean(res.book.genre) + '</span>' : '') + '</div></div>';
   showMessage('Trovato. Controlla e salva.');
+  const sr = seriesOf(res.book);
+  if (sr) setSeries(true, sr, 'Sembra parte di una serie. Hai anche altri numeri? Scrivili qui.');
   marketPrice(check.code, [res.book.title, res.book.author].filter(Boolean).join(' '));
+}
+
+// --- Collana / serie ------------------------------------------------------------------------
+// "Vol. 3", "n. 12", "Volume 2", "#4": the book is part of a series; Google also says so sometimes
+function seriesOf(b) {
+  const t = String(b.title || '');
+  const m = t.match(/^(.*?)[\s,.:\-–(]*(?:vol\.?|volume|n\.|nr\.?|numero|#|tomo|libro)\s*(\d+)\b/i);
+  if (m && m[1].trim().length > 1) return m[1].trim();
+  if (b.series) return t.replace(/\s*\d+\s*$/, '').trim();
+  return '';
+}
+function setSeries(on, name, hint) {
+  $('seriesOn').checked = on;
+  $('seriesBox').classList.toggle('hidden', !on);
+  if (name !== undefined) $('seriesName').value = name || '';
+  $('seriesHint').textContent = hint || '';
+  if (!on) { $('seriesMore').value = ''; document.querySelector('input[name=seriesHow][value=each]').checked = true; }
+  drawSeriesSum();
+}
+// "3, 5, 8-12" -> [3, 5, 8, 9, 10, 11, 12]
+function parseNumbers(t) {
+  const out = [];
+  String(t || '').replace(/\s+e\s+/gi, ',').split(/[,;\s]+/).forEach(p => {
+    const r = p.match(/^(\d+)\s*[-–]\s*(\d+)$/);
+    if (r) { const a = +r[1], b = +r[2]; if (b >= a && b - a < 200) for (let i = a; i <= b; i++) out.push(i); }
+    else if (/^\d+$/.test(p)) out.push(+p);
+  });
+  return [...new Set(out)].slice(0, 200);
+}
+// [3, 5, 8, 9, 10] -> "3, 5, 8-10"
+function formatNumbers(ns) {
+  const out = [];
+  for (let i = 0; i < ns.length; i++) {
+    let j = i; while (j + 1 < ns.length && ns[j + 1] === ns[j] + 1) j++;
+    out.push(j - i >= 2 ? ns[i] + '-' + ns[j] : j > i ? ns[i] + ', ' + ns[j] : String(ns[i])); i = j;
+  }
+  return out.join(', ');
+}
+function drawSeriesSum() {
+  const more = parseNumbers($('seriesMore').value);
+  const lot = document.querySelector('input[name=seriesHow]:checked').value === 'lot';
+  $('priceLabel').textContent = lot && more.length ? 'Prezzo del lotto intero, in euro' : 'Prezzo in euro';
+  $('seriesSum').textContent = !more.length ? '' : lot
+    ? 'Salvo un solo articolo: il lotto con questo e altri ' + more.length + (more.length === 1 ? ' numero.' : ' numeri.')
+    : 'Salvo questo e altri ' + more.length + (more.length === 1 ? ' articolo' : ' articoli') + ' separati, con la stessa foto e lo stesso prezzo.';
+}
+$('seriesOn').addEventListener('change', () => setSeries($('seriesOn').checked, $('seriesName').value || (current && current.book ? seriesOf(current.book) : ''), ''));
+$('seriesMore').addEventListener('input', drawSeriesSum);
+document.querySelectorAll('input[name=seriesHow]').forEach(r => r.addEventListener('change', drawSeriesSum));
+
+// --- Comics and magazines from the newsstand (code 977...) --------------------------------
+// The code says which series (ISSN), not the title: the title is written once, then remembered.
+function periodicals() { try { return JSON.parse(localStorage.getItem('ribello.periodicals')) || {}; } catch (e) { return {}; } }
+function periodical(code) {
+  const issn = code.slice(3, 10), addon = code.length > 13 ? code.slice(13).replace(/^0+/, '') : '';
+  const known = periodicals()[issn];
+  current.isbn = code.slice(0, 13); current.issn = issn; current.book = null; current.periodical = true;
+  $('isbn').value = current.isbn;
+  $('fallback').classList.add('hidden');
+  $('foundCard').innerHTML = '';
+  $('issueRow').classList.remove('hidden');
+  $('issue').value = addon;
+  if ($('category').value === '' || $('category').value === 'dischi') $('category').value = 'libri';
+  setSeries(true, known || '', 'Hai anche altri numeri di questa testata? Scrivili qui.');
+  if (known) {
+    $('title').value = known;
+    showMessage('Codice da edicola: è «' + known + '». Scrivi il numero e salva.');
+    if (!addon) setTimeout(() => $('issue').focus(), 50);
+  } else {
+    $('title').value = '';
+    showMessage('Codice da edicola (fumetto o rivista): la testata non la conosco ancora. Scrivi il titolo, per esempio Tex, e il numero. Dalla prossima volta la riconosco da solo.');
+    setTimeout(() => $('title').focus(), 50);
+  }
 }
 
 // --- Records: Discogs (through the Ribello server) ------------------------------------------
@@ -973,8 +1120,14 @@ $('defectInput').addEventListener('change', async e => {
 
 // --- Save / skip -------------------------------------------------------------
 $('saveButton').addEventListener('click', () => {
-  const title = $('title').value.trim();
+  let title = $('title').value.trim();
   if (!title) return showMessage('Manca il titolo: scrivilo tu, oppure cerca il libro con l\'ISBN.', true);
+  if (current.issn) {          // newsstand: remember the series, add the issue number
+    const base = title.replace(/\s+n\.?\s*\d+\s*$/i, '');
+    try { const p = periodicals(); p[current.issn] = base; localStorage.setItem('ribello.periodicals', JSON.stringify(p)); } catch (e) {}
+    const n = $('issue').value.replace(/[^0-9]/g, '').replace(/^0+/, '');
+    if (n) title = base + ' n. ' + n;
+  }
   stopScan();
   const b = current.book || {};
   const item = {
@@ -985,12 +1138,31 @@ $('saveButton').addEventListener('click', () => {
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
     cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length, until: untilDate()
   };
+  // collana / serie: the other numbers, one by one or as one lot
+  const sOn = $('seriesOn').checked, sName = sOn ? ($('seriesName').value.trim() || (current.periodical ? title.replace(/\s+n\.?\s*\d+\s*$/i, '') : '')) : '';
+  const more = sOn ? parseNumbers($('seriesMore').value) : [];
+  const asLot = more.length && document.querySelector('input[name=seriesHow]:checked').value === 'lot';
+  const extra = [];
+  if (sName) item.series = sName;
+  if (more.length) {
+    const base = sName || title.replace(/\s+n\.?\s*\d+\s*$/i, '');
+    const mine = (title.match(/(?:n\.|vol\.?|volume|numero|#)\s*(\d+)/i) || [])[1];
+    if (asLot) {
+      const all = [...new Set([...(mine ? [+mine] : []), ...more])].sort((x, y) => x - y);
+      item.lot = all;
+      item.title = base + ' · lotto di ' + (mine ? all.length : all.length + 1) + ' numeri (' + (mine ? '' : 'questo, ') + formatNumbers(all) + ')';
+    } else {
+      more.forEach((n, i) => extra.push({ ...item, id: item.id + i + 1, title: base + ' n. ' + n, isbn: current.periodical ? item.isbn : '',
+        author: item.author, back: '', defect: '', pics: 0, publisher: current.periodical ? item.publisher : '', year: '' }));
+    }
+  }
   savePhotos(item.id, (current.bigs || []).filter(Boolean));
   const list = loadList();
-  list.push(item);
+  list.push(item, ...extra);
   if (!saveList(list)) return showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true);
   newBook();
-  showMessage('Salvato: ' + title + '. Ora il prossimo libro.');
+  showMessage(extra.length ? 'Salvati: ' + title + ' e altri ' + extra.length + ' numeri. Ora il prossimo.'
+    : 'Salvato: ' + item.title + '. Ora il prossimo libro.');
 });
 $('skipButton').addEventListener('click', () => { stopScan(); newBook(); });
 
@@ -1058,19 +1230,26 @@ let lastSold = null;
 function sellNow(id) {
   const list = loadList(), item = list.find(x => String(x.id) === String(id));
   if (!item) return null;
-  const sold = loadSold();
-  sold.push({ id: item.id, title: item.title, author: item.author, isbn: item.isbn, box: item.box, price: item.price,
-              soldDate: new Date().toISOString().slice(0, 10) });
+  const sold = loadSold(), day = new Date().toISOString().slice(0, 10);
+  // a whole box sold as a lot: its pieces go too; a piece sold: the box lot no longer holds it
+  const ids = [String(item.id), ...(item.lotOf || [])];
+  const gone = list.filter(x => ids.includes(String(x.id)));
+  gone.forEach(x => sold.push({ id: x.id, title: x.title, author: x.author, isbn: x.isbn, box: x.box, price: x.id === item.id ? item.price : 0, soldDate: day }));
   saveSold(sold);
-  saveList(list.filter(x => x.id !== item.id));
-  lastSold = item;
+  const rest = list.filter(x => !ids.includes(String(x.id)))
+    .map(x => { if (!x.lotOf || !x.lotOf.includes(String(item.id))) return x;
+      const lotOf = x.lotOf.filter(i => i !== String(item.id));
+      return { ...x, lotOf, title: x.title.replace(/^Scatola di \d+/, 'Scatola di ' + lotOf.length) }; });
+  saveList(rest);
+  lastSold = { item, gone, before: list };
   return item;
 }
 function undoSold() {
   if (!lastSold) return;
   const it = lastSold; lastSold = null;
-  saveSold(loadSold().filter(x => x.id !== it.id));
-  const list = loadList(); list.push(it); saveList(list);
+  const ids = it.gone.map(x => String(x.id));
+  saveSold(loadSold().filter(x => !ids.includes(String(x.id))));
+  saveList(it.before);
 }
 let soldStream = null, soldScanning = false, soldCode = '';
 async function openSold() {
@@ -1321,10 +1500,10 @@ async function syncNow() {
   try {
     const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json().catch(() => ({}));
@@ -1445,7 +1624,7 @@ async function lookupBook(isbn) {
     v = g2.data && g2.data.items && g2.data.items[0] && g2.data.items[0].volumeInfo;
   }
   if (v) return { report, book: { title: v.title, author: (v.authors || []).join(', '), publisher: v.publisher, year: v.publishedDate,
-    coverUrl: v.imageLinks && v.imageLinks.thumbnail && v.imageLinks.thumbnail.replace('http:', 'https:'), genre: toGenre(v.categories) } };
+    coverUrl: v.imageLinks && v.imageLinks.thumbnail && v.imageLinks.thumbnail.replace('http:', 'https:'), genre: toGenre(v.categories), series: !!(v.seriesInfo && v.seriesInfo.volumeSeries) } };
   const o = await getJson('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&format=json&jscmd=data');
   const b = o.data && o.data['ISBN:' + isbn];
   report.push('Open Library: ' + describe(o, b ? 1 : 0));
@@ -1532,9 +1711,9 @@ async function goOnline(auto) {
   try {
     const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '',
+      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (r.status === 403 && auto) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a> e i tuoi oggetti andranno online.'; $('message').className = 'warning'; return; }
     if (r.status === 403) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>.'; $('message').className = 'warning'; return; }
@@ -1592,7 +1771,7 @@ function openPublish() {
   // who you are comes from "Il mio Ribello"
   $('whoCard').innerHTML = '<div class="ownerhead">' + avatarHtml(s.avatar, s.name, '') + '<div style="min-width:0">' +
     (s.name ? '<strong style="font-size:18px">' + esc(s.name) + '</strong>' : '<strong style="color:#b91c1c">Manca il tuo nome</strong>') +
-    (s.passion ? '<br>Appassionato di: ' + esc(s.passion) : '') +
+    (s.passion ? '<br>Esperto di: ' + esc(s.passion) : '') +
     '<br><span class="step">' + [s.whatsapp ? 'WhatsApp ✓' : '', s.telegram ? 'Telegram ✓' : ''].filter(Boolean).join(' · ') + '</span>' +
     '<br><a href="profilo.html" style="color:#c2410c">Modifica in 👤 Il mio Ribello →</a></div></div>';
   showStallCode();
@@ -1629,13 +1808,13 @@ $('publishButton').addEventListener('click', async () => {
   const secret = s.secret || newSecret();
   const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('publishButton').disabled = true;
   $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' articolo…' : ' articoli…');
   try {
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
+      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 403) {
       $('publishResult').textContent = 'Il codice "' + code + '" è già di un altro banco: cambia il nome.';
@@ -1684,9 +1863,11 @@ function profileHtml(p, isOwner, between) {
   return '<div class="profile">' +
     (okImg(p.avatar) ? avatarHtml(p.avatar, p.name, 'sm') : '<div class="namephoto" data-np="1"></div>') +
     '<h2 style="margin:0 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
-    (p.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(p.passion) + '</p>' : '') +
+    (p.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(p.passion) + '</p>' : '') +
+    (p.town ? '<p style="margin:2px 0"><strong>Comune:</strong> ' + esc(p.town) + '</p>' : '') +
+    (p.appraise ? '<p style="margin:2px 0">🔎 <strong>Disponibile a dare valutazioni</strong></p>' : '') +
     clearsHtml(p) +
-    (!isOwner && (p.markets || []).length ? '<h3 style="margin:10px 0 4px">Dove trovarlo</h3><ul class="where">' +
+    (!isOwner && (p.markets || []).length ? '<h3 style="margin:10px 0 4px">Dove mi puoi trovare</h3><ul class="where">' +
       p.markets.map(id => '<li><a href="mappa.html#mappa">' + esc(marketName(id)) + '</a></li>').join('') + '</ul>' : '') +
     (!isOwner && (wa || p.telegram) ? '<p style="margin:8px 0 0">Scrivi al venditore: ' +
       (wa ? '<a class="askbtn wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao, ho visto la tua scheda su Ribello.') + '">WhatsApp</a>' : '') +
@@ -1710,7 +1891,7 @@ function itemCard(b, wa) {
     '</div>';
 }
 // one sideways row per category, like Netflix
-// what the viewer likes (their own "Appassionato di") decides which rows come first
+// what the viewer likes (their own "Esperto di") decides which rows come first
 const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
   giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|vintage wear|giacc/,
   antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
@@ -1742,7 +1923,7 @@ function renderOwnerCard() {
   $('ownerCard').innerHTML = '<div class="ownerhead"><div class="avatarcol">' + avatarHtml(s.avatar, s.name, '') +
       '</div>' +
     '<div style="min-width:0"><h2 style="margin:4px 0 2px">' + esc(s.name || 'Il tuo banco') + '</h2>' +
-      (s.passion ? '<p style="margin:2px 0"><strong>Appassionato di:</strong> ' + esc(s.passion) + '</p>' : '') +
+      (s.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(s.passion) + '</p>' : '') +
       '<p class="step" style="margin:6px 0 0">' + (s.code ? '🟢 Il tuo inventario è online e si aggiorna da solo.'
         : s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p></div></div>' +
     '<button type="button" class="secondary invlink" id="manageList">📦 Inventario (' + local.items.length + ') →</button>';

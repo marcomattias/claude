@@ -56,7 +56,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v10)</p>
+<p class="step">Il mio Ribello (v12)</p>
 
 <!-- Who you are: what the others see next to your things -->
 <div class="setup">
@@ -68,12 +68,19 @@
   </div>
   <label class="flabel" for="pName">Nome (il tuo o quello del banco)</label>
   <input class="finput" id="pName" maxlength="60" placeholder="es. Mario Rossi">
-  <label class="flabel" for="pPassion">Appassionato di (facoltativo)</label>
+  <label class="flabel" for="pPassion">Esperto di (facoltativo)</label>
   <input class="finput" id="pPassion" maxlength="120" placeholder="es. monete, gialli, vinili">
+  <label class="flabel sw" for="pAppraise">🔎 Sei disponibile a dare valutazioni?
+    <input type="checkbox" id="pAppraise" class="ios"></label>
+  <label class="flabel" for="pTown">Comune di residenza</label>
+  <input class="finput" id="pTown" maxlength="60" placeholder="es. Assisi" autocomplete="address-level2">
   <label class="flabel" for="pWhatsapp">WhatsApp, per chi vuole chiederti qualcosa (facoltativo)</label>
   <input class="finput" id="pWhatsapp" inputmode="tel" placeholder="es. 333 1234567">
   <label class="flabel" for="pTelegram">Nome utente Telegram (facoltativo)</label>
   <input class="finput" id="pTelegram" placeholder="es. mariolibri" autocapitalize="off" autocorrect="off">
+  <label class="flabel">📷 Foto del tuo banco (fino a 3)</label>
+  <div id="stallShots" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"></div>
+  <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
   <label class="flabel sw" for="pClears" style="display:none">🚚 Fai sgomberi?
     <input type="checkbox" id="pClears" class="ios"></label>
   <div id="clearMore" class="hidden" style="display:none">
@@ -122,7 +129,7 @@ const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
 const CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
   antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
-// words in "Appassionato di" that point to a category
+// words in "Esperto di" that point to a category
 const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
   giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
   antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
@@ -215,7 +222,7 @@ $('mkChosen').addEventListener('click', e => {
   myMarkets = myMarkets.filter(x => x !== b.dataset.rm); drawChosen();
 });
 drawChosen();
-$('pName').value = me.name || ''; $('pPassion').value = me.passion || '';
+$('pName').value = me.name || ''; $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise;
 $('pWhatsapp').value = me.whatsapp || ''; $('pTelegram').value = me.telegram || '';
 $('pClears').checked = !!me.clears; $('pClearArea').value = me.clearArea || ''; $('pClearFir').checked = !!me.clearFir;
 $('clearMore').classList.toggle('hidden', !me.clears);
@@ -230,10 +237,29 @@ $('avatarInput').addEventListener('change', async e => {
   me.avatar = c.toDataURL('image/jpeg', 0.82);
   $('avatarBox').innerHTML = avatarHtml(me.avatar, $('pName').value);
 });
+// photos of the stall: shown on your public page ("Come ti vedono gli altri")
+me.stallPhotos = (me.stallPhotos || []).slice(0, 3);
+function drawShots() {
+  $('stallShots').innerHTML = me.stallPhotos.map((u, i) => '<span style="position:relative"><img src="' + u + '" alt="" style="height:90px;border-radius:8px;display:block">' +
+    '<button type="button" data-shot="' + i + '" aria-label="Togli" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:26px;height:26px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;cursor:pointer">✕</button></span>').join('') +
+    (me.stallPhotos.length < 3 ? '<label for="stallInput" class="linkbtn" style="cursor:pointer">＋ ' + (me.stallPhotos.length ? 'Aggiungi un\'altra foto' : 'Scegli o scatta una foto del banco') + '</label>' : '');
+}
+$('stallShots').addEventListener('click', e => { const i = e.target.dataset.shot; if (i === undefined) return; me.stallPhotos.splice(+i, 1); drawShots(); });
+$('stallInput').addEventListener('change', async e => {
+  for (const f of [...e.target.files].slice(0, 3 - me.stallPhotos.length)) {
+    const bmp = await createImageBitmap(f), k = Math.min(1, 800 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    let u = c.toDataURL('image/jpeg', 0.7); if (u.length > 190000) u = c.toDataURL('image/jpeg', 0.5);
+    me.stallPhotos.push(u);
+  }
+  e.target.value = ''; drawShots();
+});
+drawShots();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(),
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: $('pName').value.trim(), passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), appraise: $('pAppraise').checked, stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
     markets: myMarkets.slice(), clears: $('pClears').checked, clearArea: $('pClears').checked ? $('pClearArea').value.trim() : '', clearFir: $('pClears').checked && $('pClearFir').checked };
   saveSeller(s);
@@ -243,11 +269,11 @@ async function saveWho() {
   try { list = JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) {}
   const items = list.map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0, until: x.until || '' }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('whoMsg').textContent = 'Aggiorno il tuo banco online…';
   try {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     saveSeller({ ...loadSeller(), published: (await r.json()).updated });

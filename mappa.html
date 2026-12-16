@@ -160,7 +160,7 @@
 </head>
 <body>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v51)</p>
+  <p class="step">Mercatini (v52)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab" id="tabMap" style="display:none">Elenco</button>
@@ -775,7 +775,7 @@ function renderItems(m, query) {
     if ((words.length || shownCat) && !shown.length) return '';
     const links = askLinks(s, m, null);
     return '<div class="seller"><h3>' + clean(s.name) + '</h3>' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') +
-      (s.passion ? ' · Appassionato di: ' + clean(s.passion) : '') +
+      (s.passion ? ' · Esperto di: ' + clean(s.passion) : '') +
       ' · <a href="venditore.html?v=' + encodeURIComponent(s.seller) + '" style="color:#c2410c">Scheda del venditore</a>' +
       (links ? '<div style="margin-top:6px">Scrivi al venditore: ' + links + '</div>' : '') +
       '<div class="items">' + shown.map(b =>
@@ -1292,7 +1292,7 @@ async function runSearch(q) {
   if (ss.length === 1 && plain(ss[0].name).replace(/\s+/g, ' ').trim() === words.join(' ')) { location.href = 'venditore.html?v=' + encodeURIComponent(ss[0].seller); return; }
   document.getElementById('searchSellers').innerHTML = (ss.length ? '<h3>Venditori</h3>' : '') + ss.map(x =>
     '<div class="market" data-seller-open="' + clean(x.seller) + '"><strong>' + clean(x.name) + '</strong> · ' + x.items.length +
-    (x.items.length === 1 ? ' articolo' : ' articoli') + (x.passion ? '<br>Appassionato di: ' + clean(x.passion) : '') +
+    (x.items.length === 1 ? ' articolo' : ' articoli') + (x.passion ? '<br>Esperto di: ' + clean(x.passion) : '') +
     '<br>' + clean((x.markets || []).map(mname).join(', ')) + '</div>').join('');
   const nPlaces = ms.length + ps.length;
   info.textContent = (nPlaces ? nPlaces + (nPlaces === 1 ? ' luogo' : ' luoghi') + ' · ' : '') +
