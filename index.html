@@ -56,7 +56,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v21)</p>
+<p class="step">Home (v22)</p>
 
 <form id="searchForm" class="search">
   <input type="search" id="q" placeholder="Cerca libri, autori, mercatini…" autocomplete="off">
@@ -88,7 +88,7 @@ const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
 const CATS = { libri: '📚 Libri', dischi: '💿 Musica', film: '🎬 Film e DVD', giochi: '🎲 Giochi', abbigliamento: '👕 Abbigliamento',
   antiquariato: '🏺 Antiquariato', collezionismo: '🪙 Collezionismo', casa: '🏠 Arredamento e oggettistica', elettronica: '📺 Elettronica', sport: '🚲 Sport e hobby', altro: '📦 Altro' };
-// words in "Appassionato di" that point to a category
+// words in "Esperto di" that point to a category
 const INTEREST = { libri: /libr|romanz|fumett|letter|giall|poesi|saggi|manga/, dischi: /disc|vinil|cd|music|jazz|rock|lp/, film: /film|dvd|vhs|cinema|blu/,
   giochi: /gioc|videog|console|nintendo|playstation|lego|puzzle/, abbigliamento: /abbigl|vestit|moda|scarp|borse|giacc/,
   antiquariato: /antic|antiquar|mobil|modernariato/, collezionismo: /collez|monet|francob|figurin|cartolin|numismat/, casa: /casa|lampad|arred|design|ceramic|vetr|mobil/, elettronica: /elettron|tv|televis|radio|hi-?fi|stereo|computer|fotocamer/, sport: /sport|bici|cicl|sci\b|pesca|calcio|tennis|montagn|campegg/ };
@@ -150,7 +150,7 @@ function drawRows() {
   const rows = [['__new', mixed], ...(clear.length ? [['__clear', clear]] : []), ...Object.entries(groups).sort((a, b) => (like.includes(b[0]) - like.includes(a[0])) || b[1].length - a[1].length)];
   $('rows').innerHTML = rows.filter(([, l]) => l.length)
     .map(([k, list]) => '<h3 class="rowtitle"' + (k === '__clear' ? ' id="sgomberi"' : '') + '>' +
-      (k === '__new' ? '✨ Nuovi arrivi' : k === '__clear' ? '🧹 Sgomberi · via tutto' : (CATS[k] || k) + (like.includes(k) ? ' <span class="forme">★ per te</span>' : '')) + '</h3>' +
+      (k === '__new' ? '✨ Novità' : k === '__clear' ? '🧹 Sgomberi · via tutto' : (CATS[k] || k) + (like.includes(k) ? ' <span class="forme">★ per te</span>' : '')) + '</h3>' +
       '<div class="prow">' + list.map(x =>
         '<a class="card" href="venditore.html?v=' + encodeURIComponent(x.seller) + '&i=' + encodeURIComponent(x.id) + '">' +
         (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<img alt="">') +
@@ -167,7 +167,7 @@ function drawRows() {
       (okImg(c.avatar) ? '<img src="' + c.avatar + '" alt="">' : '<div class="ava">' + esc((c.name || '?')[0].toUpperCase()) + '</div>') +
       '<strong>' + esc(c.name) + '</strong>' + (c.area ? '<span class="who">' + esc(c.area) + '</span>' : '') +
       (c.fir ? '<br><span class="who">✓ formulario rifiuti</span>' : '') + '</a>').join('') + '</div>';
-    // right after the clearances row, or else right after "Nuovi arrivi"
+    // right after the clearances row, or else right after "Novità"
     const anchor = clear.length ? $('rows').querySelector('#sgomberi') : $('rows').querySelector('.rowtitle');
     if (anchor) anchor.nextElementSibling.insertAdjacentHTML('afterend', html);
     else $('rows').insertAdjacentHTML('afterbegin', html);
