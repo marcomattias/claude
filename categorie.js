@@ -42,7 +42,7 @@ window.RIBELLO_SUBS = {
   giochi: ['Giochi da tavolo', 'Lego', 'Modellismo', 'Trenini', 'Bambole'],
   abbigliamento: ['Vintage', 'Borse', 'Scarpe', 'Accessori', 'Uomo', 'Donna'],
   bambini: ['Vestiti', 'Passeggini', 'Giochi', 'Libri per bambini'],
-  casa: ['Modernariato', 'Design', 'Mobili antichi', 'Lampade', 'Ceramiche', 'Quadri', 'Tappeti'],
+  casa: ['Modernariato', 'Design', 'Sedie e tavoli', 'Mobili antichi', 'Lampade', 'Ceramiche', 'Quadri', 'Tappeti'],
   elettrodomestici: ['Cucina', 'Macchine da caffè', 'Macchine da cucire', 'Piccoli elettrodomestici'],
   elettronica: ["Radio d'epoca", 'Hi-fi', 'Telefoni', 'Computer', 'TV'],
   fotografia: ['Pellicola', 'Obiettivi', 'Digitali', 'Cineprese'],
@@ -51,4 +51,20 @@ window.RIBELLO_SUBS = {
   collezionismo: ['Monete', 'Francobolli', 'Figurine', 'Cartoline antiche', 'Banconote', 'Militaria'],
   gioielli: ['Orologi', 'Bigiotteria', 'Oro e argento', 'Vintage'],
   sport: ['Bici', 'Calcio', 'Montagna', 'Pesca', 'Palestra']
+};
+
+// suggestions while typing: «orologi» → Gioielli › Orologi, Antiquariato › Orologi; «quadro» → Arredamento › Quadri
+// returns up to 4 [categoryKey, subName or ''] — words are compared by their start (quadro ~ quadri)
+window.ribelloSuggest = text => {
+  const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const stem = w => w.length > 5 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w;
+  const words = plain(text).split(/[^a-z0-9]+/).filter(w => w.length >= 3).map(stem);
+  if (!words.length) return [];
+  // the position of the first word of the text that matches the name (-1: none): «quadro antico» → Quadri before Libri antichi
+  const at = name => { const ns = plain(name).split(/\s+/).map(stem).filter(n => n.length >= 3);
+    return words.findIndex(w => ns.some(n => n === w || (n.length >= 4 && w.length >= 4 && (n.startsWith(w) || w.startsWith(n))))); };
+  const out = [];
+  Object.entries(window.RIBELLO_SUBS || {}).forEach(([k, list]) => list.forEach(n => { const p = at(n); if (p >= 0) out.push([k, n, p]); }));
+  window.RIBELLO_CATS.forEach(c => { const p = at(c[3]); if (c[0] !== 'altro' && p >= 0 && !out.some(x => x[0] === c[0])) out.push([c[0], '', p + 0.5]); });
+  return out.sort((a, b) => a[2] - b[2]).slice(0, 4).map(x => [x[0], x[1]]);
 };

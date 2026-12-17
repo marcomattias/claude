@@ -81,6 +81,9 @@
   .subrow .step { color: #6d28d9 !important; }
   .subrow .like { border-color: #c4b5fd; color: #5b21b6; background: #fff; }
   .subrow .like.on { border-color: #7c3aed; background: #ede9fe; color: #5b21b6; font-weight: 700; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .suggest:empty { display: none; }
+  .suggest button { padding: 5px 10px; border-radius: 999px; border: 1px dashed #7c3aed; background: #f5f3ff; color: #5b21b6; font-size: 13px; font-family: inherit; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -98,7 +101,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v50)</p>
+<p class="step">Home (v51)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -107,6 +110,7 @@
   <div id="homeTabs" class="ftabs"><button type="button" data-tipo="articoli" class="on"><span>Articoli</span></button><button type="button" data-tipo="mercatini"><span>Mercatini</span></button><button type="button" data-tipo="espositori"><span>Espositori</span></button></div>
   <div class="search" style="margin:0"><input type="search" id="q" placeholder="Cerca articoli" autocomplete="off" ></div>
   <div id="searchMore" class="hidden">
+    <div id="homeSuggest" class="suggest"></div>     <!-- while you type: «orologi» → Gioielli › Orologi -->
     <div id="genreRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0"><button type="button" class="like on" data-genere="">Tutti i generi</button><button type="button" class="like" data-genere="usato">Usato</button><button type="button" class="like" data-genere="antiquariato">Antiquariato</button><button type="button" class="like" data-genere="collezionismo">Collezionismo</button><button type="button" class="like" data-genere="vintage">Vintage e modernariato</button><button type="button" class="like" data-genere="artigianato">Artigianato</button><button type="button" class="like" data-genere="hobbistica">Hobbistica</button></div>
     <div id="zoneRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
       <button type="button" class="like on" data-prov="">Tutte le zone</button><button type="button" class="like" data-prov="PG">Perugia</button><button type="button" class="like" data-prov="TR">Terni</button><button type="button" class="like" data-prov="AR">Arezzo</button>
@@ -178,6 +182,25 @@ const pickCat = e => {
   $('q').blur();
   if (k !== 'tutto' && next.includes(k) && $('homeSubs').lastElementChild) $('homeSubs').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
+// suggestions while typing: tap «Gioielli › Orologi» and the category and its sub-category are chosen
+function drawHomeSuggest() {
+  const sg = homeTipo === 'articoli' && window.ribelloSuggest ? ribelloSuggest($('q').value) : [];
+  const on = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
+  $('homeSuggest').innerHTML = sg.filter(([k, n]) => n ? !homeSubs.includes(k + ':' + n) : !on.includes(k))
+    .map(([k, n]) => '<button type="button" data-sg="' + k + '|' + n + '">' + RIBELLO_CAT[k][2] + (n ? ' › ' + n : '') + '</button>').join('');
+}
+$('q').addEventListener('input', drawHomeSuggest);
+$('homeSuggest').addEventListener('mousedown', e => e.preventDefault());
+$('homeSuggest').addEventListener('click', e => {
+  const b = e.target.closest('[data-sg]'); if (!b) return;
+  const [k, n] = b.dataset.sg.split('|');
+  const on = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
+  if (!on.includes(k)) on.push(k);
+  homeCat = on.join(','); $('catMsg').textContent = '';
+  document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', on.includes(x.dataset.cat)));
+  if (n && !homeSubs.includes(k + ':' + n)) homeSubs.push(k + ':' + n);
+  drawHomeSubs(); drawHomeSuggest();
+});
 // sub-categories: one row under the grid for each chosen category (monete, francobolli…)
 let homeSubs = [];
 function drawHomeSubs() {
