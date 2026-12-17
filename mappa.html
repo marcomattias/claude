@@ -203,12 +203,14 @@
   #zoom button { position: absolute; background: rgba(255,255,255,.9); color: #222; border: 0; border-radius: 50%; width: 44px; height: 44px; font-size: 22px; font-weight: 700; padding: 0; margin: 0; }
   #zoomX { top: 12px; right: 12px; } #zoomL { left: 8px; top: 50%; transform: translateY(-50%); } #zoomR { right: 8px; top: 50%; transform: translateY(-50%); }
   #zoom .hid { display: none; }
+  .asw { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 15px; }
+  .asw input { width: 20px; height: 20px; margin: 0; }
 </style>
 </head>
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v78)</p>
+  <p class="step">Mercatini (v80)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -279,6 +281,16 @@
     <p id="searchInfo" class="step"></p>
     <!-- keep this search: it goes into Acquisti → Ricerche salvate -->
     <button type="button" id="saveSearch" class="chip" style="display:none;margin:0 0 8px">⭐ Salva questa ricerca</button>
+    <!-- 📣 «Cerco…»: ask the sellers if someone has it at home (first version: the request is kept, it goes out when the bell alerts are on) -->
+    <button type="button" id="askSellers" class="chip" style="display:none;margin:0 0 8px;border-color:#7c3aed;color:#7c3aed">📣 Chiedi ai venditori</button>
+    <div id="cercoBox" style="display:none;border:1px solid #ddd6fe;background:#f5f3ff;border-radius:12px;padding:10px;margin:0 0 10px">
+      <p style="margin:0 0 6px"><strong>Cerchi «<span id="askWhat"></span>»: a chi lo chiediamo?</strong></p>
+      <label class="asw"><input type="radio" name="askTo" value="tutti" checked> A tutti i venditori</label>
+      <label class="asw"><input type="radio" name="askTo" value="zona"> A chi sta vicino a te</label>
+      <label class="asw"><input type="radio" name="askTo" value="categoria"> A chi si occupa di <span id="askCat">questa categoria</span></label>
+      <button type="button" id="askGo" style="margin-top:8px;background:#7c3aed;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px;font-weight:700">Manda la richiesta</button>
+      <p id="askMsg" class="step" style="margin:6px 0 0"></p>
+    </div>
     <div id="searchSellers"></div>
     <div id="searchMarkets"></div>
     <div id="searchItems" class="items"></div>
@@ -1534,7 +1546,7 @@ async function runSearch(q) {
   if (!words.length && !searchSubs.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere.'; return; }
   const hits = [];
   sellers.filter(sellerNear).forEach(s => s.items.forEach(b => {
-    const txt = [b.title, b.author, b.genre, b.isbn, b.format, b.kind, b.notes, b.note, (CATS[b.category] || [])[1]].join(' ');
+    const txt = [b.title, b.author, b.genre, b.isbn, b.format, b.sub, b.kind, b.notes, b.note, (CATS[b.category] || [])[1]].join(' ');
     if (inCat(b) && (!words.length || matchesAll(txt, words)) && (!searchSubs.length || searchSubs.some(x => subMatch(txt, x)))) hits.push([s, b]);
   }));
   info.textContent = hits.length ? hits.length + (hits.length === 1 ? ' articolo trovato' : ' articoli trovati') : 'nessun articolo trovato';
@@ -1552,7 +1564,30 @@ function drawSaveSearch() {
   const has = l.some(x => (typeof x === 'string' ? { q: x, cat: '' } : x).q.toLowerCase() === q.toLowerCase() && (x.cat || '') === searchCat && (x.tipo || 'articoli') === searchTipo);
   b.style.display = q.length > 1 || searchTipo !== 'articoli' ? '' : 'none';
   b.textContent = has ? '⭐ Salvata in Acquisti' : '⭐ Salva questa ricerca'; b.disabled = has;
+  // «Chiedi ai venditori»: articles only, when there is something written or a sub-category
+  const ask = document.getElementById('askSellers');
+  ask.style.display = searchTipo === 'articoli' && (q.length > 1 || searchSubs.length) ? '' : 'none';
+  if (ask.style.display === 'none') document.getElementById('cercoBox').style.display = 'none';
 }
+document.getElementById('askSellers').addEventListener('click', () => {
+  const box = document.getElementById('cercoBox'), open = box.style.display === 'none';
+  box.style.display = open ? '' : 'none';
+  const q = document.getElementById('globalSearch').value.trim();
+  document.getElementById('askWhat').textContent = [q].concat(searchSubs).filter(Boolean).join(', ');
+  const names = cats().map(k => (window.RIBELLO_CAT[k] || [])[1]).filter(Boolean);
+  document.getElementById('askCat').textContent = names.length ? names.join(', ') : 'questa categoria';
+  document.getElementById('askMsg').textContent = '';
+});
+document.getElementById('askGo').addEventListener('click', () => {
+  const to = (document.querySelector('input[name=askTo]:checked') || {}).value || 'tutti';
+  let l = []; try { l = JSON.parse(localStorage.getItem('ribello.asks')) || []; } catch (e) {}
+  const today = new Date().toISOString().slice(0, 10);
+  if (l.filter(x => x.date === today).length >= 3) { document.getElementById('askMsg').textContent = 'Oggi hai già fatto 3 richieste: riprova domani.'; return; }
+  l.unshift({ q: document.getElementById('globalSearch').value.trim(), cat: searchCat, subs: searchSubs.slice(), to, date: today });
+  try { localStorage.setItem('ribello.asks', JSON.stringify(l.slice(0, 50))); } catch (e) {}
+  // the alerts are not there yet: say it plainly
+  document.getElementById('askMsg').textContent = '📣 Richiesta segnata. Partirà appena gli avvisi della campanella saranno attivi.';
+});
 document.getElementById('saveSearch').addEventListener('click', () => {
   const q = document.getElementById('globalSearch').value.trim(); if (!q && searchTipo === 'articoli') return;
   let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}

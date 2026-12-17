@@ -204,11 +204,15 @@
   .boxpanel { border: 1px solid #fed7aa; background: #fff7ed; border-radius: 12px; padding: 10px; margin: 6px 0 10px; }
   .msw { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 15px; }
   .msw input { width: 20px; height: 20px; margin: 0; }
+  .subpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+  .subpick:empty { display: none; }
+  .subpick button { width: auto; margin: 0; padding: 5px 10px; font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid #c4b5fd; color: #5b21b6; background: #f5f3ff; }
+  .subpick button.on { border-color: #7c3aed; background: #ede9fe; font-weight: 700; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v147) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v148) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -351,6 +355,7 @@
       <option value="sport">Sport e hobby</option>
       <option value="altro">Altro</option>
     </select>
+    <div id="objCategorySubs" class="subpick"></div>     <!-- the sub-categories of the chosen category (optional, one) -->
     <label for="objCondition">Condizioni</label>
     <select id="objCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label for="objPrice">Prezzo in euro</label>
@@ -572,6 +577,7 @@
       <option value="sport">Sport e hobby</option>
       <option value="altro">Altro</option>
     </select>
+    <div id="editCategorySubs" class="subpick"></div>     <!-- the sub-categories of the chosen category (optional, one) -->
     <label for="editCondition">Condizioni</label>
     <select id="editCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <!-- price on the left, box on the right, one line -->
@@ -2149,6 +2155,7 @@ function openEdit(id) {
   $('editBox').value = item.box || '';
   $('editCondition').value = item.condition || 'Buono';
   $('editCategory').value = item.category || 'libri';
+  subPick.editCategory = item.sub || ''; drawSubPick('editCategory');
   $('editPrice').value = (item.price || '').replace('.', ',');
   drawEditPhotos(item); $('editPhotos').classList.add('hidden');
   $('editPublish').classList.toggle('hidden', !item.draft);
@@ -2194,7 +2201,7 @@ $('editSaveButton').addEventListener('click', () => {
   const item = list.find(x => x.id === editingId);
   if (!item) return backFromEdit();
   Object.assign(item, { title: title, author: $('editAuthor').value.trim(), box: $('editBox').value.trim() || item.box,
-                        category: $('editCategory').value, condition: $('editCondition').value, price: price });
+                        category: $('editCategory').value, sub: subPick.editCategory, condition: $('editCondition').value, price: price });
   saveList(list);
   backFromEdit();
   showMessage('Modifiche salvate: ' + title);
@@ -2206,7 +2213,7 @@ $('editPublish').addEventListener('click', () => {
   if (!$('editTitle').value.trim() || $('editTitle').value.trim() === 'Bozza senza titolo') return showMessage('Scrivi che cos\'è, poi mettilo in vendita.', true);
   if (!item.cover) return showMessage('Aggiungi almeno una foto con «Modifica foto».', true);
   item.title = $('editTitle').value.trim(); item.author = $('editAuthor').value.trim(); item.price = $('editPrice').value.trim().replace(',', '.');
-  item.category = $('editCategory').value; item.condition = $('editCondition').value; item.box = $('editBox').value.trim();
+  item.category = $('editCategory').value; item.sub = subPick.editCategory; item.condition = $('editCondition').value; item.box = $('editBox').value.trim();
   delete item.draft; saveList(list);
   backFromEdit(); showMessage('In vendita: ' + item.title);
 });
@@ -2277,7 +2284,7 @@ async function syncNow() {
   try {
     const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
       body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
@@ -2514,7 +2521,7 @@ async function goOnline(auto) {
   try {
     const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
       body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
@@ -2612,7 +2619,7 @@ $('publishButton').addEventListener('click', async () => {
   const secret = s.secret || newSecret();
   const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('publishButton').disabled = true;
   $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' articolo…' : ' articoli…');
   try {
@@ -2654,7 +2661,19 @@ function clean(t) {
 }
 // --- Seller profile: what buyers see, and the owner's preview -------------------------
 // the category menus (upload and edit) come from the same list
-document.querySelectorAll('#category, #editCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
+document.querySelectorAll('#category, #editCategory, #objCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
+// sub-categories under the category (Monete, Quadri, Vinili…): one, optional; tap again to remove
+const subPick = { objCategory: '', editCategory: '' };
+function drawSubPick(selId) {
+  const k = $(selId).value, list = (window.RIBELLO_SUBS || {})[k] || [];
+  if (!list.includes(subPick[selId])) subPick[selId] = '';
+  $(selId + 'Subs').innerHTML = list.map(n => '<button type="button" data-subpick="' + String(n).replace(/"/g, '&quot;') + '"' + (subPick[selId] === n ? ' class="on"' : '') + '>' + String(n).replace(/"/g, '&quot;') + '</button>').join('');
+}
+['objCategory', 'editCategory'].forEach(id => {
+  $(id).addEventListener('change', () => { subPick[id] = ''; drawSubPick(id); });
+  $(id + 'Subs').addEventListener('click', e => { const b = e.target.closest('[data-subpick]'); if (!b) return; subPick[id] = subPick[id] === b.dataset.subpick ? '' : b.dataset.subpick; drawSubPick(id); });
+  drawSubPick(id);
+});
 const PROFILE_CATS = Object.fromEntries(window.RIBELLO_CATS.map(c => [c[0], c[1] + ' ' + c[2]]));   // one list for all of Ribello (categorie.js)
 const okImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
 const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3265,7 +3284,7 @@ function saveObject(draft) {
   const list = loadList();
   list.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10),
     box, isbn: '', title: title || 'Bozza senza titolo', author: details, publisher: '', year: '', genre: '', dims: dims.some(Boolean) ? { w: dims[0], d: dims[1], h: dims[2] } : null,
-    category: $('objCategory').value, condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
+    category: $('objCategory').value, sub: subPick.objCategory, condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
     cover: (objPhotos[0] || {}).thumb || '', back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate(),
     ...(draft ? { draft: true } : {}) });
   if (objPhotos.length) savePhotos(list[list.length - 1].id, objPhotos.map(x => x.big));
