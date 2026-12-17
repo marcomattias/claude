@@ -58,6 +58,14 @@
   #bTable .acts .wa { display: inline-block; margin-right: 4px; }
   .light { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.15); }
   .light.green { background: #22c55e; } .light.yellow { background: #facc15; } .light.red { background: #ef4444; } .light.grey { background: #d1d5db; }
+  details.acc { border-bottom: 1px solid #eee; padding: 8px 2px; }     /* one line each; tap to open */
+  details.acc summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+  details.acc summary::-webkit-details-marker { display: none; }
+  details.acc .accname { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  details.acc[open] { background: #fdf0e4; border-radius: 12px; padding: 8px 10px; }
+  details.acc[open] summary { margin-bottom: 6px; }
+  .left { flex: none; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #eef2f7; color: #374151; }
+  .left.soon { background: #fed7aa; color: #9a3412; } .left.over { background: #fecaca; color: #991b1b; }
   .confpick { display: flex; flex-direction: column; gap: 6px; flex: 1; margin-left: 4px; }
   .confpick button { padding: 7px 8px !important; font-size: 14px; line-height: 1.2; }
   .confpick button { width: auto; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; font-weight: 700; }
@@ -66,7 +74,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v16) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mappa</a></p>
+<p class="step noprint">Organizzatore (v20) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -105,8 +113,10 @@
     </details>
   </section>
   <div class="noprint">
+  <div hidden>     <!-- no checking by hand: with 3 confirmations from local people a place goes on the map by itself -->
   <h2 style="margin-top:28px">Segnalazioni da controllare (<span id="nPending">0</span>)</h2>
   <div id="pending"></div>
+  </div>
   <h2 style="margin-top:28px">Già sulla mappa (<span id="nPlaces">0</span>)</h2>
   <div id="places"></div>
   <h2 style="margin-top:28px">Iscritti e periodo gratuito (<span id="nAccounts">0</span>)</h2>
@@ -235,14 +245,21 @@ async function loadAccounts() {
   if (status !== 200) return;
   $('nAccounts').textContent = d.accounts.length;
   const day = x => x ? new Date(x).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
-  $('accounts').innerHTML = d.accounts.length ? d.accounts.map(a => '<div class="card"><strong>' + clean(a.email) + '</strong>' +
+  // closed card: «Cognome Nome, Comune, Provincia» (the e-mail if the registration is not complete); tap to open the rest
+  const who = a => a.profile ? [(a.profile.last + ' ' + a.profile.first).trim(), a.profile.town, a.profile.prov].filter(Boolean).join(', ') : a.email;
+  // on the right: days left of the free period (orange in the last week, red when over)
+  const left = a => { const n = Math.ceil((Date.parse(a.until) - Date.now()) / 86400000);
+    return isNaN(n) ? '' : '<span class="left ' + (n < 0 ? 'over' : n <= 7 ? 'soon' : '') + '">' + (n < 0 ? 'scaduto' : n === 0 ? 'oggi' : n + ' gg') + '</span>'; };
+  const accs = d.accounts.slice().sort((x, y) => who(x).localeCompare(who(y), 'it', { sensitivity: 'base' }));
+  $('accounts').innerHTML = accs.length ? accs.map(a => '<details class="acc"><summary><span class="accname">' + clean(who(a)) + '</span>' + left(a) + '</summary>' +
+    '<div class="step">' + clean(a.email) + '</div>' +
     (a.seller ? ' · banco <a href="venditore.html#' + clean(a.seller) + '" style="color:#c2410c">' + clean(a.seller) + '</a>' : ' · <span class="step">non ancora online</span>') +
     (a.profile ? '<div>' + clean(a.profile.first + ' ' + a.profile.last) + ' · ' + (a.profile.seller ? ({ privato: 'privato', piva: 'P.IVA ' + clean(a.profile.vat), assoc: 'associazione, C.F. ' + clean(a.profile.cf) }[a.profile.kind] || '') : 'non vende') +
       '<br><span class="step">' + clean([a.profile.street, a.profile.zip, a.profile.town, a.profile.prov].filter(Boolean).join(', ')) + ' · WhatsApp ' + clean(a.profile.whatsapp) +
       (a.profile.newsletter ? ' · vuole le novità' : '') + '</span></div>' : '<div class="step">Registrazione non completata</div>') +
     '<div class="step">Dal ' + day(a.start) + ' · gratis fino al <strong>' + day(a.until) + '</strong>' + (Date.parse(a.until) < Date.now() ? ' (scaduto)' : '') + '</div>' +
     '<div style="display:flex;gap:8px;margin-top:6px">' + [[30, '+1 mese'], [90, '+3 mesi'], [180, '+6 mesi']].map(([n, t]) =>
-      '<button type="button" class="grey" data-acc="' + clean(a.email) + '" data-days="' + n + '" style="width:auto;padding:6px 12px;margin:0">' + t + '</button>').join('') + '</div></div>').join('')
+      '<button type="button" class="grey" data-acc="' + clean(a.email) + '" data-days="' + n + '" style="width:auto;padding:6px 12px;margin:0">' + t + '</button>').join('') + '</div></details>').join('')
     : '<p class="step">Ancora nessuno.</p>';
 }
 $('accounts').addEventListener('click', async e => {

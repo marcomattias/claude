@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ribello – I miei spazi</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: Inter, system-ui, -apple-system, sans-serif; color: #1f2937; }
+  body { display: flex; flex-direction: column; }
+  header { padding: 10px 12px 6px; }
+  header a.back { color: #c2410c; font-size: 24px; text-decoration: none; font-weight: 800; margin-right: 6px; }
+  h1 { display: inline; font-size: 20px; margin: 0; }
+  .sub { margin: 2px 0 0; font-size: 14px; color: #555; }
+  #map { flex: 1; min-height: 300px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #fdf0e4; border-top: 2px solid #c9946f; }
+  .bar button { padding: 9px 12px; border-radius: 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 15px; }
+  .bar button.main { background: #c2410c; color: #fff; }
+  .bar button:disabled { opacity: .35; }
+  .bar .count { margin-left: auto; font-weight: 800; }
+  .bar label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: 1 1 100%; }
+  .bar input[type=range] { flex: 1; }
+  .num { background: none; border: 0; box-shadow: none; color: #fff; font-weight: 800; font-size: 12px; padding: 0; text-shadow: 0 0 3px #000, 0 0 2px #000; }
+  .num::before { display: none; }
+  .hint { font-size: 13px; color: #7c5a43; flex: 1 1 100%; margin: 0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v1)</p>
+</header>
+<div id="map"></div>
+<div class="bar">
+  <button class="main" id="add">+ Spazio</button>
+  <button id="row">+ Fila di 10</button>
+  <button id="del" disabled>Elimina</button>
+  <span class="count" id="count">0 spazi</span>
+  <label id="rotWrap">Gira <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
+  <p class="hint" id="hint">Spazi da 5 × 2 metri. Tocca uno spazio per sceglierlo, trascinalo per spostarlo.</p>
+</div>
+<script>
+// The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
+// For now kept on this phone (localStorage); later on the server, linked to exhibitors and bookings.
+const MARKET = { id: 'bastia', lat: 43.0600006, lng: 12.5459915 };
+const KEY = 'ribello.spaces.' + MARKET.id, W = 5, D = 2;     // metres: front 5, depth 2
+const $ = id => document.getElementById(id);
+let spaces = [], sel = null;
+try { spaces = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spaces.map(({ n, lat, lng, a }) => ({ n, lat, lng, a })))); } catch (e) {} };
+
+const map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([MARKET.lat, MARKET.lng], 19);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
+
+// metres → degrees around the market
+const mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(MARKET.lat * Math.PI / 180));
+function corners(s) {
+  const r = s.a * Math.PI / 180, c = Math.cos(r), si = Math.sin(r);
+  return [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]].map(([x, y]) => [s.lat + (x * si + y * c) * mLat, s.lng + (x * c - y * si) * mLng]);
+}
+function draw(s) {
+  const on = s === sel;
+  const style = { color: on ? '#facc15' : '#fff', weight: on ? 3 : 1.5, fillColor: on ? '#f59e0b' : '#c2410c', fillOpacity: .55 };
+  if (!s.poly) {
+    s.poly = L.polygon(corners(s), style).addTo(map);
+    s.poly.bindTooltip(String(s.n), { permanent: true, direction: 'center', className: 'num' });
+    s.poly.on('mousedown touchstart', e => startDrag(s, e));
+    s.poly.on('click', e => { L.DomEvent.stop(e); pick(s); });
+  } else { s.poly.setLatLngs(corners(s)); s.poly.setStyle(style); }
+}
+function drawAll() { spaces.forEach(draw); $('count').textContent = spaces.length + (spaces.length === 1 ? ' spazio' : ' spazi'); }
+function pick(s) {
+  sel = s; $('del').disabled = !s; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
+  spaces.forEach(draw);
+}
+map.on('click', () => pick(null));
+const nextN = () => spaces.reduce((m, s) => Math.max(m, s.n), 0) + 1;
+function addAt(lat, lng, a) { const s = { n: nextN(), lat, lng, a }; spaces.push(s); draw(s); return s; }
+
+$('add').addEventListener('click', () => { const c = map.getCenter(); pick(addAt(c.lat, c.lng, Number($('rot').value))); drawAll(); save(); });
+// a row of 10 side by side, along the 5 m front, at the current angle (starts at the map centre or after the chosen one)
+$('row').addEventListener('click', () => {
+  const a = Number($('rot').value), r = a * Math.PI / 180;
+  let { lat, lng } = sel ? { lat: sel.lat + W * Math.sin(r) * mLat, lng: sel.lng + W * Math.cos(r) * mLng } : map.getCenter();
+  let last;
+  for (let i = 0; i < 10; i++) last = addAt(lat + i * W * Math.sin(r) * mLat, lng + i * W * Math.cos(r) * mLng, a);
+  pick(last); drawAll(); save();
+});
+$('del').addEventListener('click', () => {
+  if (!sel || !confirm('Eliminare lo spazio ' + sel.n + '?')) return;
+  map.removeLayer(sel.poly); spaces = spaces.filter(s => s !== sel); pick(null); drawAll(); save();
+});
+$('rot').addEventListener('input', () => {
+  $('rotVal').textContent = $('rot').value + '°';
+  if (sel) { sel.a = Number($('rot').value); draw(sel); save(); }
+});
+
+// drag a space with the finger (the map stays still meanwhile)
+let drag = null;
+function startDrag(s, e) {
+  pick(s); map.dragging.disable();
+  const p = e.latlng; drag = { s, dLat: s.lat - p.lat, dLng: s.lng - p.lng };
+  L.DomEvent.stop(e);
+}
+map.on('mousemove', e => { if (!drag) return; drag.s.lat = e.latlng.lat + drag.dLat; drag.s.lng = e.latlng.lng + drag.dLng; draw(drag.s); });
+const endDrag = () => { if (!drag) return; drag = null; map.dragging.enable(); save(); };
+map.on('mouseup', endDrag); document.addEventListener('touchend', endDrag); document.addEventListener('mouseup', endDrag);
+document.getElementById('map').addEventListener('touchmove', e => {
+  if (!drag) return; e.preventDefault();
+  const t = e.touches[0], ll = map.mouseEventToLatLng(t);
+  drag.s.lat = ll.lat + drag.dLat; drag.s.lng = ll.lng + drag.dLng; draw(drag.s);
+}, { passive: false });
+
+drawAll();
+if (spaces.length) map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.3), { maxZoom: 20 });
+</script>
+</body>
+</html>
