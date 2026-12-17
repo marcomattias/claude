@@ -24,13 +24,18 @@
   .bar input[type=range] { flex: 1; }
   .num { background: none; border: 0; box-shadow: none; color: #fff; font-weight: 800; font-size: 12px; padding: 0; text-shadow: 0 0 3px #000, 0 0 2px #000; }
   .num::before { display: none; }
+  .fixrow { flex: 1 1 100%; display: flex; gap: 8px; align-items: center; }
+  .fixrow label { flex: none; font-weight: 800; font-size: 14px; }
+  .fixrow input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 15px; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  .legend { flex: 1 1 100%; font-size: 13px; margin: 0; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 3px 0 8px; }
   .hint { font-size: 13px; color: #7c5a43; flex: 1 1 100%; margin: 0; }
 </style>
 </head>
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v1)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v2)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
@@ -39,17 +44,30 @@
   <button id="del" disabled>Elimina</button>
   <span class="count" id="count">0 spazi</span>
   <label id="rotWrap">Gira <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
+  <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
+  <p class="legend"><i style="background:#2563eb"></i>posto fisso <i style="background:#c2410c"></i>libero</p>
   <p class="hint" id="hint">Spazi da 5 × 2 metri. Tocca uno spazio per sceglierlo, trascinalo per spostarlo.</p>
 </div>
 <script>
 // The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
-// For now kept on this phone (localStorage); later on the server, linked to exhibitors and bookings.
+// Saved on the server (with the organiser key), and on this phone as a spare copy. Each space can have a fixed exhibitor.
 const MARKET = { id: 'bastia', lat: 43.0600006, lng: 12.5459915 };
 const KEY = 'ribello.spaces.' + MARKET.id, W = 5, D = 2;     // metres: front 5, depth 2
 const $ = id => document.getElementById(id);
 let spaces = [], sel = null;
 try { spaces = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(spaces.map(({ n, lat, lng, a }) => ({ n, lat, lng, a })))); } catch (e) {} };
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+let adminKey = ''; try { adminKey = localStorage.getItem('ribello.adminKey') || ''; } catch (e) {}
+const plain = () => spaces.map(({ n, lat, lng, a, fixed }) => ({ n, lat, lng, a, fixed: fixed || '' }));
+let saveT = null;
+// saved at once on the phone, and on the server a moment after the last change
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify(plain())); } catch (e) {}
+  clearTimeout(saveT); if (!adminKey) return;
+  saveT = setTimeout(() => fetch(API + '/admin/spaces/' + MARKET.id, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminKey }, body: JSON.stringify({ spaces: plain() }) })
+    .then(r => { $('hint').textContent = r.ok ? 'Salvato.' : 'Non riesco a salvare sul server (' + r.status + '): restano su questo telefono.'; })
+    .catch(() => { $('hint').textContent = 'Senza rete: gli spazi restano su questo telefono.'; }), 600);
+};
 
 const map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([MARKET.lat, MARKET.lng], 19);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
@@ -62,17 +80,19 @@ function corners(s) {
 }
 function draw(s) {
   const on = s === sel;
-  const style = { color: on ? '#facc15' : '#fff', weight: on ? 3 : 1.5, fillColor: on ? '#f59e0b' : '#c2410c', fillOpacity: .55 };
+  // blue = fixed exhibitor, orange = free for anyone; yellow edge = the chosen one
+  const style = { color: on ? '#facc15' : '#fff', weight: on ? 3 : 1.5, fillColor: s.fixed ? '#2563eb' : '#c2410c', fillOpacity: on ? .75 : .55 };
   if (!s.poly) {
     s.poly = L.polygon(corners(s), style).addTo(map);
-    s.poly.bindTooltip(String(s.n), { permanent: true, direction: 'center', className: 'num' });
+    s.poly.bindTooltip('', { permanent: true, direction: 'center', className: 'num' });
     s.poly.on('mousedown touchstart', e => startDrag(s, e));
     s.poly.on('click', e => { L.DomEvent.stop(e); pick(s); });
   } else { s.poly.setLatLngs(corners(s)); s.poly.setStyle(style); }
+  s.poly.setTooltipContent(String(s.n) + (s.fixed && map.getZoom() >= 20 ? '<br>' + s.fixed.split(' ')[0].replace(/[&<>"]/g, '') : ''));
 }
 function drawAll() { spaces.forEach(draw); $('count').textContent = spaces.length + (spaces.length === 1 ? ' spazio' : ' spazi'); }
 function pick(s) {
-  sel = s; $('del').disabled = !s; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
+  sel = s; $('del').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
 }
 map.on('click', () => pick(null));
@@ -92,6 +112,8 @@ $('del').addEventListener('click', () => {
   if (!sel || !confirm('Eliminare lo spazio ' + sel.n + '?')) return;
   map.removeLayer(sel.poly); spaces = spaces.filter(s => s !== sel); pick(null); drawAll(); save();
 });
+$('fixed').addEventListener('input', () => { if (!sel) return; sel.fixed = $('fixed').value.trim(); draw(sel); save(); });
+map.on('zoomend', () => spaces.forEach(draw));
 $('rot').addEventListener('input', () => {
   $('rotVal').textContent = $('rot').value + '°';
   if (sel) { sel.a = Number($('rot').value); draw(sel); save(); }
@@ -113,8 +135,23 @@ document.getElementById('map').addEventListener('touchmove', e => {
   drag.s.lat = ll.lat + drag.dLat; drag.s.lng = ll.lng + drag.dLng; draw(drag.s);
 }, { passive: false });
 
-drawAll();
-if (spaces.length) map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.3), { maxZoom: 20 });
+// the server copy wins when there is one; names of the registered people as suggestions for «Posto fisso di»
+async function boot() {
+  if (adminKey) {
+    const h = { Authorization: 'Bearer ' + adminKey };
+    try {
+      const r = await fetch(API + '/admin/spaces/' + MARKET.id, { headers: h });
+      if (r.ok) { const d = await r.json(); if (d.spaces.length) { spaces.forEach(s => s.poly && map.removeLayer(s.poly)); spaces = d.spaces; } }
+    } catch (e) {}
+    try {
+      const r = await fetch(API + '/admin/accounts', { headers: h });
+      if (r.ok) { const d = await r.json(); $('names').innerHTML = d.accounts.filter(a => a.profile).map(a => '<option value="' + (a.profile.last + ' ' + a.profile.first).replace(/"/g, '') + '">').join(''); }
+    } catch (e) {}
+  }
+  drawAll();
+  if (spaces.length) map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.3), { maxZoom: 20 });
+}
+boot();
 </script>
 </body>
 </html>
