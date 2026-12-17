@@ -50,7 +50,7 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v21)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v24)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
@@ -58,10 +58,12 @@
   <button id="lock" hidden>🔓 Blocca mappa</button>
   <button id="selMode">Seleziona</button>
   <button id="add">+ Spazio</button>
-  <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="10" aria-label="Quanti spazi nella fila"></span>
+  <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="" placeholder="es. 5" aria-label="Quanti spazi nella fila"></span>
   <span class="brk"></span>
   <button id="undo" disabled aria-label="Annulla l'ultima mossa">↶</button>
   <button id="multi" hidden>☐ Più spazi</button>
+  <button id="copy" disabled>Copia</button>
+  <button id="paste" disabled>Incolla</button>
   <button id="takeRow" disabled>Prendi la fila</button>
   <button id="takeAll">Prendi tutti</button>
   <button id="del" disabled>Elimina</button>
@@ -138,7 +140,7 @@ function pick(s, keep) {
   if (!multi || !s) group = new Set(s ? [s] : []); else group.add(s);
   sel = s; $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
-  $('takeRow').disabled = !s;
+  $('takeRow').disabled = !s; $('copy').disabled = !group.size;
   $('del').textContent = group.size > 1 ? 'Elimina ' + group.size : 'Elimina';
   if (typeof freeze === 'function') freeze();
 }
@@ -168,7 +170,7 @@ $('row').addEventListener('click', () => {
   const a = Number($('rot').value), r = a * Math.PI / 180, W = sizeW();
   // after the chosen space, or centred on the middle of the screen
   let { lat, lng } = sel ? { lat: sel.lat + W * Math.sin(r) * mLat, lng: sel.lng + W * Math.cos(r) * mLng } : map.getCenter();
-  const N = Math.max(1, Math.min(60, Math.floor(Number($('rowN').value)) || 10));
+  const N = Math.max(1, Math.min(60, Math.floor(Number($('rowN').value)) || 5));
   if (!sel) { lat -= (N - 1) / 2 * W * Math.sin(r) * mLat; lng -= (N - 1) / 2 * W * Math.cos(r) * mLng; }
   let last;
   const made = [];
@@ -194,7 +196,7 @@ $('undo').addEventListener('click', () => {
   $('undo').disabled = !past.length;
 });
 // choose several at once (a whole row, or everything): they move and turn together
-function takeAll(list) { if (!list.length) return; group = new Set(list); sel = list[list.length - 1]; pick(sel, true); group = new Set(list); spaces.forEach(draw); $('del').textContent = list.length > 1 ? 'Elimina ' + list.length : 'Elimina'; freeze(); }
+function takeAll(list) { if (!list.length) return; $('copy').disabled = false; group = new Set(list); sel = list[list.length - 1]; pick(sel, true); group = new Set(list); spaces.forEach(draw); $('del').textContent = list.length > 1 ? 'Elimina ' + list.length : 'Elimina'; freeze(); }
 // the whole row of the chosen space: the ones side by side with it (same angle, 5 m apart along the front), both ways
 function rowOf(s0) {
   const out = new Set([s0]); let grew = true;
@@ -216,6 +218,23 @@ function selOn(on) {
   freeze();
 }
 $('selMode').addEventListener('click', () => selOn(!multi));
+// the row box empties itself when you go into it (the old number stays as a hint), and comes back if you write nothing
+$('rowN').addEventListener('focus', () => { const v = $('rowN').value; if (v) { $('rowN').dataset.prev = v; $('rowN').placeholder = v; $('rowN').value = ''; } });
+$('rowN').addEventListener('blur', () => { if (!$('rowN').value && $('rowN').dataset.prev) $('rowN').value = $('rowN').dataset.prev; });
+// «Copia» keeps the chosen spaces; «Incolla» puts a copy right beside them (on the long side, a parallel row),
+// with new numbers and no fixed exhibitor, already chosen so you can drag it where it goes
+let clip = null;
+$('copy').addEventListener('click', () => { if (!group.size) return; clip = [...group].map(({ lat, lng, a, w, d }) => ({ lat, lng, a, w, d })); $('paste').disabled = false; $('hint').textContent = 'Copiati ' + clip.length + (clip.length === 1 ? ' spazio.' : ' spazi.'); });
+$('paste').addEventListener('click', () => {
+  if (!clip) return; remember();
+  const a0 = clip[0].a * Math.PI / 180, nx = -Math.sin(a0), ny = Math.cos(a0);     // across the row (the depth side)
+  const deep = Math.max(...clip.map(c => c.d || 2));
+  let k = 1, off;
+  const taken = (o) => clip.some(c => spaces.some(x => Math.hypot((x.lat - (c.lat + o * ny * mLat)) / mLat, (x.lng - (c.lng + o * nx * mLng)) / mLng) < Math.min(x.d || 2, c.d || 2) * 0.6));
+  do { off = k * deep; k++; } while (k < 60 && taken(off));
+  const made = clip.map(c => { const x = { n: nextN(), lat: c.lat + off * ny * mLat, lng: c.lng + off * nx * mLng, a: c.a, w: c.w, d: c.d }; spaces.push(x); draw(x); return x; });
+  selOn(true); takeAll(made); drawAll(); save();
+});
 $('takeRow').addEventListener('click', () => { if (sel) { const r = rowOf(sel); selOn(true); takeAll(r); } });
 $('takeAll').addEventListener('click', () => { if (spaces.length) { selOn(true); takeAll(spaces.slice()); } });
 $('clearAll').addEventListener('click', () => { if (spaces.length && confirm('Eliminare tutti i ' + spaces.length + ' spazi?')) removeSpaces(spaces.slice()); });
