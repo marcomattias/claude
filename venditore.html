@@ -169,9 +169,12 @@
   .invcol #addButton.open { border-radius: 0; }
   #startRow.addopen { margin-bottom: 0 !important; }     /* open: the two ways hang right under «Aggiungi», joined to it */
   #startRow.addopen + .addgroup { margin-top: 0; border-top-left-radius: 0; }
-  .ordcol { flex: 1; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }     /* right: Ordini, Prenotazioni under it */
+  .ordcol { flex: 1; display: flex; flex-direction: column; gap: 0; margin-top: 8px; align-self: stretch; }     /* right: Ordini with Prenotazioni joined under it, the same halves as Inventario / Aggiungi */
+  .ordcol #ordersButton { border-radius: 12px 12px 0 0; }
+  .ordcol #bookingsButton { flex: 1; border-radius: 0 0 12px 12px; border-top: 0; }
+  .ordcol #ordersButton.open { background: #c2410c; color: #fff; }
   .ordcol .addbtn.small { margin: 0; flex: none; }
-  .ordcol #bookingsButton { padding: 8px 6px; font-size: 15px; }
+  .ordcol #bookingsButton { padding: 6px; font-size: 17px; }
   .ordcol #bookingsButton.open { background: #c2410c; color: #fff; }
   #myBookings.hidden { display: none; }
   /* the categories under a box («Mobili oggetti grandi» / «Libri, dischi…»): choose one and the camera opens */
@@ -327,11 +330,17 @@
   label small.mag { display: block; max-width: 120px; white-space: normal; font-weight: 400; font-size: 11px; color: #7c5a43; line-height: 1.1; }     /* under Scatola / Lotto: where you keep it */
   .otile .sub .mycat { display: inline-block; font-weight: 800; color: #7c3aed; animation: mycat 0.9s ease-in-out 3; }     /* your category: pulses 3 times, then stays */
   @keyframes mycat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  body.substart h1 > .backbox { display: none; }
+  body.inlineadd #coverBack, body.inlineorders #ordersBack { display: none; }
+  body.inlineorders #screenOrders > h2 { display: none; }     /* the camera on the first page: no second arrow */
+  body.inlineadd #screenCover { margin-top: 10px; }
+  button.backbox { font-size: 22px; padding: 0; margin: 0 0 8px; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
-  <h1>Vendite</h1>
-  <p class="step">Vendite (v227) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
+  <p class="step">Vendite (v229)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -367,7 +376,7 @@
 
   <!-- Orders: buyers who asked to bring a piece to a market day -->
   <section id="screenOrders" class="screen">
-    <button class="link" id="ordersBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="ordersBack" aria-label="Indietro">&larr;</button>
     <h2 style="margin-bottom:4px">Ordini</h2>
     <p class="step" style="margin:0 0 8px">Chi ti ha chiesto di portare qualcosa al mercatino.</p>
     <div id="ordersList"><p class="step">Carico…</p></div>
@@ -375,7 +384,7 @@
 
   <!-- Sold at the stall: scan the barcode or search, one tap takes it out (with undo) -->
   <section id="screenSold" class="screen">
-    <button class="link" id="soldBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="soldBack" aria-label="Indietro">&larr;</button>
     <h2 style="margin-bottom:4px">Venduto</h2>
     <p class="step" style="margin:0 0 8px">Inquadra il codice a barre, oppure cerca l'oggetto.</p>
     <div id="soldCamBox" class="soldcam"><video id="soldVideo" playsinline muted></video><span id="soldCamNote">Inquadra il codice a barre</span></div>
@@ -401,7 +410,7 @@
   </section>
 
   <section id="screenAdd" class="screen">
-    <button class="link" id="addBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="addBack" aria-label="Indietro">&larr;</button>
     <h2 style="margin-bottom:8px">Aggiungi</h2>
     <input type="checkbox" id="recSwitch" class="hidden" checked>
     <!-- clearance: a house, a garage, a box of books... everything must go by a date -->
@@ -441,7 +450,7 @@
 
   <!-- Single object (no barcode): photos, automatic recognition, or written by hand -->
   <section id="screenObject" class="screen">
-    <button class="link" id="objBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="objBack" aria-label="Indietro">&larr;</button>
     <p class="step" style="margin:0"><span class="bookLabel"></span></p>
     <div id="objForm">
     <div class="thumbs" id="objPreview"></div>
@@ -516,7 +525,7 @@
 
   <!-- My inventory: rows per category; a category opens its list -->
   <section id="screenInventory" class="screen">
-    <button class="link" id="invBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="invBack" aria-label="Indietro">&larr;</button>
     <h2 style="margin-bottom:2px">Il mio inventario</h2>
     <p id="invSummary" class="step" style="margin-top:0"></p>
     <!-- sold: search here and tick the piece (each item also has its own Venduto button) -->
@@ -534,7 +543,7 @@
 
   <!-- 2. Photo 1: cover -->
   <section id="screenCover" class="screen">
-    <button class="link" id="coverBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="coverBack" aria-label="Indietro">&larr;</button>
     <p class="step"><span class="bookLabel"></span> · <span id="coverStep">Foto 1 di 2</span></p>
     <div id="coverCam"></div>
     <label class="banco small" for="coverInput" id="coverIphone">Passa alla fotocamera dell'iPhone</label>
@@ -544,7 +553,7 @@
 
   <!-- 3. Photo 2: back (used to recognise the book) -->
   <section id="screenBack" class="screen">
-    <button class="link" id="backTop" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="backTop" aria-label="Indietro">&larr;</button>
     <p class="step"><span class="bookLabel"></span> · Foto 2 di 2</p>
     <div class="thumbs"><img id="coverPreview1" alt="Copertina"></div>
     <div id="backCam"></div>
@@ -648,7 +657,7 @@
 
   <!-- 5. List -->
   <section id="screenList" class="screen">
-    <button class="link" id="listTopBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="listTopBack" aria-label="Indietro">&larr;</button>
     <h2 id="listTitle">Il mio inventario</h2>
     <p id="listSummary"></p>
     <label for="searchBox">Cerca nel catalogo</label>
@@ -676,7 +685,7 @@
 
   <!-- 6. Edit one saved book -->
   <section id="screenPublish" class="screen">
-    <button class="link" id="publishTopBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="publishTopBack" aria-label="Indietro">&larr;</button>
     <h2>Metti online</h2>
     <p class="step">Chi ti cerca vede chi sei, dove trovarti e i tuoi oggetti. Il numero della scatola resta solo tuo.</p>
     <div id="whoCard" class="ownerbox" style="margin:0 0 8px"></div>
@@ -694,7 +703,7 @@
   </section>
 
   <section id="screenEdit" class="screen">
-    <button class="link" id="editTopBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <button type="button" class="backbox" id="editTopBack" aria-label="Indietro">&larr;</button>
     <div class="edithead"><div style="flex:none;text-align:center"><img id="editCover" alt="Foto"><br><button type="button" class="link" id="editPhotoBtn" style="margin:2px 0 0;font-size:13px">📷 Modifica foto</button></div>
       <div><input id="editTitle" placeholder="Titolo" aria-label="Titolo" class="edittitle">
       <input id="editAuthor" placeholder="Autore" aria-label="Autore"></div></div>
@@ -814,6 +823,7 @@ let current = null;   // the book being loaded right now
 
 // --- Screens --------------------------------------------------------------
 function show(screenId) {
+  document.body.classList.toggle('substart', screenId !== 'screenStart');     // inside a screen: its own ← back, not the Home one
   if (screenId === 'screenDetails') {   // records: barcode and artist instead of ISBN and author
     let disc = false;
     try { disc = session.kind === 'dischi'; } catch (e) {}
@@ -826,7 +836,22 @@ function show(screenId) {
     $('authorLabel').textContent = disc ? 'Artista' : 'Autore';
     $('author').placeholder = disc ? 'Scrivi o detta l\'artista' : 'Scrivi o detta l\'autore';
   }
-  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId));
+  // started from a box on the first page: the camera opens right there, under the categories (same page)
+  if (screenId !== 'screenCover' && screenId !== 'screenAdd') inlineAdd = false;     // screenAdd: passed through for a moment
+  if (screenId !== 'screenOrders') { inlineOrders = false; $('ordersButton').classList.remove('open'); }
+  // Ordini: it opens under the buttons, on the same page (like Aggiungi and Prenotazioni)
+  if (screenId === 'screenOrders' && inlineOrders) {
+    if ($('screenOrders').parentNode !== $('screenStart')) $('addGroup').after($('screenOrders'));
+    document.body.classList.remove('substart'); document.body.classList.add('inlineorders');
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === 'screenOrders' || s.id === 'screenStart'));
+    return;
+  }
+  document.body.classList.remove('inlineorders');
+  const inline = screenId === 'screenCover' && inlineAdd;
+  if (inline && $('screenCover').parentNode !== $('addGroup')) $('addGroup').appendChild($('screenCover'));
+  if (!inline && screenId !== 'screenCover' && $('screenCover').parentNode === $('addGroup')) { $('addGroup').after($('screenCover')); }
+  document.body.classList.toggle('inlineadd', inline); document.body.classList.toggle('substart', screenId !== 'screenStart' && !inline);
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId || (inline && s.id === 'screenStart')));
   if (screenId === 'screenStart') { try { renderOwnerCard(); } catch (e) {} }   // keep the inventory on top up to date
   document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1));
   showMessage('');
@@ -1066,7 +1091,7 @@ function drawTileCats() {
 }
 $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) drawTileCats(); });
 // touch a box: its categories open under it; choose one and the camera opens with it
-let tileMode = '', pickedCat = '';
+var tileMode = '', pickedCat = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
 const TILE_OFF = { single: ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'], many: ['elettrodomestici'] };
 function openTileCats(mode) {
   const same = tileMode === mode && !$('tileCats').classList.contains('hidden');
@@ -1082,7 +1107,8 @@ $('startMany').addEventListener('click', () => openTileCats('many'));
 $('tileCats').addEventListener('click', e => {
   const b = e.target.closest('[data-tilecat]'); if (!b) return;
   pickedCat = b.dataset.tilecat; $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
-  openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = '';
+  inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = '';
+  setTimeout(() => $('screenCover').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 });
 $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
@@ -2401,9 +2427,21 @@ function drawOrders() {
       }).join('');
   }).join('');
 }
-async function openOrders() { show('screenOrders'); $('ordersList').innerHTML = '<p class="step">Carico…</p>'; await loadOrders(); drawOrders(); }
+// the three menus on the first page open one at a time, under the buttons (a cascade, no page change)
+function closeMenus(keep) {
+  if (keep !== 'add' && !$('addGroup').classList.contains('hidden')) { $('addGroup').classList.add('hidden'); $('addButton').classList.remove('open'); $('startRow').classList.remove('addopen'); if (inlineAdd) { closeCamera && closeCamera(); show('screenStart'); } }
+  if (keep !== 'book') { $('myBookings').classList.add('hidden'); $('bookingsButton').classList.remove('open'); }
+  if (keep !== 'orders' && inlineOrders) show('screenStart');
+}
+async function openOrders() {
+  if (inlineOrders) { show('screenStart'); return; }     // tapped again: it closes
+  closeMenus('orders'); inlineOrders = true; $('ordersButton').classList.add('open');
+  show('screenOrders'); $('ordersList').innerHTML = '<p class="step">Carico…</p>'; await loadOrders(); drawOrders();
+}
 $('ordersButton').addEventListener('click', openOrders);
 $('ordersBack').addEventListener('click', () => show('screenStart'));
+$('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) closeMenus('add'); });
+$('bookingsButton').addEventListener('click', () => { if ($('myBookings').classList.contains('hidden')) closeMenus('book'); });     // runs before the toggle: about to open
 $('ordersList').addEventListener('click', async e => {
   const b = e.target.closest('[data-ost]'); if (!b) return;
   const s = loadSeller(); b.disabled = true;
@@ -3344,7 +3382,7 @@ async function openPublicProfile(code) {
   try { const r = await fetch(API + '/catalog/' + encodeURIComponent(code)); p = await r.json(); } catch (e) { p = null; }
   if (!p || !p.updated) { box.innerHTML = '<p>Questa scheda non esiste o non è ancora pubblicata.</p>'; return; }
   const own = loadSeller().code === code;
-  box.innerHTML = '<button class="link" id="pubBack" style="margin:0 0 8px">&larr; ' + (own ? 'Torna al tuo profilo' : 'Indietro') + '</button>' +
+  box.innerHTML = '<button type="button" class="backbox" id="pubBack" aria-label="' + (own ? 'Torna al tuo profilo' : 'Indietro') + '">&larr;</button>' +
     profileHtml(p, false, '<div id="shotsArea">' + bancoHtml(p) + '</div>' + itemsHtml(p, own ? [] : interestCats(loadSeller().passion))) +
     '<div id="pSheet" class="psheet"><div class="pcard" id="pCard"></div></div>';
   // photos of the stall at the last markets, newest first
