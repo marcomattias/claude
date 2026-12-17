@@ -66,9 +66,9 @@
   .frow.boxlot > label + input + label { margin-left: 10px; }
   .newnums { justify-content: flex-end; margin-top: 4px; }
   .newnums button { border-color: #c2410c; color: #c2410c; font-size: 13px; padding: 4px 10px; }
-  .forrow { display: flex; gap: 6px; margin: 0 0 8px; }     /* «Del singolo pezzo» / «Della scatola» */
-  .salerow .forrow button { min-height: 0; flex: 1; margin: 0; padding: 10px 4px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }     /* stile Banco, like the rest */
-  .salerow .forrow button.on { background: #c2410c; color: #fff; }
+  .forrow { display: flex; gap: 8px; margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1.5px dashed #c9946f; }     /* «Del singolo pezzo» / «Della scatola» */
+  .salerow .forrow button { min-height: 0; flex: 1; margin: 0; padding: 10px 4px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #6d28d9; border: 2px solid #7c3aed; }     /* stile Banco, like the rest */
+  .salerow .forrow button.on { background: #7c3aed; color: #fff; }
   .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; }   /* above the camera: the shutter button does not cover it */
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
@@ -241,7 +241,8 @@
   .subpick button.on { border-color: #7c3aed; background: #ede9fe; font-weight: 700; }
   .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
   .suggest:empty { display: none; }
-  .suggest button { width: auto; margin: 0; padding: 7px 12px; border-radius: 12px; border: 2px solid #7c3aed; background: #fff; color: #6d28d9; font-size: 14px; font-weight: 700; }     /* category suggestions: small stile Banco, violet */
+  .suggest button { width: auto; margin: 0; padding: 7px 12px; border-radius: 12px; border: 2px solid #16a34a; background: #fff; color: #15803d; font-size: 14px; font-weight: 700; }     /* category suggestions: small stile Banco, green */
+  .suggest.newnums button { border-color: #7c3aed; color: #6d28d9; }     /* «Nuova scatola» «Nuovo lotto»: violet, like Singolo pezzo / Scatola / Lotto */
   .catgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 6px; margin: 4px 0 2px; }
   .catgrid button { width: auto; margin: 0; padding: 7px 4px; font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #333; }
   .catgrid button.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
@@ -287,7 +288,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v196) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v202) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -848,6 +849,7 @@ function placeObjForm(underCamera) {
     $('measures').classList.add('big');
     $('dictateMsg').textContent = ''; $('dictate').classList.remove('on'); $('noDims').classList.remove('on');
     $('objGuess').textContent = '';
+    $('objSuggest').innerHTML = ''; if ($('coinFound')) $('coinFound').innerHTML = '';     // no suggestions left over from the previous piece
     showObjPhotos();
     $('endButton1').classList.add('hidden');
   } else {
@@ -2874,7 +2876,7 @@ function clean(t) {
 document.querySelectorAll('#category, #editCategory, #objCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
 // sub-categories under the category (Monete, Quadri, Vinili…): one, optional; tap again to remove
 // «Come lo vendi»: under each price. Fixed price (default), Offerta libera or Asta until a date, Regalo (price 0)
-const SALE = [['fisso', 'Prezzo fisso'], ['offerta', 'Offerta libera'], ['asta', 'Asta'], ['regalo', 'Regalo']];
+const SALE = [['fisso', 'Prezzo fisso'], ['offerta', 'Via tutto'], ['asta', 'Asta'], ['regalo', 'Regalo']];
 const PRICE_OF = { obj: 'objPrice', det: 'price', edit: 'editPrice' };
 const saleState = { obj: { t: 'fisso', u: '' }, det: { t: 'fisso', u: '' }, edit: { t: 'fisso', u: '' } };
 // many pieces: price and way of selling can be for the single piece or for the whole box
@@ -2902,7 +2904,7 @@ function saleText(b) {
   const pr = b.price != null && b.price !== '' && Number(b.price) > 0 ? esc(String(b.price).replace('.', ',')) + ' €' : '';
   const till = b.saleUntil ? esc(b.saleUntil.split('-').reverse().slice(0, 2).join('/')) : '';
   if (b.saleType === 'regalo') return 'Regalo';
-  if (b.saleType === 'offerta') return 'Offerta libera' + (pr ? ' da ' + pr : '') + (till ? '<br><span style="font-size:13px;font-weight:400">fino al ' + till + '</span>' : '');
+  if (b.saleType === 'offerta') return 'Via tutto' + (pr ? ' da ' + pr : '') + (till ? '<br><span style="font-size:13px;font-weight:400">entro il ' + till + '</span>' : '');
   if (b.saleType === 'asta') return 'Asta' + (pr ? ' da ' + pr : '') + (till ? '<br><span style="font-size:13px;font-weight:400">chiude il ' + till + '</span>' : '');
   return pr;
 }
@@ -2915,9 +2917,9 @@ function drawSale(k) {
   box.innerHTML = (k === 'edit' && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px">' + boxSaleNote(k) + '</p>' : '') + (multi ? '<div class="forrow">' + [['pezzo', 'Singolo pezzo'], ['scatola', 'Scatola'], ['lotto', 'Lotto']].map(([v, n]) =>
       '<button type="button" data-salefor="' + v + '"' + ((saleFor[k] || 'pezzo') === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
       (!forBox && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px;text-align:center">' + boxSaleNote(k) + ' Questo pezzo ha anche il suo prezzo.</p>' : '') +
-      (forBox ? '<p class="step" style="margin:0 0 6px;text-align:center">' + (bx ? 'Vale per tutto ' + (isLot ? 'il lotto ' : 'il contenuto della scatola ') + esc(bx) + ': i pezzi si vendono insieme.' : 'Scrivi qui sotto il numero ' + lotWord + '.') + '</p>' : '') : '') +
+      (forBox ? '<p class="step" style="margin:0 0 6px;text-align:center">' + (bx ? 'Vale per tutto ' + (isLot ? 'il contenuto del lotto ' : 'il contenuto della scatola ') + esc(bx) + ': i pezzi si vendono insieme.' : 'Scrivi qui sotto il numero ' + lotWord + '.') + '</p>' : '') : '') +
     '<div class="chips">' + SALE.map(([v, n]) => '<button type="button" data-salet="' + v + '"' + (st.t === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
-    (dated ? '<div class="until"><span>' + (st.t === 'asta' ? 'L\'asta chiude il' : 'Offerte fino al') + '</span><input type="date" data-saleu value="' + st.u + '" min="' + inDays(1) + '"></div>' : '');
+    (dated ? '<div class="until"><span>' + (st.t === 'asta' ? 'L\'asta chiude il' : 'Entro il') + '</span><input type="date" data-saleu value="' + st.u + '" min="' + inDays(1) + '"></div>' : '');
   // the price box: «Prezzo» for Prezzo fisso, «Base d'asta» for Asta; none for Offerta libera and Regalo
   const pr = $(PRICE_OF[k]), showPrice = st.t === 'fisso' || st.t === 'asta';
   const lab = { obj: document.querySelector('label[for=objPrice]'), det: $('priceLabel'), edit: document.querySelector('label[for=editPrice]') }[k];
@@ -2961,7 +2963,7 @@ function takeBoxSale(k, item) {
 function boxSaleNote(k) {
   const one = (key, word, n) => { const b = n && boxSales()[key]; if (!b) return '';
     const how = { fisso: b.price ? b.price.replace('.', ',') + ' €' : 'prezzo fisso', offerta: 'offerta libera', asta: 'asta' + (b.price ? ' da ' + b.price.replace('.', ',') + ' €' : ''), regalo: 'regalo' }[b.t] || '';
-    return word + ' ' + esc(n) + ': ' + how + ' tutto insieme' + (b.u && b.t !== 'regalo' && b.t !== 'fisso' ? ', fino al ' + b.u.split('-').reverse().slice(0, 2).join('/') : '') + '.'; };
+    return word + ' ' + esc(n) + ': ' + how + ' tutto insieme' + (b.u && b.t !== 'regalo' && b.t !== 'fisso' ? (b.t === 'offerta' ? ', entro il ' : ', fino al ') + b.u.split('-').reverse().slice(0, 2).join('/') : '') + '.'; };
   return [one(boxOf(k), 'Scatola', boxOf(k)), one('L' + lotOf(k), 'Lotto', lotOf(k))].filter(Boolean).join(' ');
 }
 ['objBox', 'detBox', 'editBox', 'objLot', 'detLot', 'editLot'].forEach(id => $(id) && $(id).addEventListener('input', () => {
