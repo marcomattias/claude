@@ -19,6 +19,10 @@
   .bar button { padding: 9px 12px; border-radius: 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 15px; }
   .bar button.main { background: #c2410c; color: #fff; }
   .bar button:disabled { opacity: .35; }
+  .rowpick { display: inline-flex; align-items: center; gap: 4px; }
+  .rowpick input { width: 52px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  .sizepick { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
+  .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   .bar .count { margin-left: auto; font-weight: 800; }
   .bar label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: 1 1 100%; }
   .bar input[type=range] { flex: 1; }
@@ -35,30 +39,36 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v2)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v7)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
+  <button id="undo" disabled aria-label="Annulla l'ultima mossa">↶</button>
   <button class="main" id="add">+ Spazio</button>
-  <button id="row">+ Fila di 10</button>
+  <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="10" aria-label="Quanti spazi nella fila"></span>
   <button id="del" disabled>Elimina</button>
+  <button id="delRow" disabled>Elimina fila</button>
+  <button id="clearAll">Svuota</button>
   <span class="count" id="count">0 spazi</span>
+  <span class="sizepick">Misura <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
   <label id="rotWrap">Gira <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
   <p class="legend"><i style="background:#2563eb"></i>posto fisso <i style="background:#c2410c"></i>libero</p>
-  <p class="hint" id="hint">Spazi da 5 × 2 metri. Tocca uno spazio per sceglierlo, trascinalo per spostarlo.</p>
+  <p class="hint" id="hint">Scegli la misura, poi aggiungi spazi o file. Tocca uno spazio per sceglierlo, trascinalo per spostarlo.</p>
 </div>
 <script>
 // The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
 // Saved on the server (with the organiser key), and on this phone as a spare copy. Each space can have a fixed exhibitor.
 const MARKET = { id: 'bastia', lat: 43.0600006, lng: 12.5459915 };
-const KEY = 'ribello.spaces.' + MARKET.id, W = 5, D = 2;     // metres: front 5, depth 2
+const KEY = 'ribello.spaces.' + MARKET.id;
+// the size is the organiser's: front × depth in metres, for new spaces and for the chosen one
+const sizeW = () => Math.max(1, Math.min(30, Number($('sizeW').value) || 5)), sizeD = () => Math.max(1, Math.min(30, Number($('sizeD').value) || 3));
 const $ = id => document.getElementById(id);
 let spaces = [], sel = null;
 try { spaces = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 let adminKey = ''; try { adminKey = localStorage.getItem('ribello.adminKey') || ''; } catch (e) {}
-const plain = () => spaces.map(({ n, lat, lng, a, fixed }) => ({ n, lat, lng, a, fixed: fixed || '' }));
+const plain = () => spaces.map(({ n, lat, lng, a, w, d, fixed }) => ({ n, lat, lng, a, w: w || 5, d: d || 2, fixed: fixed || '' }));
 let saveT = null;
 // saved at once on the phone, and on the server a moment after the last change
 const save = () => {
@@ -76,6 +86,7 @@ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/
 const mLat = 1 / 111320, mLng = 1 / (111320 * Math.cos(MARKET.lat * Math.PI / 180));
 function corners(s) {
   const r = s.a * Math.PI / 180, c = Math.cos(r), si = Math.sin(r);
+  const W = s.w || 5, D = s.d || 2;
   return [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]].map(([x, y]) => [s.lat + (x * si + y * c) * mLat, s.lng + (x * c - y * si) * mLng]);
 }
 function draw(s) {
@@ -92,28 +103,61 @@ function draw(s) {
 }
 function drawAll() { spaces.forEach(draw); $('count').textContent = spaces.length + (spaces.length === 1 ? ' spazio' : ' spazi'); }
 function pick(s) {
-  sel = s; $('del').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
+  if (s) { $('sizeW').value = s.w || 5; $('sizeD').value = s.d || 2; }
+  sel = s; $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
 }
 map.on('click', () => pick(null));
 const nextN = () => spaces.reduce((m, s) => Math.max(m, s.n), 0) + 1;
-function addAt(lat, lng, a) { const s = { n: nextN(), lat, lng, a }; spaces.push(s); draw(s); return s; }
+function addAt(lat, lng, a) { const s = { n: nextN(), lat, lng, a, w: sizeW(), d: sizeD() }; spaces.push(s); draw(s); return s; }
 
-$('add').addEventListener('click', () => { const c = map.getCenter(); pick(addAt(c.lat, c.lng, Number($('rot').value))); drawAll(); save(); });
-// a row of 10 side by side, along the 5 m front, at the current angle (starts at the map centre or after the chosen one)
+$('add').addEventListener('click', () => { remember(); const c = map.getCenter(); pick(addAt(c.lat, c.lng, Number($('rot').value))); drawAll(); save(); });
+// a row of N side by side (the organiser picks how many), along the 5 m front, at the current angle (starts at the map centre or after the chosen one)
 $('row').addEventListener('click', () => {
-  const a = Number($('rot').value), r = a * Math.PI / 180;
+  remember();
+  const a = Number($('rot').value), r = a * Math.PI / 180, W = sizeW();
+  // after the chosen space, or centred on the middle of the screen
   let { lat, lng } = sel ? { lat: sel.lat + W * Math.sin(r) * mLat, lng: sel.lng + W * Math.cos(r) * mLng } : map.getCenter();
+  const N = Math.max(1, Math.min(60, Math.floor(Number($('rowN').value)) || 10));
+  if (!sel) { lat -= (N - 1) / 2 * W * Math.sin(r) * mLat; lng -= (N - 1) / 2 * W * Math.cos(r) * mLng; }
   let last;
-  for (let i = 0; i < 10; i++) last = addAt(lat + i * W * Math.sin(r) * mLat, lng + i * W * Math.cos(r) * mLng, a);
+  for (let i = 0; i < N; i++) last = addAt(lat + i * W * Math.sin(r) * mLat, lng + i * W * Math.cos(r) * mLng, a);
   pick(last); drawAll(); save();
+  map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.2), { maxZoom: 20 });     // all the spaces on screen
 });
 $('del').addEventListener('click', () => {
   if (!sel || !confirm('Eliminare lo spazio ' + sel.n + '?')) return;
+  remember();
   map.removeLayer(sel.poly); spaces = spaces.filter(s => s !== sel); pick(null); drawAll(); save();
 });
+$('fixed').addEventListener('focus', () => { if (sel) remember(); });
 $('fixed').addEventListener('input', () => { if (!sel) return; sel.fixed = $('fixed').value.trim(); draw(sel); save(); });
 map.on('zoomend', () => spaces.forEach(draw));
+// ↶ one move back: a copy of the spaces before every change (up to 50)
+const past = [];
+function remember() { past.push(JSON.stringify(plain())); if (past.length > 50) past.shift(); $('undo').disabled = false; }
+$('undo').addEventListener('click', () => {
+  if (!past.length) return;
+  spaces.forEach(s => map.removeLayer(s.poly)); spaces = JSON.parse(past.pop()); pick(null); drawAll(); save();
+  $('undo').disabled = !past.length;
+});
+// the whole row of the chosen space: the ones side by side with it (same angle, 5 m apart along the front), both ways
+function rowOf(s0) {
+  const out = new Set([s0]); let grew = true;
+  const dist = (p, q) => Math.hypot((p.lat - q.lat) / mLat, (p.lng - q.lng) / mLng);
+  while (grew) { grew = false;
+    for (const s of spaces) if (!out.has(s) && Math.abs(s.a - s0.a) < 1 && [...out].some(o => Math.abs(dist(o, s) - (s0.w || 5)) < 0.6)) { out.add(s); grew = true; } }
+  return [...out];
+}
+function removeSpaces(list) { remember(); list.forEach(s => map.removeLayer(s.poly)); spaces = spaces.filter(s => !list.includes(s)); pick(null); drawAll(); save(); }
+$('delRow').addEventListener('click', () => {
+  if (!sel) return; const row = rowOf(sel);
+  if (confirm('Eliminare la fila di ' + row.length + (row.length === 1 ? ' spazio' : ' spazi') + '?')) removeSpaces(row);
+});
+$('clearAll').addEventListener('click', () => { if (spaces.length && confirm('Eliminare tutti i ' + spaces.length + ' spazi?')) removeSpaces(spaces.slice()); });
+['sizeW', 'sizeD'].forEach(id => { $(id).addEventListener('focus', () => { if (sel) remember(); });
+  $(id).addEventListener('input', () => { if (sel) { sel.w = sizeW(); sel.d = sizeD(); draw(sel); save(); } }); });
+$('rot').addEventListener('pointerdown', () => { if (sel) remember(); });
 $('rot').addEventListener('input', () => {
   $('rotVal').textContent = $('rot').value + '°';
   if (sel) { sel.a = Number($('rot').value); draw(sel); save(); }
@@ -122,7 +166,7 @@ $('rot').addEventListener('input', () => {
 // drag a space with the finger (the map stays still meanwhile)
 let drag = null;
 function startDrag(s, e) {
-  pick(s); map.dragging.disable();
+  pick(s); remember(); map.dragging.disable();
   const p = e.latlng; drag = { s, dLat: s.lat - p.lat, dLng: s.lng - p.lng };
   L.DomEvent.stop(e);
 }
