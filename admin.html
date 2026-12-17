@@ -52,7 +52,15 @@
   .limrow input { width: 90px; margin: 0; padding: 8px 10px; font-size: 20px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   .limrow .step { flex-basis: 100%; margin: 0; font-size: 13px; color: #7c5a43; }
   #bTable .nc { width: 28px; text-align: center; padding-left: 2px; padding-right: 2px; }
-  #bTable .who { width: 38%; }
+  #bTable .who { width: auto; padding-left: 2px; }     /* the name right next to its number */
+  #bTable .nr { width: 22px; padding-right: 2px; color: #6b7280; }
+  #bTable .pres { width: 64px; }
+  #bTable .presbox { width: 22px; height: 22px; accent-color: #16a34a; margin: 0; }
+  #bTable .okbtn { padding: 4px 10px; font-size: 13px; margin: 4px 0 0; width: auto; }
+  .bsum p { margin: 10px 0 6px; font-size: 16px; }
+  .rentcard { display: flex; gap: 8px; }
+  .rentcard div { flex: 1; text-align: center; background: #fdf0e4; border: 2px solid #c9946f; border-radius: 12px; padding: 8px 4px; font-size: 14px; }
+  .rentcard b { display: block; font-size: 24px; color: #1f2937; }
   #bTable tfoot td { border-top: 2px solid #c9946f; font-weight: 700; }
   #bTable .acts { background: #fdf0e4; }
   #bTable .acts button { padding: 5px 10px; font-size: 13px; margin: 2px 4px 2px 0; width: auto; }
@@ -77,7 +85,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v26) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Organizzatore (v28) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -104,7 +112,8 @@
     </div>
     <h3 id="bHead"></h3>
     <p id="bTotals"></p>
-    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="printonly">Presente</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="nc pres">Pagato</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+    <div id="bSum" class="bsum"></div>     <!-- the summary at the foot: confirmed, bookings, rentals -->
     <div class="row noprint">
       <button id="bPrint">Stampa l'elenco</button>
       <button class="grey" id="bReload" hidden>Aggiorna</button>
@@ -192,7 +201,7 @@ async function loadBookings() {
   const sum = {}; active.forEach(b => Object.entries(b.rentals || {}).forEach(([k, n]) => sum[k] = (sum[k] || 0) + n));
   const cash = active.reduce((s, b) => s + total(b), 0);
   const present = active.filter(b => b.status === 'present').length;
-  $('bTotals').textContent = active.length + (active.length === 1 ? ' espositore' : ' espositori') + (present ? ' · presenti ' + present : '') +
+  $('bTotals').textContent = active.length + (active.length === 1 ? ' espositore' : ' espositori') + (present ? ' · pagati ' + present : '') +
     (Object.keys(sum).length ? ' · noleggio: ' + rentText(sum) : '') + ' · incasso previsto ' + cash + ' €'
     + (d.limit ? (active.length >= d.limit ? ' · TUTTO ESAURITO: prenotazioni chiuse' : ' · posti liberi ' + (d.limit - active.length) + ' di ' + d.limit) : '');
   const msg = encodeURIComponent('Ciao, sono Marco del Car Boot Sale Umbria: ci sei ' + DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' a Bastia? Rispondi sì o no, grazie!');
@@ -202,35 +211,29 @@ async function loadBookings() {
     (x.surname + ' ' + x.name).localeCompare(y.surname + ' ' + y.name, 'it', { sensitivity: 'base' }));
   const LIGHT = { confirmed: 'green', present: 'green', booked: 'yellow', absent: 'red', cancelled: 'grey' };
   const num = (b, k) => (b.rentals || {})[k] || '';
-  const openRows = [...document.querySelectorAll('#bTable tr.actrow:not([hidden])')].map(r => r.dataset.id);     // keep open what was open
-  $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) => {
-    const phone = (b.phone || '').replace(/[^0-9]/g, '');
-    const wa = phone ? '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/' + (phone.length <= 10 ? '39' + phone : phone) + '?text=' + msg + '">WhatsApp</a>' : '';
-    return '<tr class="' + b.status + '" data-id="' + b.id + '"><td>' + (i + 1) + '</td><td class="who"><strong class="tapname">' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
-      (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') + (b.by === 'organizer' ? '<br><small>a mano</small>' : '') + (b.cancelledBy === 'exhibitor' ? '<br><small>disdetto</small>' : '') + '</td>' +
+  // one line each: number, name (left, close to the number), B R O, the light, and «Presente» to tick on the morning
+  // (the WhatsApp, Presente/Assente/Cancella buttons are gone: only «Conferma» stays, under the name, while waiting)
+  $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) =>
+    '<tr class="' + b.status + '" data-id="' + b.id + '"><td class="nr">' + (i + 1) + '</td><td class="who"><strong>' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
+      (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') + (b.cancelledBy === 'exhibitor' ? '<br><small>disdetto</small>' : '') +
+      (b.status === 'booked' ? '<br><button class="okbtn noprint" data-s="confirmed">Conferma</button>' : '') + '</td>' +
       '<td class="nc">' + num(b, 'brandina') + '</td><td class="nc">' + num(b, 'rella') + '</td><td class="nc">' + num(b, 'ombrellone') + '</td>' +
       '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
-      '<td class="printonly">☐</td></tr>' +
-      // the actions stay folded: tap the name to open them on a line of their own
-      '<tr class="actrow noprint" data-id="' + b.id + '" hidden><td></td><td colspan="5" class="acts">' + wa +
-      (b.status === 'booked' ? '<button data-s="confirmed">Conferma</button>' : '') +
-      (b.status !== 'present' && b.status !== 'cancelled' ? '<button data-s="present">Presente</button>' : '') +
-      (b.status !== 'absent' && b.status !== 'cancelled' ? '<button class="grey" data-s="absent">Assente</button>' : '') +
-      (b.status !== 'cancelled' ? '<button class="grey" data-s="cancelled">Cancella</button>' : '<button class="grey" data-s="booked">Ripristina</button>') +
-      '</td></tr>';
-  }).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
-  openRows.forEach(id => { const r = document.querySelector('#bTable tr.actrow[data-id="' + id + '"]'); if (r) r.hidden = false; });
-  // totals at the bottom: rentals of the active bookings, and how many are confirmed
+      '<td class="nc pres">' + (b.status === 'cancelled' ? '' : '<input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Pagato">') + '</td></tr>'
+  ).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
+  $('bTable').querySelector('tfoot').innerHTML = '';
+  // the summary: confirmed and bookings, then a small card with the rentals
   const conf = active.filter(b => b.status === 'confirmed' || b.status === 'present').length;
-  $('bTable').querySelector('tfoot').innerHTML = list.length ? '<tr><td></td><td><strong>Totale</strong></td><td class="nc">' + (sum.brandina || 0) + '</td><td class="nc">' + (sum.rella || 0) + '</td><td class="nc">' + (sum.ombrellone || 0) + '</td><td></td><td class="printonly"></td></tr>' +
-    '<tr><td></td><td colspan="5"><span class="light green"></span> Confermati: <strong>' + conf + '</strong> di ' + active.length + (active.length - conf ? ' · <span class="light yellow"></span> in attesa: ' + (active.length - conf) : '') + '</td><td class="printonly"></td></tr>' : '';
+  $('bSum').innerHTML = list.length ? '<p><span class="light green"></span> Confermati: <strong>' + conf + '</strong> &nbsp;·&nbsp; Prenotazioni: <strong>' + active.length + '</strong>' + (active.some(b => b.status === 'present') ? ' &nbsp;·&nbsp; Pagati: <strong>' + active.filter(b => b.status === 'present').length + '</strong>' : '') + '</p>' +
+    '<div class="rentcard"><div><b>' + (sum.brandina || 0) + '</b>Brandine</div><div><b>' + (sum.rella || 0) + '</b>Relle</div><div><b>' + (sum.ombrellone || 0) + '</b>Ombrelloni</div></div>' : '';
 }
 // the list keeps itself up to date: every 30 seconds while the page is on screen, and when you come back to it
 setInterval(() => { if (document.visibilityState === 'visible' && $('panel').style.display !== 'none' && !document.querySelector('details[open] input:focus')) loadBookings(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('panel').style.display !== 'none') loadBookings(); });
 $('bTable').addEventListener('click', async e => {
-  const nm = e.target.closest('td.who');
-  if (nm) { const r = nm.closest('tr').nextElementSibling; if (r && r.classList.contains('actrow')) r.hidden = !r.hidden; return; }
+  // «Pagato»: the tick on the morning of the market, when they pay (kept as «present»; untick: back to confirmed)
+  const pb = e.target.closest('[data-pres]');
+  if (pb) { await api('/admin/bookings/' + MARKET + '/' + $('bDate').value + '/' + pb.dataset.pres + '/' + (pb.checked ? 'present' : 'confirmed'), 'POST'); loadBookings(); return; }
   const b = e.target.closest('button[data-s]');
   if (!b) return;
   const id = b.closest('tr').dataset.id;

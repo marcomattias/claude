@@ -32,7 +32,7 @@ window.RIBELLO_COLUMNS = [
 ];
 // buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 7 rows)
 // the same grid everywhere: each category always in its own column (left: libri, fumetti, musica…; right: abbigliamento, fai da te, sport…)
-window.ribelloCatGrid = (cell, off) => window.RIBELLO_COLUMNS.map(col => {
+window.ribelloCatGrid = (cell, off, cols) => (cols || window.RIBELLO_COLUMNS).map(col => {     // cols: a different layout for one place (e.g. big objects)
   const a = col.filter(k => !(off || []).includes(k)).map(cell);     // left out: the others move up, each stays in its own column
   while (a.length < 7) a.push('<span class="catgap"></span>');
   return a.join('');

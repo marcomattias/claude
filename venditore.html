@@ -299,7 +299,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v217) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v220) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -504,7 +504,7 @@
     <button class="link" id="coverBack" style="margin:0 0 6px">&larr; Indietro</button>
     <p class="step"><span class="bookLabel"></span> · <span id="coverStep">Foto 1 di 2</span></p>
     <div id="coverCam"></div>
-    <label class="banco small" for="coverInput">Passa alla fotocamera dell'iPhone</label>
+    <label class="banco small" for="coverInput" id="coverIphone">Passa alla fotocamera dell'iPhone</label>
     <input type="file" id="coverInput" accept="image/*" capture="environment" class="hidden">
     <button class="link" id="endButton1">Ho finito</button>
   </section>
@@ -729,7 +729,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
-<script src="categorie.js?v=68"></script>
+<script src="categorie.js?v=69"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -1038,7 +1038,7 @@ $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
   Object.assign(session, { mode: 'single', kind: '', box: '', basePrice: '', rec: readRec() });
   try { session.cat = localStorage.getItem('ribello.lastBigCat') || 'casa'; session.sub = ''; session.subFor = {}; } catch (e) { session.cat = 'casa'; }
-  session.askCat = true;     // the camera opens only once the category is chosen
+  session.askCat = false;     // the camera opens at once (the category can be changed above it)
   const pc = profileCat(['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento']);
   if (pc) { session.cat = pc; session.askCat = false; }     // «Di cosa hai tanti pezzi?» in the profile: that one, camera at once
   newBook();
@@ -1054,7 +1054,7 @@ $('chooseMany').addEventListener('click', () => {
   if (session.cat && (SUB_KIND[session.cat + ':' + session.sub] || CAT_KIND[session.cat] || 'altro') !== session.kind) { session.cat = ''; session.sub = ''; session.subFor = {}; }
   let lastBox = ''; try { lastBox = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
   Object.assign(session, { mode: 'many', rec: readRec(), box: lastBox, basePrice: '' });
-  session.askCat = true;     // the camera opens only once the category is chosen
+  session.askCat = false;     // the camera opens at once (the category can be changed above it)
   const pc = profileCat(['elettrodomestici']);
   if (pc) { session.cat = pc; session.kind = CAT_KIND[pc] || 'altro'; session.sub = ''; session.subFor = {}; session.askCat = false; }
   newBook();
@@ -1193,7 +1193,9 @@ function drawDiscFmt() {
   // closed: only the chosen category («Libri ▾»); tap it and the 18 open, choose one and they close again
   $('kindBar').classList.toggle('closed', !kindOpen);
   $('kindBar').innerHTML = kindOpen
-    ? window.ribelloCatGrid(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', off)     // same places as in the Home
+    ? window.ribelloCatGrid(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', off,
+        // big objects: the left and right columns are short, so Elettrodomestici goes top left and Fotografia top right (4 · 4 · 4)
+        session.mode === 'single' ? (c => [['elettrodomestici'].concat(c[0]), c[1].filter(k => k !== 'elettrodomestici' && k !== 'fotografia'), ['fotografia'].concat(c[2])])(window.RIBELLO_COLUMNS) : null)
     : '<button type="button" class="on" data-kindopen="1">' + ((window.RIBELLO_CAT[catOf()] || [])[2] || 'Categoria') + ' ▾</button>';
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too

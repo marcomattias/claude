@@ -36,7 +36,14 @@
   .hint.side { flex: 1 1 90px; margin: 0; font-size: 13px; line-height: 1.25; }     /* the hint beside its buttons */
   .namesug { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
   .namesug.hidden, .hint.hidden { display: none; }
+  .namesug button.none { border-color: #9ca3af; color: #4b5563; }
   .namesug button { padding: 6px 12px; border-radius: 999px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 14px; }
+  [hidden] { display: none !important; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; text-decoration: none; flex: none; }     /* the boxed arrow, as in Mercatini */
+  .buildbtn { font-size: 16px !important; }
+  .buildbtn.on { background: #c2410c !important; color: #fff !important; }
+  .build { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 0 4px; border-top: 1.5px dashed #c9946f; }
+  .build.hidden { display: none; }
   .brk { flex-basis: 100%; height: 0; }
   .bar .count { margin-left: auto; font-weight: 800; }
   .bar label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: 1 1 100%; }
@@ -53,11 +60,15 @@
 </head>
 <body>
 <header>
-  <h1 style="display:flex;align-items:center;gap:10px"><a href="admin.html" aria-label="Torna all'Organizzatore" style="text-decoration:none;color:#c2410c;font-size:0.9em;line-height:1">&larr;</a>I miei spazi</h1>     <!-- like Acquisti: orange arrow, red title -->
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v31)</p>
+  <h1 style="display:flex;align-items:center;gap:10px"><a href="admin.html" aria-label="Torna all'Organizzatore" class="backbox">&larr;</a>I miei spazi</h1>     <!-- like Acquisti: orange arrow, red title -->
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v37)</p>
+  <p class="legend" style="margin:4px 0 0"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
 </header>
 <div id="map"></div>
 <div class="bar">
+  <button id="buildBtn" class="buildbtn">Gestione spazi ▾</button>
+  <span class="count" id="count">0 spazi</span>
+  <div id="build" class="build hidden">     <!-- building the ground: done once, so it stays folded -->
   <p class="hint" style="margin:0;font-weight:700;color:#1f2937">Stabilisci la grandezza del tuo spazio.</p>
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
   <p class="hint" id="saveMsg" style="margin:0"></p>
@@ -78,13 +89,12 @@
   <button id="undo" disabled aria-label="Annulla l'ultima mossa">↺</button>
   <button id="del" disabled>Elimina</button>
   <button id="clearAll">Svuota</button>
-  <span class="count" id="count">0 spazi</span>
   <label id="rotWrap">Rotazione <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
+  </div>
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" placeholder="Cognome e nome" autocomplete="off"></div>
   <div id="nameSug" class="namesug hidden"></div>
   <p class="hint hidden" id="nameWarn" style="flex:1 1 100%;margin:0;color:#b45309;font-weight:700">Non è tra gli iscritti né tra chi ha prenotato: sceglilo dai suggerimenti, così si collega al suo profilo. Oppure <a id="inviteWa" target="_blank" rel="noopener" style="color:#15803d">invitalo su WhatsApp</a>.</p>
   <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><div id="fixRows"></div></details>
-  <p class="legend"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
 </div>
 <script>
 // The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
@@ -132,6 +142,7 @@ function draw(s) {
 }
 // the list of all spaces, number → fixed exhibitor (one place to give out every fixed spot)
 function drawList() {
+  const sg = $('nameSug'); if (sg && $('fixRows').contains(sg)) { sg.classList.add('hidden'); $('fixList').after(sg); }     // the suggestions must not be wiped with the list
   if (!$('fixList').open) return;
   const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   $('fixRows').innerHTML = spaces.slice().sort((x, y) => x.n - y.n).map(x => '<div class="fr"><b class="' + (x.fixed ? 'taken' : '') + '">' + x.n + '</b><input data-n="' + x.n + '" autocomplete="off" value="' + esc(x.fixed) + '" placeholder="libero"></div>').join('') || '<p class="hint">Ancora nessuno spazio.</p>';
@@ -343,7 +354,7 @@ function suggest(inp) {
   const hits = q.length ? NAMES.filter(n => { const w = fold(n).split(' '); return q.every(p => w.some(x => x.startsWith(p))); }).slice(0, 6) : [];
   const box = $('nameSug'); sugFor = inp;
   if (!hits.length || (hits.length === 1 && fold(hits[0]) === fold(inp.value))) { box.classList.add('hidden'); return; }
-  box.innerHTML = hits.map(n => '<button type="button" data-name="' + n.replace(/"/g, '&quot;') + '">' + n.replace(/[&<>]/g, '') + '</button>').join('');
+  box.innerHTML = '<button type="button" data-name="" class="none">✕ Nessuno</button>' + hits.map(n => '<button type="button" data-name="' + n.replace(/"/g, '&quot;') + '">' + n.replace(/[&<>]/g, '') + '</button>').join('');
   inp.insertAdjacentElement('afterend', box); box.classList.remove('hidden');
 }
 // a name not in the list is not linked to anybody's profile: say so (amber) until one is picked
@@ -356,10 +367,16 @@ function inviteLink(name) {
 function warnName(inp) { const bad = !known(inp.value); inp.style.borderColor = bad ? '#f59e0b' : ''; if (inp.id === 'fixed') { $('nameWarn').classList.toggle('hidden', !bad); if (bad) $('inviteWa').href = inviteLink(inp.value.trim()); } }
 document.addEventListener('input', e => { if (e.target.id === 'fixed' || (e.target.dataset && e.target.dataset.n)) { suggest(e.target); warnName(e.target); } });
 $('nameSug').addEventListener('pointerdown', e => e.preventDefault());     // keep the keyboard
+// leaving the box (or «Invio») closes the suggestions; an empty box simply means «libero»
+document.addEventListener('focusout', e => { if (e.target === sugFor) setTimeout(() => { if (document.activeElement !== sugFor) $('nameSug').classList.add('hidden'); }, 150); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'fixed' || (e.target.dataset && e.target.dataset.n))) { e.preventDefault(); e.target.blur(); $('nameSug').classList.add('hidden'); } });
 $('nameSug').addEventListener('click', e => {
-  const b = e.target.closest('[data-name]'); if (!b || !sugFor) return;
-  sugFor.value = b.dataset.name; sugFor.dispatchEvent(new Event('input', { bubbles: true })); $('nameSug').classList.add('hidden');
+  const b = e.target.closest('[data-name]'); if (!b || !sugFor) return;     // «✕ Nessuno» empties it: the spot is free
+  sugFor.value = b.dataset.name; sugFor.dispatchEvent(new Event('input', { bubbles: true })); $('nameSug').classList.add('hidden'); sugFor.blur();
 });
+// «Gestione spazi»: opens and closes everything used to build the ground (size, add, select, rotation)
+function buildOpen(on) { $('build').classList.toggle('hidden', !on); $('buildBtn').classList.toggle('on', on); $('buildBtn').textContent = 'Gestione spazi ' + (on ? '▴' : '▾'); }
+$('buildBtn').addEventListener('click', () => buildOpen($('build').classList.contains('hidden')));
 async function boot() {
   if (adminKey) {
     const h = { Authorization: 'Bearer ' + adminKey };
@@ -378,6 +395,7 @@ async function boot() {
       .then(d => { (d && d.bookings || []).forEach(b => addName((b.surname || '') + ' ' + (b.name || ''))); }).catch(() => {})));
   }
   drawAll();
+  buildOpen(!spaces.length);     // nothing drawn yet: open; ground already built: folded
   if (spaces.length) map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.3), { maxZoom: 20 });
 }
 boot();
