@@ -24,6 +24,7 @@
   #undo { font-size: 24px; font-weight: 900; line-height: 1; padding: 6px 14px; -webkit-text-stroke: 1px currentColor; }
   .sizepick { flex: 1 1 100%; margin-bottom: 4px; font-size: 15px !important; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
   .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  #selMode.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
   #lock.on { background: #1f2937; border-color: #1f2937; color: #fff; }
   #multi.on { background: #c2410c; color: #fff; }
   .fixlist { flex: 1 1 100%; background: #fff; border: 2px solid #c9946f; border-radius: 12px; padding: 6px 10px; }
@@ -49,17 +50,20 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v19)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v21)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
-  <button id="lock">🔓 Blocca mappa</button>
+  <button id="lock" hidden>🔓 Blocca mappa</button>
+  <button id="selMode">Seleziona</button>
   <button id="add">+ Spazio</button>
   <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="10" aria-label="Quanti spazi nella fila"></span>
   <span class="brk"></span>
   <button id="undo" disabled aria-label="Annulla l'ultima mossa">↶</button>
-  <button id="multi">☐ Più spazi</button>
+  <button id="multi" hidden>☐ Più spazi</button>
+  <button id="takeRow" disabled>Prendi la fila</button>
+  <button id="takeAll">Prendi tutti</button>
   <button id="del" disabled>Elimina</button>
   <button id="delRow" disabled hidden>Elimina fila</button>
   <button id="clearAll">Svuota</button>
@@ -68,7 +72,7 @@
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
   <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><div id="fixRows"></div></details>
   <p class="legend"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
-  <p class="hint" id="hint">Prima la misura dello spazio, poi aggiungi spazi o file. Tocca uno spazio per sceglierlo: la mappa si ferma e col dito lo sposti. Tocca un punto vuoto per lasciarlo.</p>
+  <p class="hint" id="hint">Prima la misura dello spazio, poi aggiungi spazi o file. Premi «Seleziona», tocca gli spazi da spostare e trascinali col dito: la mappa resta ferma. Poi «Rilascia».</p>
 </div>
 <script>
 // The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
@@ -111,7 +115,7 @@ function draw(s) {
     s.poly = L.polygon(corners(s), style).addTo(map);
     s.poly.bindTooltip('', { permanent: true, direction: 'center', className: 'num' });
     s.poly.on('click', e => L.DomEvent.stop(e));     // choosing is done on pointerdown/up (see grab)
-  } else { s.poly.setLatLngs(corners(s)); s.poly.setStyle(style); }
+  } else { s.poly.setLatLngs(corners(s)); s.poly.setStyle(style); const tt = s.poly.getTooltip(); if (tt) tt.setLatLng(L.latLng(s.lat, s.lng)); }     // the number follows the space
   s.poly.setTooltipContent(String(s.n) + (s.fixed && map.getZoom() >= 20 ? '<br>' + s.fixed.split(' ')[0].replace(/[&<>"]/g, '') : ''));
 }
 // the list of all spaces, number → fixed exhibitor (one place to give out every fixed spot)
@@ -134,6 +138,7 @@ function pick(s, keep) {
   if (!multi || !s) group = new Set(s ? [s] : []); else group.add(s);
   sel = s; $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
+  $('takeRow').disabled = !s;
   $('del').textContent = group.size > 1 ? 'Elimina ' + group.size : 'Elimina';
   if (typeof freeze === 'function') freeze();
 }
@@ -166,8 +171,9 @@ $('row').addEventListener('click', () => {
   const N = Math.max(1, Math.min(60, Math.floor(Number($('rowN').value)) || 10));
   if (!sel) { lat -= (N - 1) / 2 * W * Math.sin(r) * mLat; lng -= (N - 1) / 2 * W * Math.cos(r) * mLng; }
   let last;
-  for (let i = 0; i < N; i++) last = addAt(lat + i * W * Math.sin(r) * mLat, lng + i * W * Math.cos(r) * mLng, a);
-  pick(last); drawAll(); save();
+  const made = [];
+  for (let i = 0; i < N; i++) made.push(last = addAt(lat + i * W * Math.sin(r) * mLat, lng + i * W * Math.cos(r) * mLng, a));
+  takeAll(made); drawAll(); save();     // the new row comes already chosen, all together: drag it where it goes
   map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.2), { maxZoom: 20 });     // all the spaces on screen
 });
 $('del').addEventListener('click', () => {
@@ -187,6 +193,8 @@ $('undo').addEventListener('click', () => {
   spaces.forEach(s => map.removeLayer(s.poly)); spaces = JSON.parse(past.pop()); pick(null); drawAll(); save();
   $('undo').disabled = !past.length;
 });
+// choose several at once (a whole row, or everything): they move and turn together
+function takeAll(list) { if (!list.length) return; group = new Set(list); sel = list[list.length - 1]; pick(sel, true); group = new Set(list); spaces.forEach(draw); $('del').textContent = list.length > 1 ? 'Elimina ' + list.length : 'Elimina'; freeze(); }
 // the whole row of the chosen space: the ones side by side with it (same angle, 5 m apart along the front), both ways
 function rowOf(s0) {
   const out = new Set([s0]); let grew = true;
@@ -200,6 +208,16 @@ $('delRow').addEventListener('click', () => {
   if (!sel) return; const row = rowOf(sel);
   if (confirm('Eliminare la fila di ' + row.length + (row.length === 1 ? ' spazio' : ' spazi') + '?')) removeSpaces(row);
 });
+// «Seleziona»: the map stops, every space you tap joins the group (tap again to take it out), the finger moves them all.
+// «Rilascia»: the group is let go and the map moves again.
+function selOn(on) {
+  multi = on; $('selMode').classList.toggle('on', on); $('selMode').textContent = on ? 'Rilascia' : 'Seleziona';
+  if (!on) pick(null); else { group = new Set(sel ? [sel] : []); spaces.forEach(draw); }
+  freeze();
+}
+$('selMode').addEventListener('click', () => selOn(!multi));
+$('takeRow').addEventListener('click', () => { if (sel) { const r = rowOf(sel); selOn(true); takeAll(r); } });
+$('takeAll').addEventListener('click', () => { if (spaces.length) { selOn(true); takeAll(spaces.slice()); } });
 $('clearAll').addEventListener('click', () => { if (spaces.length && confirm('Eliminare tutti i ' + spaces.length + ' spazi?')) removeSpaces(spaces.slice()); });
 // the size is set once for the market and stays (kept on this phone); it is used for every new space
 try { const z = JSON.parse(localStorage.getItem(KEY + '.size') || 'null'); if (z) { $('sizeW').value = z.w; $('sizeD').value = z.d; } } catch (e) {}
@@ -252,7 +270,7 @@ $('lock').addEventListener('click', () => {
 });
 // the map also stays still by itself while one or more spaces are chosen: the finger moves them, anywhere on the map
 function freeze() {
-  const still = locked || group.size > 0;
+  const still = locked || multi || group.size > 0;
   ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'].forEach(h => map[h] && (still ? map[h].disable() : map[h].enable()));
 }
 box.addEventListener('pointerdown', e => {
@@ -262,7 +280,7 @@ box.addEventListener('pointerdown', e => {
   e.stopPropagation(); e.preventDefault();
   try { box.setPointerCapture(e.pointerId); } catch (x) {}
   const was = group.has(s);
-  if (!free) { if (!was || !multi) pick(s, true); else sel = s; }
+  if (!free) { if (!was) pick(s, true); else sel = s; }     // grabbing one of the chosen ones moves them all
   remember();
   drag = { s, free, id: e.pointerId, was, p0: map.mouseEventToLatLng(e), start: [...group].map(x => ({ x, lat: x.lat, lng: x.lng })), moved: false };
 }, true);
@@ -275,7 +293,7 @@ box.addEventListener('pointermove', e => {
 const endDrag = e => {
   if (!drag || e.pointerId !== drag.id) return; e.stopPropagation();
   const s = drag.s, moved = drag.moved, was = drag.was, free = drag.free; drag = null;
-  if (moved) save(); else { past.pop(); if (free) { if (!multi) pick(null); } else if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } }
+  if (moved) save(); else { past.pop(); if (free) { if (!multi) pick(null); } else if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } else if (!multi && was && group.size > 1) pick(s); }
   $('undo').disabled = !past.length;
 };
 // the phone also sends touch events: while a space is held they must not reach the map either
