@@ -12,7 +12,7 @@
   body { display: flex; flex-direction: column; }
   header { padding: 10px 12px 6px; }
   header a.back { color: #c2410c; font-size: 24px; text-decoration: none; font-weight: 800; margin-right: 6px; }
-  h1 { display: inline; font-size: 20px; margin: 0; }
+  h1 { color: #c2410c; margin: 0; font-size: 28px; font-family: -apple-system, system-ui, sans-serif; }
   .sub { margin: 2px 0 0; font-size: 14px; color: #555; }
   #map { flex: 1; min-height: 300px; }
   .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #fdf0e4; border-top: 2px solid #c9946f; }
@@ -34,6 +34,9 @@
   .fixlist .fr b.taken { background: #dc2626; }
   .fixlist .fr input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 15px; border: 1.5px solid #d4a88a; border-radius: 10px; background: #fffaf5; }
   .hint.side { flex: 1 1 90px; margin: 0; font-size: 13px; line-height: 1.25; }     /* the hint beside its buttons */
+  .namesug { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+  .namesug.hidden, .hint.hidden { display: none; }
+  .namesug button { padding: 6px 12px; border-radius: 999px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 14px; }
   .brk { flex-basis: 100%; height: 0; }
   .bar .count { margin-left: auto; font-weight: 800; }
   .bar label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: 1 1 100%; }
@@ -50,8 +53,8 @@
 </head>
 <body>
 <header>
-  <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v28)</p>
+  <h1 style="display:flex;align-items:center;gap:10px"><a href="admin.html" aria-label="Torna all'Organizzatore" style="text-decoration:none;color:#c2410c;font-size:0.9em;line-height:1">&larr;</a>I miei spazi</h1>     <!-- like Acquisti: orange arrow, red title -->
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v31)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
@@ -77,7 +80,9 @@
   <button id="clearAll">Svuota</button>
   <span class="count" id="count">0 spazi</span>
   <label id="rotWrap">Rotazione <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
-  <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
+  <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" placeholder="Cognome e nome" autocomplete="off"></div>
+  <div id="nameSug" class="namesug hidden"></div>
+  <p class="hint hidden" id="nameWarn" style="flex:1 1 100%;margin:0;color:#b45309;font-weight:700">Non è tra gli iscritti né tra chi ha prenotato: sceglilo dai suggerimenti, così si collega al suo profilo. Oppure <a id="inviteWa" target="_blank" rel="noopener" style="color:#15803d">invitalo su WhatsApp</a>.</p>
   <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><div id="fixRows"></div></details>
   <p class="legend"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
 </div>
@@ -129,7 +134,7 @@ function draw(s) {
 function drawList() {
   if (!$('fixList').open) return;
   const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  $('fixRows').innerHTML = spaces.slice().sort((x, y) => x.n - y.n).map(x => '<div class="fr"><b class="' + (x.fixed ? 'taken' : '') + '">' + x.n + '</b><input data-n="' + x.n + '" list="names" value="' + esc(x.fixed) + '" placeholder="libero"></div>').join('') || '<p class="hint">Ancora nessuno spazio.</p>';
+  $('fixRows').innerHTML = spaces.slice().sort((x, y) => x.n - y.n).map(x => '<div class="fr"><b class="' + (x.fixed ? 'taken' : '') + '">' + x.n + '</b><input data-n="' + x.n + '" autocomplete="off" value="' + esc(x.fixed) + '" placeholder="libero"></div>').join('') || '<p class="hint">Ancora nessuno spazio.</p>';
 }
 $('fixList').addEventListener('toggle', drawList);
 $('fixRows').addEventListener('focusin', e => { if (e.target.dataset.n) remember(); });
@@ -143,7 +148,8 @@ function drawAll() { drawList(); spaces.forEach(draw); $('count').textContent = 
 let group = new Set(), multi = false;
 function pick(s, keep) {
   if (!multi || !s) group = new Set(s ? [s] : []); else group.add(s);
-  sel = s; $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
+  sel = s; if (s) setTimeout(() => warnName($('fixed')), 0); else $('nameWarn').classList.add('hidden');
+  $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
   $('takeRow').disabled = !s; $('copy').disabled = !group.size;
   $('del').textContent = group.size > 1 ? 'Elimina ' + group.size : 'Elimina';
@@ -327,6 +333,33 @@ box.addEventListener('pointerup', endDrag, true); box.addEventListener('pointerc
 box.addEventListener('click', e => { if (hitSpace(e) || group.size) e.stopPropagation(); }, true);
 
 // the server copy wins when there is one; names of the registered people as suggestions for «Posto fisso di»
+// names to choose from (registered people and exhibitors who booked): suggested while you type, by name OR surname
+const NAMES = [];
+function addName(n) { n = String(n || '').replace(/\s+/g, ' ').trim(); if (n && !NAMES.some(x => x.toLowerCase() === n.toLowerCase())) NAMES.push(n); }
+const fold = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+let sugFor = null;
+function suggest(inp) {
+  const q = fold(inp.value).split(' ').filter(Boolean);
+  const hits = q.length ? NAMES.filter(n => { const w = fold(n).split(' '); return q.every(p => w.some(x => x.startsWith(p))); }).slice(0, 6) : [];
+  const box = $('nameSug'); sugFor = inp;
+  if (!hits.length || (hits.length === 1 && fold(hits[0]) === fold(inp.value))) { box.classList.add('hidden'); return; }
+  box.innerHTML = hits.map(n => '<button type="button" data-name="' + n.replace(/"/g, '&quot;') + '">' + n.replace(/[&<>]/g, '') + '</button>').join('');
+  inp.insertAdjacentElement('afterend', box); box.classList.remove('hidden');
+}
+// a name not in the list is not linked to anybody's profile: say so (amber) until one is picked
+const known = v => !v.trim() || NAMES.some(n => fold(n) === fold(v.trim()));
+// not on Ribello yet: an invitation on WhatsApp (the same words as «Condividi» in the Home), with the name in it
+function inviteLink(name) {
+  const t = 'Ciao ' + name.split(' ').pop() + ', ti ho riservato un posto fisso al Car Boot Sale Umbria. Apri il link, tocca «Il mio Ribello», inserisci la tua email e poi il codice che riceverai via email: https://marcomattias.github.io/claude/';
+  return 'https://wa.me/?text=' + encodeURIComponent(t);
+}
+function warnName(inp) { const bad = !known(inp.value); inp.style.borderColor = bad ? '#f59e0b' : ''; if (inp.id === 'fixed') { $('nameWarn').classList.toggle('hidden', !bad); if (bad) $('inviteWa').href = inviteLink(inp.value.trim()); } }
+document.addEventListener('input', e => { if (e.target.id === 'fixed' || (e.target.dataset && e.target.dataset.n)) { suggest(e.target); warnName(e.target); } });
+$('nameSug').addEventListener('pointerdown', e => e.preventDefault());     // keep the keyboard
+$('nameSug').addEventListener('click', e => {
+  const b = e.target.closest('[data-name]'); if (!b || !sugFor) return;
+  sugFor.value = b.dataset.name; sugFor.dispatchEvent(new Event('input', { bubbles: true })); $('nameSug').classList.add('hidden');
+});
 async function boot() {
   if (adminKey) {
     const h = { Authorization: 'Bearer ' + adminKey };
@@ -336,8 +369,13 @@ async function boot() {
     } catch (e) {}
     try {
       const r = await fetch(API + '/admin/accounts', { headers: h });
-      if (r.ok) { const d = await r.json(); $('names').innerHTML = d.accounts.filter(a => a.profile).map(a => '<option value="' + (a.profile.last + ' ' + a.profile.first).replace(/"/g, '') + '">').join(''); }
+      if (r.ok) { const d = await r.json(); d.accounts.filter(a => a.profile).forEach(a => addName(a.profile.last + ' ' + a.profile.first)); }
     } catch (e) {}
+    // and the exhibitors who booked this market (the Saturdays around today)
+    const days = []; const t = new Date(); t.setDate(t.getDate() + ((6 - t.getDay() + 7) % 7));
+    for (let i = -6; i <= 6; i++) { const x = new Date(t); x.setDate(t.getDate() + 7 * i); days.push(x.toISOString().slice(0, 10)); }
+    await Promise.all(days.map(day => fetch(API + '/admin/bookings/' + MARKET.id + '/' + day, { headers: h }).then(r => r.ok ? r.json() : null)
+      .then(d => { (d && d.bookings || []).forEach(b => addName((b.surname || '') + ' ' + (b.name || ''))); }).catch(() => {})));
   }
   drawAll();
   if (spaces.length) map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.3), { maxZoom: 20 });
