@@ -30,7 +30,6 @@
   .edithead .edittitle { font-weight: 700; }
   #screenEdit > button { display: block; width: 100%; margin-top: 10px; }
   button.danger, button.secondary.danger { background: #fff; color: #b91c1c; border: 1px solid #b91c1c; }
-  #screenEdit #editSoldButton { font-size: 18px; padding: 12px 18px; }
   .tag { background: #fff4ee; border: 1px solid #c2410c; border-radius: 12px; padding: 2px 10px; font-size: 14px; }
   #message { margin-top: 12px; padding: 10px; border-radius: 6px; white-space: pre-line; }
   #message:empty { display: none; }
@@ -200,11 +199,16 @@
   #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
   #zoom button { position: absolute; background: rgba(255,255,255,.9); color: #222; border: 0; border-radius: 50%; width: 44px; height: 44px; font-size: 22px; font-weight: 700; padding: 0; margin: 0; }
   #zoomX { top: 12px; right: 12px; } #zoomL { left: 8px; top: 50%; transform: translateY(-50%); } #zoomR { right: 8px; top: 50%; transform: translateY(-50%); }
+  .invchip { padding: 6px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #333; font-size: 14px; margin: 0; width: auto; font-weight: 400; }
+  .invchip.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
+  .boxpanel { border: 1px solid #fed7aa; background: #fff7ed; border-radius: 12px; padding: 10px; margin: 6px 0 10px; }
+  .msw { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 15px; }
+  .msw input { width: 20px; height: 20px; margin: 0; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v141) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v147) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -354,7 +358,8 @@
     <label for="objBox">Scatola (facoltativo)</label>
     <input id="objBox" inputmode="numeric">
     <button id="objSave">Salva e passa al prossimo</button>
-    <button class="link" id="objDone">Ho finito</button>
+    <!-- a draft stays in your inventory, not for sale, until you finish it -->
+    <div style="display:flex;justify-content:space-between;align-items:center"><button class="link" id="objDraft">💾 Salva bozza</button><button class="link" id="objDone">Ho finito</button></div>
     </div>
   </section>
 
@@ -377,6 +382,9 @@
     <!-- sold: search here and tick the piece (each item also has its own Venduto button) -->
     <input id="invSearch" type="search" placeholder="Cerca nel tuo inventario" autocomplete="off" style="margin-top:10px">
     <div id="invFound"></div>
+    <!-- filter by box: tap «Scatola 1» to see only what is inside, and sell the whole box -->
+    <div id="invBoxes" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px"></div>
+    <div id="invBoxPanel"></div>
     <div id="invRows"></div>
     <button class="secondary" id="invAll">Vedi tutto in elenco</button>
   </section>
@@ -543,9 +551,13 @@
   </section>
 
   <section id="screenEdit" class="screen">
-    <div class="edithead"><div style="flex:none;text-align:center"><img id="editCover" alt="Foto"><br><button type="button" class="link" id="editRotate" style="margin:2px 0 0;font-size:13px">↻ Ruota</button></div>
+    <button class="link" id="editTopBack" style="margin:0 0 6px">&larr; Indietro</button>
+    <div class="edithead"><div style="flex:none;text-align:center"><img id="editCover" alt="Foto"><br><button type="button" class="link" id="editPhotoBtn" style="margin:2px 0 0;font-size:13px">📷 Modifica foto</button></div>
       <div><input id="editTitle" placeholder="Titolo" aria-label="Titolo" class="edittitle">
       <input id="editAuthor" placeholder="Autore" aria-label="Autore"></div></div>
+    <!-- the photos of the piece: tap «Cambia» to take or pick a new one -->
+    <div id="editPhotos" class="hidden" style="display:flex;gap:10px;margin:12px 0 4px;padding:8px;border:1px solid #fed7aa;border-radius:12px;background:#fff7ed"></div>
+    <input type="file" id="editPhotoInput" accept="image/*" class="hidden">
     <label for="editCategory">Categoria</label>
     <select id="editCategory">
       <option value="libri">Libri</option>
@@ -562,14 +574,28 @@
     </select>
     <label for="editCondition">Condizioni</label>
     <select id="editCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
-    <label for="editPrice">Prezzo in euro</label>
-    <input id="editPrice" inputmode="decimal">
-    <label for="editBox">Scatola</label>
-    <input id="editBox" inputmode="numeric">
-    <button id="editSaveButton">Salva le modifiche</button>
-    <button class="sold" id="editSoldButton">Venduto</button>
-    <button class="secondary danger" id="editDeleteButton">Elimina</button>
-    <button class="secondary" id="editCancelButton">Annulla</button>
+    <!-- price on the left, box on the right, one line -->
+    <div style="display:flex;gap:10px">
+      <div style="flex:1"><label for="editPrice">Prezzo in euro</label><input id="editPrice" inputmode="decimal" style="width:100%;box-sizing:border-box"></div>
+      <div style="flex:1"><label for="editBox">Scatola</label><input id="editBox" inputmode="numeric" style="width:100%;box-sizing:border-box"></div>
+    </div>
+    <!-- same buttons as the Vendite menu: «Salva» big and full, the others outlined on one row -->
+    <button id="editPublish" class="addbtn hidden" style="margin-top:16px;background:#15803d">Metti in vendita</button>     <!-- only for drafts -->
+    <button id="editSaveButton" class="addbtn" style="margin-top:16px">Salva le modifiche</button>
+    <div class="btnrow" style="gap:8px">
+      <button type="button" class="addbtn small" id="editSoldButton" style="color:#15803d;border-color:#15803d">Venduto</button>
+      <button type="button" class="addbtn small" id="editDeleteButton" style="color:#b91c1c;border-color:#b91c1c">Elimina</button>
+      <button type="button" class="addbtn small" id="editCancelButton" style="color:#555;border-color:#9ca3af">Annulla</button>
+    </div>
+    <!-- 📣 megaphone: tell the people interested in this kind of piece (first version: the request is kept, the alerts come later) -->
+    <button type="button" class="addbtn small" id="megaBtn" style="width:100%;margin-top:10px;color:#7c3aed;border-color:#7c3aed">📣 Megafono</button>
+    <div id="megaBox" class="hidden boxpanel" style="border-color:#ddd6fe;background:#f5f3ff">
+      <p style="margin:0 0 6px"><strong>A chi lo mandiamo?</strong></p>
+      <label class="msw"><input type="checkbox" id="megaCat" checked> A chi segue <span id="megaCatName"></span></label>
+      <label class="msw"><input type="checkbox" id="megaNear" checked> A chi sta vicino a te</label>
+      <button type="button" id="megaGo" style="margin-top:8px;background:#7c3aed">Manda</button>
+      <p class="step" id="megaMsg" style="margin:6px 0 0"></p>
+    </div>
   </section>
 
   <!-- In-page camera, moved into the cover or back screen as needed -->
@@ -722,7 +748,10 @@ let fullPhotos = [], fullVision = null;
 // the frame says which photo this is: "Foto 1", "Foto 2"… up to 5 (single object); other kinds keep their names
 function fullLabel() {
   if (session.mode === 'single') return 'Foto ' + Math.min(fullPhotos.length + 1, MAX_PHOTOS);
-  const l = kindOf().labels || ['Foto']; return l[fullPhotos.length] || 'Altra foto';
+  // named photos first (Dritto, Rovescio…), then numbers: Foto 2, Foto 3… (never «Altra foto»)
+  const l = kindOf().labels || ['Foto'], n = Math.min(fullPhotos.length + 1, MAX_PHOTOS);
+  if (l.length === 1 && l[0] === 'Foto') return 'Foto ' + n;
+  return l[fullPhotos.length] || 'Foto ' + n;
 }
 function drawFullBar() {
   $('shootLabel').textContent = fullLabel();
@@ -2106,7 +2135,11 @@ $('listBody').addEventListener('click', e => {
   const row = e.target.closest('tr');
   if (row) openEdit(row.dataset.id);
 });
+// the edit card goes back where it was opened from: the inventory or the list
+let editFrom = 'inventory';
+function backFromEdit() { if (editFrom === 'list') openList(); else openInventory(true); }
 function openEdit(id) {
+  editFrom = $('screenList').classList.contains('active') ? 'list' : 'inventory';
   const item = loadList().find(x => String(x.id) === String(id));
   if (!item) return;
   editingId = item.id;
@@ -2117,8 +2150,41 @@ function openEdit(id) {
   $('editCondition').value = item.condition || 'Buono';
   $('editCategory').value = item.category || 'libri';
   $('editPrice').value = (item.price || '').replace('.', ',');
+  drawEditPhotos(item); $('editPhotos').classList.add('hidden');
+  $('editPublish').classList.toggle('hidden', !item.draft);
+  $('megaBox').classList.add('hidden'); $('megaMsg').textContent = item.megaphone ? '📣 Megafono chiesto il ' + item.megaphone.split('-').reverse().join('/') + '.' : '';
+  $('megaCatName').textContent = (window.RIBELLO_CAT[item.category] || [])[1] || 'questa categoria';
   show('screenEdit');
 }
+// cover, back and defect, each with «Cambia» (camera or gallery, the phone asks)
+const EDIT_SLOTS = [['cover', 'Copertina'], ['back', 'Retro'], ['defect', 'Difetto']];
+function drawEditPhotos(item) {
+  $('editPhotos').innerHTML = EDIT_SLOTS.map(([k, name]) =>
+    '<div style="flex:1;text-align:center"><div style="height:84px;border:1px dashed #d1d5db;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fafafa">' +
+    (item[k] ? '<img src="' + item[k] + '" alt="' + name + '" style="max-width:100%;max-height:84px">' : '<span class="step">nessuna</span>') + '</div>' +
+    '<span class="step" style="display:block;margin-top:2px">' + name + '</span><button type="button" class="link" data-editphoto="' + k + '" style="margin:0;font-size:14px">' + (item[k] ? 'Cambia' : 'Aggiungi') + '</button>' +
+    (item[k] ? '<br><button type="button" class="link" data-editrotate="' + k + '" style="margin:0;font-size:13px">↻ Ruota</button>' : '') + '</div>').join('');
+}
+let editSlot = null;
+// «Modifica foto» opens/closes the three photos
+$('editPhotoBtn').addEventListener('click', () => $('editPhotos').classList.toggle('hidden'));
+$('editPhotos').addEventListener('click', async e => {
+  const r = e.target.closest('[data-editrotate]');
+  if (r) { const list = loadList(), item = list.find(x => x.id === editingId); if (!item || !item[r.dataset.editrotate]) return;
+    item[r.dataset.editrotate] = await rotateImage(item[r.dataset.editrotate], 90); saveList(list);
+    if (r.dataset.editrotate === 'cover') $('editCover').src = item.cover; drawEditPhotos(item); return; }
+  const b = e.target.closest('[data-editphoto]'); if (!b) return; editSlot = b.dataset.editphoto; $('editPhotoInput').click();
+});
+$('editPhotoInput').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file || !editSlot) return;
+  const list = loadList(), item = list.find(x => x.id === editingId);
+  if (!item) return;
+  item[editSlot] = resize(await createImageBitmap(file), 240).toDataURL('image/jpeg', 0.7);
+  saveList(list);
+  if (editSlot === 'cover') $('editCover').src = item.cover;
+  drawEditPhotos(item); showMessage('Foto cambiata.');
+});
 $('editSaveButton').addEventListener('click', () => {
   const title = $('editTitle').value.trim();
   const price = $('editPrice').value.trim().replace(',', '.');
@@ -2126,24 +2192,45 @@ $('editSaveButton').addEventListener('click', () => {
   if (price !== '' && isNaN(Number(price))) return showMessage('Scrivi un prezzo valido, per esempio 1 oppure 1,50.', true);
   const list = loadList();
   const item = list.find(x => x.id === editingId);
-  if (!item) return openList();
+  if (!item) return backFromEdit();
   Object.assign(item, { title: title, author: $('editAuthor').value.trim(), box: $('editBox').value.trim() || item.box,
                         category: $('editCategory').value, condition: $('editCondition').value, price: price });
   saveList(list);
-  openList();
+  backFromEdit();
   showMessage('Modifiche salvate: ' + title);
 });
-$('editCancelButton').addEventListener('click', openList);
+$('editCancelButton').addEventListener('click', () => backFromEdit());
+$('editTopBack').addEventListener('click', () => backFromEdit());
+$('editPublish').addEventListener('click', () => {
+  const list = loadList(), item = list.find(x => x.id === editingId); if (!item) return;
+  if (!$('editTitle').value.trim() || $('editTitle').value.trim() === 'Bozza senza titolo') return showMessage('Scrivi che cos\'è, poi mettilo in vendita.', true);
+  if (!item.cover) return showMessage('Aggiungi almeno una foto con «Modifica foto».', true);
+  item.title = $('editTitle').value.trim(); item.author = $('editAuthor').value.trim(); item.price = $('editPrice').value.trim().replace(',', '.');
+  item.category = $('editCategory').value; item.condition = $('editCondition').value; item.box = $('editBox').value.trim();
+  delete item.draft; saveList(list);
+  backFromEdit(); showMessage('In vendita: ' + item.title);
+});
+$('megaBtn').addEventListener('click', () => $('megaBox').classList.toggle('hidden'));
+$('megaGo').addEventListener('click', () => {
+  if (!$('megaCat').checked && !$('megaNear').checked) return showMessage('Scegli almeno a chi mandarlo.', true);
+  const list = loadList(), item = list.find(x => x.id === editingId); if (!item) return;
+  const today = new Date().toISOString().slice(0, 10);
+  if (item.megaphone === today) return showMessage('Il megafono per questo pezzo è già partito oggi.', true);
+  item.megaphone = today; item.megaTo = [$('megaCat').checked ? 'cat' : '', $('megaNear').checked ? 'near' : ''].filter(Boolean);
+  saveList(list);
+  // the alerts in the bell are not there yet: the request is kept and goes out when they arrive
+  $('megaMsg').textContent = '📣 Segnato. Partirà appena gli avvisi della campanella saranno attivi.';
+});
 $('editSoldButton').addEventListener('click', () => {
   const item = markSold(editingId);
-  if (item) { openList(); showMessage('Venduto: ' + item.title + '. Tolto dal catalogo.'); }
+  if (item) { backFromEdit(); showMessage('Venduto: ' + item.title + '. Tolto dal catalogo.'); }
 });
 $('editDeleteButton').addEventListener('click', () => {
   if (!confirm('Eliminare questo pezzo?')) return;
   const gone = loadList().find(x => x.id === editingId);
   if (gone) for (let i = 0; i < (gone.pics || 0); i++) delPhoto(gone.id + ':' + i).catch(() => {});
   saveList(loadList().filter(x => x.id !== editingId));
-  openList();
+  backFromEdit();
   showMessage('Eliminato.');
 });
 
@@ -2155,7 +2242,7 @@ $('editDeleteButton').addEventListener('click', () => {
     $(id).src = current[key];
   });
 });
-// tap the photo: big, with the other photos of the piece (back, defect); «↻ Ruota» turns it
+// tap the photo: big, with the other photos of the piece (back, defect)
 $('editCover').addEventListener('click', () => {
   const item = loadList().find(x => x.id === editingId);
   if (!item || !item.cover) return;
@@ -2163,14 +2250,7 @@ $('editCover').addEventListener('click', () => {
   if (!zoomList.length) zoomList = [item.cover];
   zoomShow(); $('zoom').classList.add('on');
 });
-$('editRotate').addEventListener('click', async () => {
-  const list = loadList();
-  const item = list.find(x => x.id === editingId);
-  if (!item || !item.cover) return;
-  item.cover = await rotateImage(item.cover, 90);
-  saveList(list);
-  $('editCover').src = item.cover;
-});
+// (rotating is now inside «Modifica foto», one link per photo)
 
 // --- Storage on the phone (works without internet) -------------------------
 function loadList() {
@@ -2195,7 +2275,7 @@ async function syncNow() {
   if (syncing || !s.code || !s.secret) return;
   syncing = true;
   try {
-    const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+    const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
@@ -2432,7 +2512,7 @@ async function goOnline(auto) {
   const secret = newSecret();
   if (!auto) showMessage('Metto online il tuo banco…');
   try {
-    const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+    const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
@@ -2530,7 +2610,7 @@ $('publishButton').addEventListener('click', async () => {
   const telegram = $('stallTelegram').value.trim().replace(/^@/, '');
   const passion = $('stallPassion').value.trim();
   const secret = s.secret || newSecret();
-  const items = loadList().map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
+  const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
     dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('publishButton').disabled = true;
@@ -2615,6 +2695,7 @@ function fillNamePhoto(scope, shots) {
 }
 function itemCard(b, wa) {
   return '<div class="pitem" data-item="' + esc(String(b.id)) + '">' + (okImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<div class="noimg"></div>') +
+    (b.draft ? '<span style="display:inline-block;background:#fef3c7;color:#92400e;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-bottom:3px">BOZZA · non in vendita</span><br>' : '') +
     '<strong>' + esc(b.title) + '</strong><br><span class="step">' + esc(b.author) + '</span><br>' + esc(b.condition) +
     (b.price != null && b.price !== '' ? ' · <b style="color:#c2410c">' + esc(String(b.price).replace('.', ',')) + ' €</b>' : '') +
     (wa ? '<br><a class="askbtn wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' +
@@ -2664,14 +2745,52 @@ function renderOwnerCard() {
 
 }
 // owner: my inventory, one row per category; tap a category for its list, a piece to change it
-function openInventory() {
-  $('invSearch').value = ''; $('invFound').innerHTML = ''; $('invRows').classList.remove('hidden');
-  const items = loadList();
-  const boxes = new Set(items.map(x => x.box).filter(Boolean)).size;
-  $('invSummary').textContent = items.length ? items.length + (items.length === 1 ? ' pezzo' : ' pezzi') + (boxes ? ' in ' + boxes + (boxes === 1 ? ' scatola' : ' scatole') : '') : '';
-  $('invRows').innerHTML = items.length ? itemsHtml({ items }, null, true) : '<p class="step">Ancora vuoto: torna indietro e tocca "Carica l\'inventario".</p>';
+// the inventory, all or one box at a time
+let invBox = '';
+function openInventory(keep) {
+  if (keep !== true) { invBox = ''; $('invSearch').value = ''; $('invFound').innerHTML = ''; }
+  $('invRows').classList.remove('hidden');
+  drawInventory();
   show('screenInventory');
 }
+function drawInventory() {
+  const all = loadList();
+  const boxes = [...new Set(all.map(x => String(x.box || '')).filter(Boolean))].sort((a, b) => (Number(a) - Number(b)) || a.localeCompare(b));
+  if (invBox && !boxes.includes(invBox)) invBox = '';
+  const chip = (v, t) => '<button type="button" class="invchip' + (invBox === v ? ' on' : '') + '" data-invbox="' + clean(v) + '">' + t + '</button>';
+  $('invBoxes').innerHTML = boxes.length ? chip('', 'Tutte') + boxes.map(b => chip(b, 'Scatola ' + clean(b))).join('') : '';
+  const items = invBox ? all.filter(x => String(x.box) === invBox) : all;
+  const nBoxes = new Set(items.map(x => x.box).filter(Boolean)).size;
+  $('invSummary').textContent = items.length ? items.length + (items.length === 1 ? ' pezzo' : ' pezzi') + (!invBox && nBoxes ? ' in ' + nBoxes + (nBoxes === 1 ? ' scatola' : ' scatole') : '') : '';
+  // one box: its total, and the whole box for sale (a lot) at one price
+  let panel = '';
+  if (invBox) {
+    const pieces = items.filter(x => !(x.lotOf || []).length), lot = items.find(x => (x.lotOf || []).length);
+    const sum = pieces.reduce((a, x) => a + (Number(x.price) || 0), 0);
+    panel = '<div class="boxpanel"><strong>Scatola ' + clean(invBox) + '</strong> · ' + pieces.length + (pieces.length === 1 ? ' pezzo' : ' pezzi') + (sum ? ' · prezzi singoli ' + sum.toFixed(2).replace('.', ',') + ' €' : '') +
+      (lot ? '<p style="margin:6px 0 0">📦 In vendita anche tutta insieme a <strong>' + clean(String(lot.price).replace('.', ',')) + ' €</strong>' + (lot.until ? ' fino al ' + clean(lot.until.split('-').reverse().join('/')) : '') + '. Per cambiare il prezzo tocca il lotto qui sotto.</p>'
+        : pieces.length >= 2 ? '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>Tutta a</span><input id="invLotPrice" inputmode="decimal" value="' + (sum ? Math.round(sum * 0.6) : '') + '" style="width:80px;margin:0"><span>€</span><button type="button" id="invLotGo" style="margin:0;flex:1">Vendi la scatola intera</button></div>' : '') + '</div>';
+  }
+  $('invBoxPanel').innerHTML = panel;
+  $('invRows').innerHTML = items.length ? itemsHtml({ items }, null, true) : '<p class="step">Ancora vuoto: torna indietro e tocca "Carica l\'inventario".</p>';
+}
+$('invBoxes').addEventListener('click', e => { const b = e.target.closest('[data-invbox]'); if (!b) return; invBox = b.dataset.invbox; drawInventory(); });
+$('invBoxPanel').addEventListener('click', e => {
+  if (e.target.id !== 'invLotGo') return;
+  const price = $('invLotPrice').value.trim().replace(',', '.');
+  if (price === '' || isNaN(Number(price))) { $('invLotPrice').focus(); return showMessage('Scrivi il prezzo della scatola intera.', true); }
+  const list = loadList(), inBox = list.filter(x => String(x.box) === invBox && !(x.lotOf || []).length);
+  const cats = {}; inBox.forEach(x => cats[x.category || 'libri'] = (cats[x.category || 'libri'] || 0) + 1);
+  const cat = Object.entries(cats).sort((a, b) => b[1] - a[1])[0][0];
+  const kind = { libri: 'libri', dischi: 'dischi' }[cat] || 'oggetti';
+  list.push({ id: Date.now() * 1000 + 999, date: new Date().toISOString().slice(0, 10), box: invBox,
+    title: 'Scatola di ' + inBox.length + ' ' + kind + ' · lotto unico', author: inBox.slice(0, 4).map(x => x.title).join(', ') + (inBox.length > 4 ? '…' : ''),
+    category: cat, condition: 'Buono', price: price, cover: (inBox.find(x => x.cover) || {}).cover || '', pics: 0,
+    lotOf: inBox.map(x => String(x.id)), until: untilDate() });
+  saveList(list);
+  showMessage('Scatola ' + invBox + ' in vendita anche tutta insieme.');
+  drawInventory();
+});
 $('invBack').addEventListener('click', () => { renderOwnerCard(); show('screenStart'); });
 // search the inventory and tick "Venduto" on a single piece
 function drawInvFound() {
@@ -2989,7 +3108,8 @@ $('objPreview').addEventListener('click', e => {
 $('objBack').addEventListener('click', () => { placeObjForm(false); goHome(); });
 $('coverBack').addEventListener('click', () => goHome());
 $('backTop').addEventListener('click', () => goHome());   // «Indietro» at the top: the Vendite menu («rifai la copertina» has its own button)
-$('objDone').addEventListener('click', () => { placeObjForm(false); goHome(); });
+// «Ho finito»: what you were doing is not lost, it is kept as a draft
+$('objDone').addEventListener('click', () => { const kept = saveObject(true); placeObjForm(false); goHome(); if (kept) showMessage('Ho tenuto l\'ultimo oggetto come bozza: lo trovi nell\'inventario.'); });
 // words in the recognition that tell the category
 const CAT_HINTS = [
   ['abbigliamento', /cloth|shirt|dress|jacket|coat|jeans|shoe|boot|bag|handbag|hat|scarf|sweater|t-shirt|abbigl|giacca|vestit|scarp|borsa/i],
@@ -3132,27 +3252,40 @@ $('objPhotos').addEventListener('change', async e => {
   showObjPhotos();
   if (objPhotos.length && !$('objTitle').value && readRec()) recognize(objPhotos[0].big);
 });
-$('objSave').addEventListener('click', () => {
+// save the piece: for sale, or as a draft (not online, «Bozza» in the inventory)
+function saveObject(draft) {
   const title = $('objTitle').value.trim();
-  if (!title) return showMessage('Scrivi che cos\'è l\'oggetto.', true);
-  if (!objPhotos.length) return showMessage('Fai almeno una foto dell\'oggetto.', true);
+  if (!draft && !title) { showMessage('Scrivi che cos\'è l\'oggetto.', true); return false; }
+  if (!draft && !objPhotos.length) { showMessage('Fai almeno una foto dell\'oggetto.', true); return false; }
+  if (draft && !title && !objPhotos.length) return false;     // nothing to keep
   const box = $('objBox').value.trim();
   const dims = ['objW', 'objD', 'objH'].map(id => Number($(id).value.trim().replace(',', '.')) || 0);
   const dimText = dims.some(Boolean) ? 'L ' + dims[0] + ' × P ' + dims[1] + ' × A ' + dims[2] + ' cm' : '';
   const details = [$('objDetails').value.trim(), dimText].filter(Boolean).join(' · ');
   const list = loadList();
   list.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10),
-    box, isbn: '', title, author: details, publisher: '', year: '', genre: '', dims: dims.some(Boolean) ? { w: dims[0], d: dims[1], h: dims[2] } : null,
+    box, isbn: '', title: title || 'Bozza senza titolo', author: details, publisher: '', year: '', genre: '', dims: dims.some(Boolean) ? { w: dims[0], d: dims[1], h: dims[2] } : null,
     category: $('objCategory').value, condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
-    cover: objPhotos[0].thumb, back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate() });
-  savePhotos(list[list.length - 1].id, objPhotos.map(x => x.big));
-  if (!saveList(list)) return showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true);
+    cover: (objPhotos[0] || {}).thumb || '', back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate(),
+    ...(draft ? { draft: true } : {}) });
+  if (objPhotos.length) savePhotos(list[list.length - 1].id, objPhotos.map(x => x.big));
+  if (!saveList(list)) { showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true); return false; }
   refreshCount();
   session.box = box;
+  return true;
+}
+$('objSave').addEventListener('click', () => {
+  const title = $('objTitle').value.trim();
+  if (!saveObject(false)) return;
   // saved: the camera opens again for the next one (single or many)
   newBook();
   showMessage('Salvato: ' + title + '. Ora il prossimo.');
 });
+$('objDraft').addEventListener('click', () => {
+  if (!saveObject(true)) return showMessage('Fai almeno una foto o scrivi che cos\'è, poi salva la bozza.', true);
+  newBook(); showMessage('Bozza salvata: la trovi nell\'inventario.');
+});
+
 
 // --- When the seller will be at the markets they go to (next 30 days) ------------------
 // the same rules as the Mercatini page: weekly days, or the 1st/2nd/3rd/4th/last Sunday (and the Saturday before)
