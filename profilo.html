@@ -61,12 +61,13 @@
   .subrow .step { color: #6d28d9 !important; }
   .subrow .like { border-color: #c4b5fd; color: #5b21b6; background: #fff; }
   .subrow .like.on { border-color: #7c3aed; background: #ede9fe; color: #5b21b6; font-weight: 700; }
+  .banco { display: block; box-sizing: border-box; text-align: center; padding: 8px 22px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; cursor: pointer; font-family: inherit; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v30)</p>
+<p class="step">Il mio Ribello (v32)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -91,11 +92,18 @@
 <!-- Registration, screen 1: your real details (kept by Ribello, not shown to the others) -->
 <div class="setup" id="step1">
   <h3 style="margin:0 0 8px">I tuoi dati</h3>
-  <div style="display:flex;align-items:center;gap:14px">
-    <div id="avatarBox"></div>
-    <label class="linkbtn" for="avatarInput" style="cursor:pointer">Scegli o scatta una foto</label>
+  <div style="display:flex;align-items:flex-start;gap:14px">     <!-- profile photo left, stall photo right -->
+    <label for="avatarInput" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none">
+      <div id="avatarBox"></div><span class="step" style="margin:0;font-size:13px">Foto profilo</span></label>
     <input type="file" id="avatarInput" accept="image/*" style="display:none">
+    <div id="stallTop" style="flex:1;min-width:0">
+      <div id="stallShots" style="display:flex;gap:6px;align-items:center;overflow-x:auto"></div>
+      <span class="step" style="margin:4px 0 0;font-size:13px;display:block">Foto del banco o del negozio</span>
+      <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
+    </div>
   </div>
+  <div id="step1Sum" class="hidden" style="margin-top:10px"></div>     <!-- once registered: only the result, «Modifica» opens the fields -->
+  <div id="step1Fields">
   <div class="frow"><label class="flabel" for="pFirst">Nome</label>
   <input class="finput" id="pFirst" maxlength="40" autocomplete="given-name" placeholder="es. Mario"></div>
   <div class="frow"><label class="flabel" for="pLast">Cognome</label>
@@ -124,10 +132,14 @@
   <input class="finput" id="pWhatsapp" inputmode="tel" autocomplete="tel" placeholder="es. 333 1234567"></div>
   <div class="frow"><label class="flabel" for="pTelegram">Telegram</label>
   <input class="finput" id="pTelegram" placeholder="nome utente (facoltativo)" autocapitalize="off" autocorrect="off"></div>
+  <button type="button" class="banco small hidden" id="step1Close" style="margin-top:10px">Fatto</button>
+  </div>
+  <div id="consentBox">     <!-- asked once, at registration -->
   <label class="flabel sw" for="pAdult" style="font-weight:400">Ho almeno 18 anni
     <input type="checkbox" id="pAdult" class="ios"></label>
   <label class="flabel sw" for="pPrivacy" style="font-weight:400"><span>Ho letto l'<a href="privacy.html" target="_blank" style="color:#c2410c">informativa privacy</a> <span style="color:#9a3412;font-size:12px;font-weight:700">(bozza)</span> e accetto le condizioni d'uso</span>
     <input type="checkbox" id="pPrivacy" class="ios"></label>
+  </div>
   <input type="checkbox" id="pNews" class="hidden">     <!-- news: chosen from the searches (Acquisti), not here; kept so the saved choice is not lost -->
   <button type="button" class="donebtn" id="step1Next" style="margin-top:14px">Avanti</button>
   <p class="step" id="step1Msg" style="margin:8px 0 0;color:#b91c1c"></p>
@@ -140,6 +152,11 @@
   <div class="likes" id="mkChosen"></div>
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
   <div id="mkResults"></div>
+  <strong style="display:block;margin-top:14px">Segui i tuoi venditori di fiducia</strong>
+  <div class="likes" id="followChosen"></div>
+  <input class="finput" id="followInput" maxlength="60" placeholder="Nome e cognome, poi Invio" autocomplete="off" enterkeyhint="done" style="margin-top:6px">
+  <div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="step" style="margin:0;flex:none">Le loro novità via</span>
+    <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button></div></div>
   <strong style="display:block;margin-top:14px">In cosa sei esperto?</strong>
   <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
   <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
@@ -164,9 +181,6 @@
   <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini
     <input type="checkbox" id="notifyNew" class="ios"></label>
   <div id="stallBox" class="hidden">
-    <label class="flabel">Foto del tuo banco</label>
-    <div id="stallShots" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"></div>
-    <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
     <label class="flabel sw" for="pShips">Spedisci?
       <input type="checkbox" id="pShips" class="ios"></label>
     <!-- sellers: what they have many pieces of (quadri, mobili, libri…) -->
@@ -338,6 +352,29 @@ $('mkChosen').addEventListener('click', e => {
   myMarkets = myMarkets.filter(x => x !== b.dataset.rm); drawChosen();
 });
 drawChosen();
+// sellers you trust: free names for now (who invited you comes first)
+function getFollow() { try { return JSON.parse(localStorage.getItem('ribello.follow') || '[]'); } catch (e) { return []; } }
+function drawFollow() {
+  const f = getFollow(), by = localStorage.getItem('ribello.invitedBy') || '';
+  $('followChosen').innerHTML = f.map(n => '<button type="button" class="like on" data-unf="' + esc(n) + '">' + esc(n) + (n === by ? ' · ti ha invitato' : '') + ' ✕</button>').join('') ||
+    '<span class="step" style="margin:0">Nessuno per ora.</span>';
+}
+function addFollow() {
+  const v = $('followInput').value.trim().replace(/\s+/g, ' ').replace(/(^|\s)\S/g, c => c.toUpperCase());
+  if (v.length < 2) return;
+  const f = getFollow(); if (!f.some(x => x.toLowerCase() === v.toLowerCase())) f.push(v);
+  setPref('ribello.follow', f); $('followInput').value = ''; drawFollow();
+function drawVia() { const v = localStorage.getItem('ribello.followVia') || 'whatsapp'; document.querySelectorAll('#followVia [data-via]').forEach(b => b.classList.toggle('on', b.dataset.via === v)); }
+$('followVia').addEventListener('click', e => { const b = e.target.closest('[data-via]'); if (!b) return; setPref('ribello.followVia', b.dataset.via); drawVia(); });
+drawVia();
+}
+$('followInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFollow(); } });
+$('followInput').addEventListener('blur', addFollow);
+$('followChosen').addEventListener('click', e => {
+  const b = e.target.closest('[data-unf]'); if (!b) return;
+  setPref('ribello.follow', getFollow().filter(x => x !== b.dataset.unf)); drawFollow();
+});
+drawFollow();
 // first and last name: older profiles had one "name" only
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
 $('pFirst').value = me.first || ''; $('pLast').value = me.last || ''; $('pNick').value = me.nick || '';
@@ -371,7 +408,7 @@ function drawSellerBits() {
   $('vatBox').classList.toggle('hidden', !seller || k === 'privato');
   $('vatOpt').textContent = k === 'assoc' ? '(se ce l\'ha)' : '';
   $('cfBox').classList.toggle('hidden', !seller || k !== 'assoc');
-  $('stallBox').classList.toggle('hidden', !seller);
+  $('stallBox').classList.toggle('hidden', !seller); $('stallTop').classList.toggle('hidden', !seller);
 }
 function drawAppraise() {}
 // what you are expert in = the categories chosen in «In cosa sei esperto?» (used by «Esperti in» in the exhibitors search)
@@ -397,9 +434,9 @@ $('avatarInput').addEventListener('change', async e => {
 // photos of the stall: shown on your public page ("Come ti vedono gli altri")
 me.stallPhotos = (me.stallPhotos || []).slice(0, 3);
 function drawShots() {
-  $('stallShots').innerHTML = me.stallPhotos.map((u, i) => '<span style="position:relative"><img src="' + u + '" alt="" style="height:90px;border-radius:8px;display:block">' +
-    '<button type="button" data-shot="' + i + '" aria-label="Togli" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:26px;height:26px;background:rgba(0,0,0,.6);color:#fff;font-size:15px;cursor:pointer">✕</button></span>').join('') +
-    (me.stallPhotos.length < 3 ? '<label for="stallInput" class="linkbtn" style="cursor:pointer">＋ ' + (me.stallPhotos.length ? 'Aggiungi un\'altra foto' : 'Scegli o scatta una foto del banco') + '</label>' : '');
+  $('stallShots').innerHTML = me.stallPhotos.map((u, i) => '<span style="position:relative;flex:none"><img src="' + u + '" alt="" style="height:80px;border-radius:10px;display:block">' +
+    '<button type="button" data-shot="' + i + '" aria-label="Togli" style="position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.6);color:#fff;font-size:14px;cursor:pointer">✕</button></span>').join('') +
+    (me.stallPhotos.length < 3 ? '<label for="stallInput" style="cursor:pointer;flex:none;width:' + (me.stallPhotos.length ? '56px' : '100%') + ';height:80px;box-sizing:border-box;border:2px dashed #c2410c;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#c2410c;font-weight:700;font-size:' + (me.stallPhotos.length ? '26px' : '15px') + '">' + (me.stallPhotos.length ? '＋' : '＋ Scegli o scatta') + '</label>' : '');
 }
 $('stallShots').addEventListener('click', e => { const i = e.target.dataset.shot; if (i === undefined) return; me.stallPhotos.splice(+i, 1); drawShots(); });
 $('stallInput').addEventListener('change', async e => {
@@ -486,7 +523,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(),     // what you are expert in (the exhibitors search «Esperti in» uses it) town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],     // what you are expert in (the exhibitors search «Esperti in» uses it)
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
@@ -532,7 +569,26 @@ async function saveAccount(s) {
 }
 // registration: screen 1 (your details), "Avanti", then screen 2 (interests). Once done, both stay open as the profile
 const registered = () => localStorage.getItem('ribello.setupDone') === '1';
+function drawSum() {
+  const v = id => $(id).value.trim(), row = (k, t) => t ? '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #f1e4da"><span class="step" style="margin:0;width:92px;flex:none">' + k + '</span><b style="font-weight:600">' + esc(t) + '</b></div>' : '';
+  const kind = { privato: 'Privato', piva: 'Partita IVA', assoc: 'Associazione' }[$('pKind').value] || '';
+  $('step1Sum').innerHTML = row('Nome', (v('pFirst') + ' ' + v('pLast')).trim()) + row('Soprannome', v('pNick')) +
+    row('Venditore', $('pSeller').checked ? 'Sì · ' + kind : 'No') + row('Indirizzo', v('pStreet')) +
+    row('Comune', [v('pZip'), v('pTown'), v('pProv') ? '(' + v('pProv').toUpperCase() + ')' : ''].filter(Boolean).join(' ')) +
+    row('WhatsApp', v('pWhatsapp')) + row('Telegram', v('pTelegram')) +
+    '<button type="button" class="banco small" id="step1Edit" style="margin-top:10px">Modifica</button>';
+}
+function drawStep1(edit) {
+  const reg = registered();
+  $('consentBox').classList.toggle('hidden', reg && !!$('pAdult').checked && !!$('pPrivacy').checked);
+  $('step1Fields').classList.toggle('hidden', reg && !edit); $('step1Sum').classList.toggle('hidden', !reg || !!edit);
+  $('step1Close').classList.toggle('hidden', !reg || !edit);
+  if (reg && !edit) drawSum();
+}
+$('step1Sum').addEventListener('click', e => { if (e.target.id === 'step1Edit') drawStep1(true); });
+$('step1Close').addEventListener('click', () => { const m = check1(); $('step1Msg').textContent = m; if (!m) drawStep1(false); });
 function drawSteps() {
+  drawStep1(false);
   const two = !!(registered() || window.step2Open);
   $('step2Title').classList.toggle('hidden', !two); $('setup').classList.toggle('hidden', !two);
   $('step1Next').classList.toggle('hidden', two);

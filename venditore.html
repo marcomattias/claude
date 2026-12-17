@@ -50,6 +50,7 @@
   td img { width: 40px; }
   button.sold { background: #2f6f3e; font-size: 14px; padding: 8px 10px; margin: 0; }
   .hidden { display: none !important; }
+  input.listen { border-color: #c2410c !important; box-shadow: 0 0 0 3px #fed7aa; }     /* the measure being asked */
   .shoot-view { position: relative; margin-top: 8px; }
   .shoot-view video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 8px; background: #000; display: block; }
   .condsel { display: none; }
@@ -138,6 +139,11 @@
   .undo { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px; border-radius: 10px; background: #ecfdf5; margin: 8px 0; font-size: 15px; }
   .undo button { margin: 0; background: #fff; color: #333; border: 1px solid #d1d5db; padding: 6px 10px; }
   .btnrow { display: flex; gap: 8px; }
+  .invcol { flex: 1; display: flex; flex-direction: column; margin-top: 8px; }
+  .invcol .addbtn.small { margin: 0; border-radius: 12px 12px 0 0; flex: none; }
+  .invcol #addButton { margin: 0; padding: 12px 6px; font-size: 18px; border-radius: 0 0 12px 12px; border: 2px solid #c2410c; border-top: 0; }
+  .invcol #addButton.open { border-radius: 0; }
+  #startRow > #ordersButton { flex: 1; margin-top: 8px; }     /* under Ordini: empty for now */
   .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
   .addgroup .addbtn { margin: 0; border-radius: 0; }
   .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
@@ -215,7 +221,7 @@
   .subpick button.on { border-color: #7c3aed; background: #ede9fe; font-weight: 700; }
   .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
   .suggest:empty { display: none; }
-  .suggest button { width: auto; margin: 0; padding: 5px 10px; border-radius: 999px; border: 1px dashed #7c3aed; background: #f5f3ff; color: #5b21b6; font-size: 13px; font-weight: 400; }
+  .suggest button { width: auto; margin: 0; padding: 7px 12px; border-radius: 12px; border: 2px solid #7c3aed; background: #fff; color: #6d28d9; font-size: 14px; font-weight: 700; }     /* category suggestions: small stile Banco, violet */
   .catgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 6px; margin: 4px 0 2px; }
   .catgrid button { width: auto; margin: 0; padding: 7px 4px; font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #333; }
   .catgrid button.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
@@ -246,25 +252,24 @@
   .cl button { margin: 0; }
   /* how it is sold: fixed price (default), free offer by a date, auction, gift */
   .salerow { margin: 8px 0 4px; }
-  .salerow .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-  .salerow button { width: auto; margin: 0; padding: 6px 11px; font-size: 14px; font-weight: 400; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
-  .salerow button.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
+  .salerow .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }     /* four equal tiles, one row */
+  .salerow button { width: auto; margin: 0; padding: 10px 2px; min-height: 50px; font-size: 14px; line-height: 1.15; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }     /* stile Banco, like the conditions */
+  .salerow button.on { background: #c2410c; color: #fff; }
   .salerow .until { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .salerow .until input { width: auto; margin: 0; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v164) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v169) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
     <!-- Inventario and Ordini on top, then "Aggiungi" with its two ways right under it, all on one screen -->
-    <div class="btnrow" id="startRow" style="margin-bottom:10px"><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button></div>
-    <!-- "Aggiungi" and its two ways in one connected block -->
-    <div class="addgroup">
-    <button id="addButton" class="addbtn">＋ Aggiungi</button>
+    <!-- left: Inventario with «Aggiungi» joined under it; right: Ordini. «Aggiungi» opens its two ways -->
+    <div class="btnrow" id="startRow" style="margin-bottom:10px;align-items:flex-start"><div class="invcol" id="invCol"><button id="addButton" class="addbtn">＋ Aggiungi</button></div><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button></div>
+    <div class="addgroup hidden" id="addGroup">
     <div class="choice bigchoice" id="addRow">
       <button type="button" class="otile" id="startSingle">Mobili e oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
       <button type="button" class="otile" id="startMany">Libri, dischi e piccoli oggetti<br><span class="sub">vestiti, soprammobili…</span></button>
@@ -376,7 +381,7 @@
     <input id="objTitle" placeholder="es. lampada da tavolo"></div>
     <div id="objSuggest" class="suggest"></div>     <!-- «orologio» → Gioielli › Orologi: tap and category + specialty are set -->
     <div class="frow"><label for="objDetails">Descrizione</label>
-    <input id="objDetails" placeholder="facoltativa: marca, epoca…"></div>
+    <input id="objDetails" placeholder="facoltativa"></div>
     <div id="objCatSection" class="hidden">     <!-- the category is chosen above the camera: this part stays hidden -->
     <label for="objCategory">Categoria</label>
     <!-- a drop-down like the Home: the box shows the choice, tap it and the 18 categories open -->
@@ -413,11 +418,10 @@
         <label>Altezza<input id="objH" inputmode="decimal" placeholder="cm"></label>
       </div>
     </div>
-    <label for="objCondition">Condizioni</label>
     <select id="objCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
-    <div class="frow"><label for="objPrice">Prezzo €</label>
+    <div class="salerow" data-sale="obj"></div>     <!-- how you sell it first: the price box only for Prezzo fisso and Asta -->
+    <div class="frow" id="objPriceRow"><label for="objPrice">Prezzo €</label>
     <input id="objPrice" inputmode="decimal"></div>
-    <div class="salerow" data-sale="obj"></div>
     <div class="frow"><label for="objBox">Scatola</label>
     <input id="objBox" inputmode="numeric" placeholder="facoltativa"></div>
     <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
@@ -534,7 +538,6 @@
       <option value="sport">Sport e hobby</option>
       <option value="altro">Altro</option>
     </select>
-    <label for="condition">Condizioni</label>
     <select id="condition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <button type="button" class="link hidden" id="defectLabel" style="font-weight:700;margin:2px 0 6px">＋ Fai una foto del difetto</button>
     <div id="defectCam"></div>
@@ -554,9 +557,9 @@
       </div>
       <p id="seriesSum" class="step" style="margin:6px 0 0"></p>
     </div>
+    <div class="salerow" data-sale="det"></div>
     <label for="price" id="priceLabel">Prezzo in euro</label>
     <input id="price" inputmode="decimal">
-    <div class="salerow" data-sale="det"></div>
     <div id="marketPrice" class="mprice hidden"></div>
     <label class="recog" for="sameNext" style="margin-top:8px">Stesso prezzo anche per i prossimi
       <input type="checkbox" id="sameNext" class="ios"></label>
@@ -639,14 +642,13 @@
       <option value="altro">Altro</option>
     </select>
     <div id="editCategorySubs" class="subpick"></div>     <!-- the sub-categories of the chosen category (optional, one) -->
-    <label for="editCondition">Condizioni</label>
     <select id="editCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <!-- price on the left, box on the right, one line -->
+    <div class="salerow" data-sale="edit"></div>
     <div style="display:flex;gap:10px">
-      <div style="flex:1"><label for="editPrice">Prezzo in euro</label><input id="editPrice" inputmode="decimal" style="width:100%;box-sizing:border-box"></div>
+      <div style="flex:1" id="editPriceWrap"><label for="editPrice">Prezzo in euro</label><input id="editPrice" inputmode="decimal" style="width:100%;box-sizing:border-box"></div>
       <div style="flex:1"><label for="editBox">Scatola</label><input id="editBox" inputmode="numeric" style="width:100%;box-sizing:border-box"></div>
     </div>
-    <div class="salerow" data-sale="edit"></div>
     <!-- same buttons as the Vendite menu: «Salva» big and full, the others outlined on one row -->
     <button id="editPublish" class="addbtn hidden" style="margin-top:16px;background:#15803d">Metti in vendita</button>     <!-- only for drafts -->
     <button id="editSaveButton" class="addbtn" style="margin-top:16px">Salva le modifiche</button>
@@ -940,7 +942,7 @@ function goHome() { closeCamera(); refreshCount(); try { renderOwnerCard(); } ca
 function openAdd() {
   placeObjForm(false);
   drawUntil(); drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
-$('addButton').addEventListener('click', () => $('addRow').scrollIntoView({ behavior: 'smooth', block: 'center' }));
+$('addButton').addEventListener('click', () => { const open = $('addGroup').classList.toggle('hidden') === false; $('addButton').classList.toggle('open', open); if (open) $('addGroup').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 $('startSingle').addEventListener('click', () => { openAdd(); $('chooseSingle').click(); });
 $('startMany').addEventListener('click', () => { openAdd(); $('chooseMany').click(); });
 $('addBack').addEventListener('click', () => show('screenStart'));
@@ -1286,7 +1288,7 @@ async function whatIsIt() {
   const d = await askVision(current.big);
   current.vision = d;
   if (d && d.words.length) {
-    if (BARCODE_THINGS.test(d.words.join(' | '))) return goBarcode();
+    if (BARCODE_THINGS.test((d.all || d.words).join(' | '))) return goBarcode();
     return goObject();
   }
   closeCamera();
@@ -2797,11 +2799,17 @@ function drawSale(k) {
   const box = document.querySelector('.salerow[data-sale="' + k + '"]'); if (!box) return;
   const st = saleState[k], dated = st.t === 'offerta' || st.t === 'asta';
   if (dated && !st.u) st.u = inDays(7);
-  box.innerHTML = '<label style="margin:0 0 4px">Come lo vendi</label><div class="chips">' + SALE.map(([v, n]) => '<button type="button" data-salet="' + v + '"' + (st.t === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
-    (dated ? '<div class="until"><span>' + (st.t === 'asta' ? 'L\'asta chiude il' : 'Offerte fino al') + '</span><input type="date" data-saleu value="' + st.u + '" min="' + inDays(1) + '"></div>' +
-      '<p class="step" style="margin:4px 0 0">' + (st.t === 'asta' ? 'Il prezzo scritto sopra è la base d\'asta: vince l\'offerta più alta.' : 'Il prezzo è facoltativo: chi compra propone, tu scegli alla data.') + '</p>' : '');
-  const pr = $(PRICE_OF[k]);
+  box.innerHTML = '<div class="chips">' + SALE.map(([v, n]) => '<button type="button" data-salet="' + v + '"' + (st.t === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+    (dated ? '<div class="until"><span>' + (st.t === 'asta' ? 'L\'asta chiude il' : 'Offerte fino al') + '</span><input type="date" data-saleu value="' + st.u + '" min="' + inDays(1) + '"></div>' : '');
+  // the price box: «Prezzo» for Prezzo fisso, «Base d'asta» for Asta; none for Offerta libera and Regalo
+  const pr = $(PRICE_OF[k]), showPrice = st.t === 'fisso' || st.t === 'asta';
+  const lab = { obj: document.querySelector('label[for=objPrice]'), det: $('priceLabel'), edit: document.querySelector('label[for=editPrice]') }[k];
+  const wrap = { obj: [$('objPriceRow')], det: [$('priceLabel'), pr], edit: [$('editPriceWrap')] }[k];
+  wrap.forEach(el => el && el.classList.toggle('hidden', !showPrice));
+  if (lab && st.t === 'asta') lab.textContent = k === 'obj' ? 'Base €' : 'Base d\'asta in euro';
+  else if (lab && /^Base/.test(lab.textContent)) lab.textContent = k === 'obj' ? 'Prezzo €' : 'Prezzo in euro';
   if (st.t === 'regalo') { pr.value = '0'; pr.disabled = true; } else if (pr.disabled) { pr.disabled = false; if (pr.value === '0') pr.value = ''; }
+  if (st.t === 'offerta' && !pr.disabled) pr.value = '';     // free offer: no price
 }
 document.querySelectorAll('.salerow').forEach(box => {
   const k = box.dataset.sale;
@@ -2967,7 +2975,7 @@ function renderOwnerCard() {
         : s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p></div></div>' +
     '';
   if ($('manageList')) $('manageList').remove();
-  $('startRow').insertAdjacentHTML('afterbegin', '<button type="button" class="addbtn small" id="manageList">Inventario (' + local.items.length + ')</button>');
+  $('invCol').insertAdjacentHTML('afterbegin', '<button type="button" class="addbtn small" id="manageList">Inventario (' + local.items.length + ')</button>');
   $('manageList').addEventListener('click', openInventory);
 
 }
@@ -3366,19 +3374,23 @@ async function askVision(img) {
     const d = await r.json();
     if (!r.ok) return { words: [], note: 'Google non risponde (' + (d.detail || d.error || r.status) + ').' };
     d.words = [d.guess, ...(d.entities || []), ...(d.labels || [])].filter(Boolean);
+    d.all = [...d.words, ...(d.en || [])];     // Italian words, plus the English ones for the category hints
     if (!d.words.length) d.note = 'Non l\'ho riconosciuto.';
     return d;
   } catch (e) { return { words: [], note: 'Non riesco a riconoscerlo adesso.' }; }
 }
 const FURNITURE = /furniture|table|chair|sofa|couch|cabinet|cupboard|desk|shelf|shelving|drawer|wardrobe|bookcase|sideboard|bed\b|mobil|tavol|sedia|divano|armadio|credenza|comò|scrivania|poltrona|madia/i;
 function applyVision(d) {
-  if (!$('objTitle').value) $('objTitle').value = d.guess || (d.entities || [])[0] || d.words[0];
-  if (!$('objDetails').value && (d.logos || []).length) $('objDetails').value = d.logos.join(', ');
-  const all = d.words.join(' ') + ' ' + (d.text || '').slice(0, 200);
+  // the brand (logo seen by Google) goes in the title: «Philips radio a valvole»
+  const brand = (d.logos || [])[0] || '', base = d.guess || (d.entities || [])[0] || d.words[0] || '';
+  if (!$('objTitle').value) $('objTitle').value = brand && !plain(base).includes(plain(brand)) ? (brand + ' ' + base.charAt(0).toLowerCase() + base.slice(1)).trim() : base;
+  const all = (d.all || d.words).join(' ') + ' ' + (d.text || '').slice(0, 200);
   const hit = CAT_HINTS.find(([, re]) => re.test(all));
-  if (hit) { $('objCategory').value = hit[0]; drawSubPick('objCategory'); }
+  // the category chosen above the camera stays: a different one is only offered, tap to change
+  if (hit && hit[0] !== $('objCategory').value && !$('objSuggest').querySelector('[data-sg^="' + hit[0] + '|"]'))
+    $('objSuggest').insertAdjacentHTML('beforeend', '<button type="button" data-sg="' + hit[0] + '|">' + RIBELLO_CAT[hit[0]][2] + '?</button>');
   $('objGuess').textContent = 'Mi sembra: ' + (d.guess || d.words[0]) + '. Controlla e correggi se serve.';
-  if (FURNITURE.test([...(d.entities || []), ...(d.labels || [])].join(' '))) {
+  if (FURNITURE.test([...(d.entities || []), ...(d.labels || []), ...(d.en || [])].join(' '))) {
     $('measures').classList.add('big');
     $('dictateMsg').textContent = 'È un mobile: aggiungi le misure.';
   }
@@ -3445,39 +3457,58 @@ function toCm(text) {
   }
   return partNumber(t);
 }
-let dictating = false;
 $('noDims').addEventListener('click', () => { ['objW', 'objD', 'objH'].forEach(id => $(id).value = ''); $('dimsBox').classList.add('hidden'); $('dictateMsg').textContent = ''; });
 $('dictate').addEventListener('click', () => $('dimsBox').classList.remove('hidden'));     // the boxes open, then the voice asks
-$('dictate').addEventListener('click', async () => {
-  if (dictating) return;
+// Measures by voice. iPhone: the microphone works only if it starts right at the tap, and not while the phone
+// is speaking: so ONE listening session, started at once, the questions are written on screen (no voice),
+// and you can say them one by one or all together ("80 per 50 per 120")
+let dimsRec = null;
+function dimsSplit(text) {      // "80 per 50 per 1 metro e 20" -> ["80", "50", "1 metro e 20"]
+  return plain(text).split(/\s*(?:\bper\b|\bx\b|×|\*|,|;|\bpoi\b)\s*/).filter(x => x.trim());
+}
+$('dictate').addEventListener('click', () => {
+  if (dimsRec) { try { dimsRec.stop(); } catch (e) {} return; }     // second tap: stop
   if (!Rec) { $('dictateMsg').textContent = 'Questo telefono non ascolta la voce qui: scrivi le misure nelle caselle.'; return; }
-  dictating = true; $('dictate').textContent = '🎤 Ti ascolto…';
-  // iPhone: while the camera is on, the page cannot listen (the measures were never written): camera off,
-  // and back on at the end
-  const camWas = camStream && camStep === 'full';
-  if (camWas) { closeCamera(); await new Promise(ok => setTimeout(ok, 300)); }
-  const camBack = () => { if (camWas && $('objForm').closest('.screen.active')) openCamera('coverCam', 'full'); };
-  const stop = () => { dictating = false; $('dictate').textContent = '🎤 Chiedimi le misure'; camBack(); };
   const steps = [['objW', 'Larghezza'], ['objD', 'Profondità'], ['objH', 'Altezza']];
-  for (const [id, name] of steps) {
-    if ($(id).value) continue;          // already there: go to the next one
-    let got = NaN;
-    for (let tries = 0; tries < 2 && isNaN(got); tries++) {
-      $('dictateMsg').textContent = name + '?';
-      await say(tries ? 'Non ho capito. ' + name + '?' : name + '?');
-      const r = await listen();
-      if (r.error === 'not-allowed' || r.error === 'service-not-allowed' || r.error === 'start') {
-        $('dictateMsg').textContent = tries || id !== 'objW' ? 'Tocca di nuovo 🎤 per la prossima misura.' : 'Il telefono non mi fa usare il microfono: controlla il permesso, o scrivi le misure.';
-        stop(); return;
-      }
-      for (const t of r.texts) { got = toCm(t); if (!isNaN(got) && got > 0) break; got = NaN; }
+  const next = () => steps.find(([id]) => !$(id).value);
+  if (!next()) steps.forEach(([id]) => $(id).value = '');          // all there: dictate them again
+  // the camera keeps the microphone busy: off now (no waiting, or the tap is lost), back on at the end
+  const camWas = camStream && camStep === 'full';
+  if (camWas) closeCamera();
+  const r = new Rec(); dimsRec = r;
+  r.lang = 'it-IT'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
+  const ask = () => { const n = next(); $('dictateMsg').innerHTML = n ? '🎤 <b>' + n[1] + '?</b> (in centimetri)' : ''; steps.forEach(([id]) => $(id).classList.toggle('listen', !!n && n[0] === id)); };
+  let idle;
+  const wait = () => { clearTimeout(idle); idle = setTimeout(() => { try { r.stop(); } catch (e) {} }, 12000); };     // 12 s of silence: stop
+  let failed = '';
+  r.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (!e.results[i].isFinal) continue;
+      const alts = [...e.results[i]].map(a => a.transcript);
+      // the alternative that gives the most numbers
+      let best = [];
+      for (const t of alts) { const nums = dimsSplit(t).map(toCm).filter(n => !isNaN(n) && n > 0); if (nums.length > best.length) best = nums; }
+      if (!best.length) { failed = alts[0] || ''; continue; }
+      failed = '';
+      for (const n of best) { const st = next(); if (!st) break; $(st[0]).value = String(n).replace('.', ','); }
     }
-    if (isNaN(got)) { $('dictateMsg').textContent = 'Non ho capito la ' + name.toLowerCase() + ': scrivila nella casella, poi tocca 🎤 per continuare.'; $(id).focus(); stop(); return; }
-    $(id).value = String(got).replace('.', ',');
-  }
-  await say('Fatto: ' + ['objW', 'objD', 'objH'].map(id => $(id).value).join(' per ') + ' centimetri.');
-  $('dictateMsg').textContent = 'Misure prese. Controlla le caselle.';
-  stop();
+    ask(); wait();
+    if (!next()) { try { r.stop(); } catch (e) {} }
+  };
+  r.onerror = e => { failed = e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'mic' : failed; };
+  r.onend = () => {
+    clearTimeout(idle); dimsRec = null;
+    $('dictate').textContent = '🎤 Chiedimi le misure';
+    steps.forEach(([id]) => $(id).classList.remove('listen'));
+    const n = next();
+    $('dictateMsg').textContent = failed === 'mic' ? 'Il telefono non mi fa usare il microfono: controlla il permesso, o scrivi le misure.'
+      : !n ? 'Misure prese: ' + steps.map(([id]) => $(id).value).join(' × ') + ' cm. Controlla le caselle.'
+      : (failed ? 'Ho sentito «' + failed + '», non è una misura. ' : '') + 'Manca la ' + n[1].toLowerCase() + ': scrivila, o tocca 🎤 di nuovo.';
+    if (camWas && $('objForm').closest('.screen.active')) openCamera('coverCam', 'full');
+  };
+  try { r.start(); } catch (e) { dimsRec = null; $('dictateMsg').textContent = 'Il microfono non parte: scrivi le misure nelle caselle.'; return; }
+  $('dictate').textContent = '⏹ Basta così';
+  ask(); wait();
 });
 $('objPhotos').addEventListener('change', async e => {
   const files = [...e.target.files].slice(0, MAX_PHOTOS - objPhotos.length);
