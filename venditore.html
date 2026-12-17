@@ -111,6 +111,12 @@
   .measures.big { border-color: #c2410c; background: #fff7ed; }
   .measures > label { color: #333 !important; margin: 0 0 2px; display: block; font-weight: 700; }
   .measures { padding: 8px 10px; margin: 10px 0 4px; }
+  /* compact: «Misure» on the left, two small round buttons on the same line, no coloured box */
+  .measures, .measures.big { border: 0; background: none; padding: 0; margin: 8px 0 4px; }
+  .measures .mrow { display: flex; align-items: center; gap: 6px; }
+  .measures .mrow > label, .measures.big .mrow > label { flex: 1; margin: 0; font-weight: 600 !important; color: inherit !important; font-size: 16px !important; text-align: left !important; }
+  .measures .mrow .banco { flex: none; width: auto; margin: 0; padding: 6px 12px; font-size: 14px; border-radius: 999px; }
+  .measures #dictateMsg:empty { display: none; }
   .invlink { display: block; width: 100%; text-align: left; margin: 12px 0 4px; font-size: 17px; }
   .rowtitle .catopen { font-size: 14px; margin-left: 6px; }
   .boxes2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 2px; }
@@ -267,7 +273,7 @@
   .salerow button { width: auto; margin: 0; padding: 10px 2px; min-height: 50px; font-size: 14px; line-height: 1.15; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }     /* stile Banco, like the conditions */
   .salerow button.on { background: #c2410c; color: #fff; }
   .salerow .until { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-  .salerow .until input { width: auto; margin: 0; }
+  .salerow .until input { width: auto; margin: 0; padding: 0 8px; height: 43px; box-sizing: border-box; font-size: 17px; }     /* the date: as tall as the price box below */
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
@@ -275,7 +281,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v178) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v185) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -393,7 +399,8 @@
     <p id="objGuess" class="step"></p>
     <div class="frow"><label for="objTitle">Titolo</label>
     <input id="objTitle" placeholder="es. lampada da tavolo"></div>
-    <div id="objSuggest" class="suggest"></div>     <!-- «orologio» → Gioielli › Orologi: tap and category + specialty are set -->
+    <div id="objSuggest" class="suggest"></div>
+    <div id="coinFound"></div>     <!-- coins and banknotes: matches from the Numista catalogue, tap to fill -->     <!-- «orologio» → Gioielli › Orologi: tap and category + specialty are set -->
     <div class="frow"><label for="objDetails">Descrizione</label>
     <input id="objDetails" placeholder="facoltativa"></div>
     <div id="objCatSection" class="hidden">     <!-- the category is chosen above the camera: this part stays hidden -->
@@ -420,10 +427,9 @@
     <div id="sizeBox" class="hidden"><label id="sizeLabel">Taglia</label><div id="sizeChips" class="subpick" style="margin-top:4px"></div></div>
     <div class="measures" id="measures">
       <!-- measures on request: «Chiedimi le misure» opens width, depth, height (and asks them by voice); «Nessuna misura» closes -->
-      <label>Misure</label>
-      <div class="btnrow" style="gap:8px;margin-top:4px">
-        <button type="button" class="banco small" id="dictate" style="flex:1;margin:0">🎤 Chiedimi le misure</button>
-        <button type="button" class="banco small" id="noDims" style="flex:1;margin:0">Nessuna misura</button>
+      <div class="mrow"><label>Misure</label>     <!-- one line: the label, then the two small buttons -->
+        <button type="button" class="banco small" id="dictate">🎤 Chiedimi</button>
+        <button type="button" class="banco small" id="noDims">Nessuna</button>
       </div>
       <p class="step" id="dictateMsg" style="margin:4px 0"></p>
       <div class="dims hidden" id="dimsBox">
@@ -819,7 +825,7 @@ function newBook() {
   if (kindOf().barcode) { placeObjForm(false); $('coverStep').textContent = 'Foto 1 di 2'; openCamera('coverCam', 'cover'); }
   else { fullPhotos = []; fullVision = null; $('coverStep').textContent = 'Foto';
     try { localStorage.setItem('ribello.shotShape', catShape()); } catch (e) {}     // every new object starts with the shape of its category
-    placeObjForm(session.mode === 'single');
+    placeObjForm(true);     // single object or small pieces: the form right under the camera, all on one page
     openCamera('coverCam', 'full'); }
 }
 // single object: one page — the camera on top, what it is, measures, price... right under the photos
@@ -857,12 +863,12 @@ function drawFullBar() {
   const n = Math.min(fullPhotos.length, MAX_PHOTOS - 1), lab = $('shootLabel');
   Object.assign(lab.style, { left: (3 + n * 23.5) + '%', transform: 'translateX(-' + (n * 25) + '%)' });   // Foto 1 at the left edge, Foto 5 at the right edge   // every kind of object, not only the single one
   $('shootCount').textContent = fullPhotos.length ? fullPhotos.length + ' di ' + MAX_PHOTOS + ' foto' : 'Fino a ' + MAX_PHOTOS + ' foto';
-  $('shotDone').classList.toggle('hidden', !fullPhotos.length || session.mode === 'single');   // single: no "Avanti", the form is right here
+  $('shotDone').classList.add('hidden');   // no "Avanti": the form is right under the camera (big and small objects)
 }
 function fullTaken(image) {
   fullPhotos.push({ thumb: resize(image, 240).toDataURL('image/jpeg', 0.8), big: sharp(image) });
   if (fullPhotos.length === 1 && session.rec) fullVision = askVision(resize(image, 800).toDataURL('image/jpeg', 0.75));
-  if (session.mode === 'single') {         // all on one page: the photo goes under the camera, the guess fills the form
+  if (true) {         // all on one page (big and small objects): the photo goes under the camera, the guess fills the form
     objPhotos = fullPhotos; showObjPhotos();
     if (fullPhotos.length === 1 && fullVision) {
       $('objGuess').textContent = 'Riconosco l\'oggetto…';
@@ -1100,10 +1106,17 @@ function drawDiscFmt() {
   $('kindSubs').innerHTML = (subList.length ? '<div class="cl">' + (session.sub && subList.includes(session.sub) ? [session.sub] : subList).map(n => '<button type="button" data-kindsub="' + n.replace(/"/g, '&quot;') + '"' + (session.sub === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' : '') +
     (fsK.length ? '<div class="clrow">' + fsK.map(([l, v]) => '<div class="cl"><span class="cll">' + l + '</span>' + (session.subFor[l] ? [session.subFor[l]] : v).map(n => '<button type="button" data-kindfor="' + l + '|' + n + '"' + (session.subFor[l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>').join('') + '</div>' : '');
   $('kindBar').classList.toggle('hidden', !kindOn);
+  // «Mobili e oggetti grandi»: no books, comics, records, films, video games (music stays only as Strumenti musicali)
+  const BIG_OFF = ['libri', 'fumetti', 'dischi', 'film', 'videogiochi'];
+  const SMALL_OFF = ['elettrodomestici'];     // «Libri, dischi e piccoli oggetti»: no appliances
+  const off = session.mode === 'single' ? BIG_OFF : SMALL_OFF;
+  const kindList = window.RIBELLO_COLUMNS.flat().filter(k => !off.includes(k));
+  if (off.includes(catOf())) { session.cat = session.mode === 'single' ? 'casa' : 'libri'; session.sub = ''; }
+  $('kindBar').style.gridTemplateRows = 'repeat(' + Math.ceil(kindList.length / 3) + ', auto)';
   // closed: only the chosen category («Libri ▾»); tap it and the 18 open, choose one and they close again
   $('kindBar').classList.toggle('closed', !kindOpen);
   $('kindBar').innerHTML = kindOpen
-    ? window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('')
+    ? kindList.map(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('')
     : '<button type="button" class="on" data-kindopen="1">' + ((window.RIBELLO_CAT[catOf()] || [])[2] || 'Categoria') + ' ▾</button>';
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
@@ -3420,7 +3433,7 @@ $('objPreview').addEventListener('click', e => {
   objPhotos.splice(Number(x.dataset.i), 1);
   showObjPhotos();
   // single object: the camera stays (or comes back, if it had closed at 5 photos) to take the photo again
-  if (session.mode === 'single' && objPhotos.length < MAX_PHOTOS && $('objForm').closest('.screen.active')) {
+  if ($('objForm').closest('#screenCover') && objPhotos.length < MAX_PHOTOS && $('objForm').closest('.screen.active')) {
     if (!camStream || $('shoot').classList.contains('hidden')) openCamera('coverCam', 'full');
   }
   if (camStep === 'full') drawFullBar();
@@ -3545,6 +3558,12 @@ function toCm(text) {
   return partNumber(t);
 }
 $('noDims').addEventListener('click', () => { if (dimsRec) try { dimsRec.stop(); } catch (e) {} ['objW', 'objD', 'objH'].forEach(id => $(id).value = ''); $('dimsBox').classList.add('hidden'); $('dictateMsg').textContent = 'Nessuna misura.'; $('noDims').classList.add('on'); $('dictate').classList.remove('on'); });
+// the page must not jump when the camera above closes (or comes back): keep the «Misure» row where the finger is
+function keepInPlace(el, fn) {
+  const y = el.getBoundingClientRect().top, fix = () => window.scrollBy(0, el.getBoundingClientRect().top - y);
+  const r = fn(); fix(); requestAnimationFrame(fix); setTimeout(fix, 400); setTimeout(fix, 1200);     // the camera can change size a moment later
+  if (r && r.then) r.then(fix, fix);
+}
 $('dictate').addEventListener('click', () => { $('dimsBox').classList.remove('hidden'); $('dictate').classList.add('on'); $('noDims').classList.remove('on'); });     // the boxes open, then the voice asks
 // Measures by voice. iPhone: the microphone works only if it starts right at the tap, and not while the phone
 // is speaking: so ONE listening session, started at once, the questions are written on screen (no voice),
@@ -3561,7 +3580,7 @@ $('dictate').addEventListener('click', () => {
   if (!next()) steps.forEach(([id]) => $(id).value = '');          // all there: dictate them again
   // the camera keeps the microphone busy: off now (no waiting, or the tap is lost), back on at the end
   const camWas = camStream && camStep === 'full';
-  if (camWas) closeCamera();
+  if (camWas) { $('coverCam').style.minHeight = $('coverCam').offsetHeight + 'px'; keepInPlace($('dictate'), closeCamera); }     // the empty place of the camera stays: nothing moves
   const r = new Rec(); dimsRec = r;
   r.lang = 'it-IT'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
   const ask = () => { const n = next(); $('dictateMsg').innerHTML = n ? '🎤 <b>' + n[1] + '?</b> (in centimetri)' : ''; steps.forEach(([id]) => $(id).classList.toggle('listen', !!n && n[0] === id)); };
@@ -3585,7 +3604,7 @@ $('dictate').addEventListener('click', () => {
   r.onerror = e => { failed = e.error === 'service-not-allowed' ? 'dict' : e.error === 'not-allowed' ? 'mic' : e.error === 'audio-capture' ? 'busy' : e.error === 'no-speech' ? 'quiet' : e.error === 'network' ? 'net' : failed; };
   r.onend = () => {
     clearTimeout(idle); dimsRec = null;
-    $('dictate').textContent = '🎤 Chiedimi le misure';
+    $('dictate').textContent = '🎤 Chiedimi';
     steps.forEach(([id]) => $(id).classList.remove('listen'));
     const n = next();
     $('dictateMsg').textContent = failed === 'mic' ? 'Il telefono non mi fa usare il microfono: controlla il permesso, o scrivi le misure.'
@@ -3595,10 +3614,11 @@ $('dictate').addEventListener('click', () => {
       : failed === 'net' ? 'Il riconoscimento della voce non risponde (serve internet): scrivi le misure.'
       : !n ? 'Misure prese: ' + steps.map(([id]) => $(id).value).join(' × ') + ' cm. Controlla le caselle.'
       : (failed ? 'Ho sentito «' + failed + '», non è una misura. ' : '') + 'Manca la ' + n[1].toLowerCase() + ': scrivila, o tocca 🎤 di nuovo.';
-    if (camWas && $('objForm').closest('.screen.active')) openCamera('coverCam', 'full');
+    if (camWas && $('objForm').closest('.screen.active')) keepInPlace($('dictate'), () => openCamera('coverCam', 'full'));
+    setTimeout(() => keepInPlace($('dictate'), () => { $('coverCam').style.minHeight = ''; }), 1500);
   };
   try { r.start(); } catch (e) { dimsRec = null; $('dictateMsg').textContent = 'Il microfono non parte: scrivi le misure nelle caselle.'; return; }
-  $('dictate').textContent = '⏹ Basta così';
+  $('dictate').textContent = '⏹ Basta';
   ask(); wait();
 });
 $('objPhotos').addEventListener('change', async e => {
@@ -3610,6 +3630,30 @@ $('objPhotos').addEventListener('change', async e => {
   e.target.value = '';
   showObjPhotos();
   if (objPhotos.length && !$('objTitle').value && readRec()) recognize(objPhotos[0].big);
+});
+// Monete / Banconote: while you write the title, the Numista catalogue proposes the right coin (N# and source shown, as Numista asks)
+let coinTimer, coinHits = [];
+function coinKind() { const s = subPick.objCategory; return $('objCategory').value === 'collezionismo' && (s === 'Monete' || s === 'Banconote') ? (s === 'Banconote' ? 'banknote' : 'coin') : ''; }
+async function findCoins() {
+  const kind = coinKind(), q = $('objTitle').value.trim();
+  if (!kind || q.length < 3) { $('coinFound').innerHTML = ''; return; }
+  let d = {};
+  try { const r = await fetch(API + '/coins?kind=' + kind + '&q=' + encodeURIComponent(q)); if (!r.ok) { $('coinFound').innerHTML = ''; return; } d = await r.json(); } catch (e) { return; }
+  if ($('objTitle').value.trim() !== q) return;
+  coinHits = d.types || [];
+  const years = t => t.from ? (t.to && t.to !== t.from ? t.from + '–' + t.to : String(t.from)) : '';
+  $('coinFound').innerHTML = coinHits.length ? '<div class="suggest">' + coinHits.map((t, i) => '<button type="button" data-coin="' + i + '">' + esc(t.title) +
+      (t.country ? ' · ' + esc(t.country) : '') + (years(t) ? ' · ' + years(t) : '') + ' <span style="font-weight:400">N# ' + t.n + '</span></button>').join('') +
+    '</div><p class="step" style="margin:2px 0 0;font-size:12px">Dati: Numista</p>' : '';
+}
+$('objTitle').addEventListener('input', () => { clearTimeout(coinTimer); coinTimer = setTimeout(findCoins, 500); });
+$('coinFound').addEventListener('click', e => {
+  const b = e.target.closest('[data-coin]'); if (!b) return;
+  const t = coinHits[+b.dataset.coin]; if (!t) return;
+  $('objTitle').value = t.title + (t.country ? ' · ' + t.country : '');
+  const yrs = t.from ? (t.to && t.to !== t.from ? t.from + '–' + t.to : String(t.from)) : '';
+  $('objDetails').value = [$('objDetails').value.trim(), (yrs ? 'Anni ' + yrs + ', ' : '') + 'Numista N# ' + t.n].filter(Boolean).join(' · ');
+  $('coinFound').innerHTML = '';
 });
 // save the piece: for sale, or as a draft (not online, «Bozza» in the inventory)
 function saveObject(draft) {
