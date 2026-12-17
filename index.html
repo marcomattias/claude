@@ -15,10 +15,13 @@
   .search input { flex: 1; font-size: 17px; padding: 12px; border: 2px solid #c2410c; border-radius: 10px; min-width: 0; }
   .search button { font-size: 17px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; }
   /* row of buttons under the search, sideways like Amazon */
-  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin: 16px -16px 8px; padding-left: 16px; padding-right: 16px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin: 16px 0 8px; }     /* all on screen, no sideways scroll */
   .chips::-webkit-scrollbar { display: none; }
-  .chip { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; border: 2px solid #c2410c;
-          background: #fff; color: #c2410c; text-decoration: none; font-size: 16px; font-weight: 700; }
+  .chip { flex: 1 1 auto; justify-content: center; display: flex; align-items: center; gap: 6px; padding: 17px 4px; border-radius: 16px; border: 2px solid #c2410c;
+          background: #fff; color: #c2410c; text-decoration: none; font-size: 14px; font-weight: 700; }
+  .chip.saldi { border-radius: 6px; background: #dc2626; border-color: #dc2626; padding: 6px 10px; outline: 2px dashed #fff; outline-offset: -6px; }     /* shop-window sale sign */
+  .chip.saldi span { display: inline-block; transform: rotate(-9deg); color: #fff; font-weight: 900; letter-spacing: 1px; font-size: 19px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
+  .chip .tall { display: inline-block; transform: scaleY(1.45); font-size: 14px; font-weight: 700; letter-spacing: -.2px; }     /* taller letters, same width */
   .chip.main { background: #c2410c; color: #fff; }
   h2 { font-size: 20px; margin: 18px 0 4px; }
   .rowtitle { font-size: 17px; margin: 14px 0 6px; }
@@ -116,7 +119,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v61)</p>
+<p class="step">Home (v64)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -151,14 +154,16 @@
 </form>
 
 <nav class="chips">
-  <a class="chip" href="mappa.html#mappa">Mercatini</a>
-  <a class="chip" href="venditore.html">Vendite</a>
-  <a class="chip" href="acquisti.html">Acquisti</a>
+  <a class="chip" href="mappa.html#mappa"><b class="tall">Mercatini</b></a>
+  <a class="chip" href="venditore.html"><b class="tall">Vendite</b></a>
+  <a class="chip" href="acquisti.html"><b class="tall">Acquisti</b></a>
+  <a class="chip saldi" id="saldiChip" href="#saldi"><span>SALDI</span></a>
   <a class="chip" id="wishChip" href="lista.html" style="display:none">❤️ La mia lista</a>
   <a class="chip" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
   <a class="chip" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
 </nav>
 
+<p id="saldiMsg" class="step" style="display:none;margin:0 0 8px">Saldi: scatole e lotti da portare via entro una data. In arrivo.</p>
 <div id="newMarkets"></div>
 <div id="rows" style="margin-top:6px"><p class="step">Carico…</p></div>
 
@@ -171,7 +176,8 @@
   <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
-<script src="categorie.js?v=64"></script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
+<script src="categorie.js?v=64"></script>
+<script>document.getElementById('saldiChip').addEventListener('click', e => { e.preventDefault(); const m = document.getElementById('saldiMsg'); m.style.display = m.style.display === 'none' ? 'block' : 'none'; });</script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
