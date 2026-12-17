@@ -76,6 +76,11 @@
   .hidden { display: none !important; }
   .bellnote { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; font-size: 14px; color: #555; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
+  /* sub-categories: another colour (violet), so they are seen apart from the categories */
+  .subrow { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 4px 10px 10px; margin-top: 8px; }
+  .subrow .step { color: #6d28d9 !important; }
+  .subrow .like { border-color: #c4b5fd; color: #5b21b6; background: #fff; }
+  .subrow .like.on { border-color: #7c3aed; background: #ede9fe; color: #5b21b6; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -93,7 +98,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v48)</p>
+<p class="step">Home (v49)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -175,8 +180,8 @@ let homeSubs = [];
 function drawHomeSubs() {
   const on = homeTipo === 'articoli' && homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
   $('homeSubs').innerHTML = on.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
-    '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div style="display:flex;flex-wrap:wrap;gap:6px">' +
-    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (homeSubs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') + '</div>').join('');
+    '<div class="subrow">' + '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div style="display:flex;flex-wrap:wrap;gap:6px">' +
+    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (homeSubs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') + '</div></div>').join('');
 }
 $('homeSubs').addEventListener('mousedown', e => e.preventDefault());
 $('homeSubs').addEventListener('click', e => {

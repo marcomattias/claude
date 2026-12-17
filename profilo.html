@@ -56,12 +56,17 @@
   #pClearArea { margin-top: 6px; }
   .like.other { border-style: dashed; border-color: #c2410c; color: #c2410c; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
+  /* sub-categories: another colour (violet), so they are seen apart from the categories */
+  .subrow { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 4px 10px 10px; margin-top: 8px; }
+  .subrow .step { color: #6d28d9 !important; }
+  .subrow .like { border-color: #c4b5fd; color: #5b21b6; background: #fff; }
+  .subrow .like.on { border-color: #7c3aed; background: #ede9fe; color: #5b21b6; font-weight: 700; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v24)</p>
+<p class="step">Il mio Ribello (v25)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -233,11 +238,11 @@ function drawLikes() {
   const subs = mySubs().filter(x => on.includes(x.split(':')[0]));
   const subOther = mySubOther();
   $('subs').innerHTML = on.filter(k => (RIBELLO_SUBS || {})[k]).map(k =>
-    '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
+    '<div class="subrow">' + '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
     RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (subs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') +
     // «Altro» for each category: a little box to write a specialty that is not in the list
     '<button type="button" class="like other' + (k in subOther ? ' on' : '') + '" data-subother="' + k + '" style="padding:5px 9px;font-size:13px">Altro</button></div>' +
-    (k in subOther ? '<input class="finput" data-subtext="' + k + '" maxlength="60" placeholder="Scrivi la specialità" value="' + esc(subOther[k]) + '" style="margin-top:6px;padding:7px 10px">' : '')).join('');
+    (k in subOther ? '<input class="finput" data-subtext="' + k + '" maxlength="60" placeholder="Scrivi la specialità" value="' + esc(subOther[k]) + '" style="margin-top:6px;padding:7px 10px">' : '') + '</div>').join('');
   $('subs').classList.toggle('hidden', $('likes').classList.contains('hidden'));
   // the box shows what you chose (a sub-category in place of its category)
   const names = on.flatMap(k => { const ss = subs.filter(x => x.startsWith(k + ':')).map(x => x.split(':')[1]).concat((subOther[k] || '').trim() ? [subOther[k].trim()] : []); return ss.length ? ss : [RIBELLO_CAT[k] ? RIBELLO_CAT[k][2] : k]; }).concat(otherOn && $('likeOther').value.trim() ? [$('likeOther').value.trim()] : []);
