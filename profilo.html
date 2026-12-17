@@ -70,9 +70,9 @@
 </head>
 <body>
 <h1 style="font-size:28px;display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v42)</p>
+<p class="step">Il mio Ribello (v44)</p>
 <!-- the community rule, in sight on the profile -->
-<p class="rules" style="margin:6px 0 12px;padding:10px 12px;border-left:4px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4">🤝 Su Ribello ci si tratta con rispetto: onestà, puntualità e cortesia. Chi si comporta in modo scorretto perde stelline e può essere sospeso.</p>
+<p class="rules" style="margin:6px 0 12px;padding:10px 12px;border-left:4px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4">Su Ribello ci si tratta con rispetto.<br>Onestà, puntualità e cortesia.<br>Chi si comporta in modo scorretto perde in reputazione e può essere sospeso.</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -620,7 +620,13 @@ function drawStep1(edit) {
   if (reg && !edit) drawSum();
 }
 $('step1Edit').addEventListener('click', () => { if ($('step1Edit').textContent === 'Fatto') $('step1Close').click(); else drawStep1(true); });
-$('step1Close').addEventListener('click', () => { const m = check1(); $('step1Msg').textContent = m; if (!m) drawStep1(false); });
+// «Fatto»: if something is missing it says what, right where you are; otherwise it closes and saves
+$('step1Close').addEventListener('click', async () => {
+  const m = check1(); $('step1Msg').textContent = m;
+  if (m) { $('step1Msg').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  drawStep1(false); $('step1').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  try { if (typeof saveWho === 'function') await saveWho(); await saveAccount(loadSeller()); } catch (e) {}
+});
 function drawSteps() {
   drawStep1(false);
   const two = !!(registered() || window.step2Open);
