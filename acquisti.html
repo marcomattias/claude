@@ -25,13 +25,18 @@
   #catGrid .cat { text-align: center; padding: 6px 4px; font-size: 13px; }
   .cat.on { border-color: #c2410c; background: #c2410c; color: #fff; font-weight: 700; }
   .x { background: none; border: 0; font-size: 20px; color: #999; padding: 4px 6px; cursor: pointer; }
+  .sw { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  input.ios { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 31px; background: #d1d5db; position: relative; margin: 0; flex: 0 0 auto; cursor: pointer; transition: background .2s; border: 0; padding: 0; }
+  input.ios::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+  input.ios:checked { background: #34c759; }
+  input.ios:checked::after { left: 22px; }
 </style>
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v9) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v10) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -54,6 +59,9 @@
   <div id="searches"></div>
   <!-- «Salva» at the foot of the box -->
   <div id="saveBar" class="hidden" style="display:flex;justify-content:flex-end;margin-top:10px"><button type="button" id="addSearch" class="savebtn">Salva</button></div>
+  <!-- Ribello news: here with the searches, no longer in Il mio Ribello -->
+  <label class="sw" for="newsSw" style="margin-top:14px;font-size:15px">Ricevi le novità di Ribello
+    <input type="checkbox" id="newsSw" class="ios"></label>
 </div>
 
 <div class="box">
@@ -63,6 +71,14 @@
 
 <script src="categorie.js"></script>
 <script>
+// «Ricevi le novità di Ribello»: kept with the seller details (sent to the server at the next save of the profile)
+(() => {
+  const sw = document.getElementById('newsSw');
+  let me = {}; try { me = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); } catch (e) {}
+  sw.checked = !!me.newsletter;
+  sw.addEventListener('change', () => { try { const m = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); m.newsletter = sw.checked; localStorage.setItem('ribello.seller', JSON.stringify(m)); } catch (e) {} });
+})();
+
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'ribello.savedSearches';

@@ -39,6 +39,10 @@
   .donebtn { font-size: 16px; padding: 10px 20px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; }
   .flabel { display: block; font-weight: 700; margin: 12px 0 4px; font-size: 15px; }
   .finput { width: 100%; box-sizing: border-box; font-size: 16px; padding: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-family: inherit; }
+  /* compact row: the label sits at the left of its box */
+  .frow { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; }
+  .frow .flabel { margin: 0; width: 96px; flex: none; }
+  .frow .finput { padding: 7px 10px; }
   .avatar { width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: #fde7d9; color: #c2410c; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; border: 2px solid #c2410c; }
   .mkres { display: block; width: 100%; text-align: left; padding: 10px; margin: 4px 0 0; border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; font-size: 15px; font-family: inherit; }
   .mknone { margin: 8px 0 0; padding: 10px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 15px; }
@@ -48,7 +52,7 @@
   input.ios::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
   input.ios:checked { background: #34c759; }
   input.ios:checked::after { left: 22px; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
   #pClearArea { margin-top: 6px; }
   .like.other { border-style: dashed; border-color: #c2410c; color: #c2410c; }
   .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; }
@@ -57,7 +61,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v20)</p>
+<p class="step">Il mio Ribello (v21)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -87,10 +91,12 @@
     <label class="linkbtn" for="avatarInput" style="cursor:pointer">Scegli o scatta una foto</label>
     <input type="file" id="avatarInput" accept="image/*" style="display:none">
   </div>
-  <label class="flabel" for="pFirst">Nome</label>
-  <input class="finput" id="pFirst" maxlength="40" autocomplete="given-name" placeholder="es. Mario">
-  <label class="flabel" for="pLast">Cognome</label>
-  <input class="finput" id="pLast" maxlength="40" autocomplete="family-name" placeholder="es. Rossi">
+  <div class="frow"><label class="flabel" for="pFirst">Nome</label>
+  <input class="finput" id="pFirst" maxlength="40" autocomplete="given-name" placeholder="es. Mario"></div>
+  <div class="frow"><label class="flabel" for="pLast">Cognome</label>
+  <input class="finput" id="pLast" maxlength="40" autocomplete="family-name" placeholder="es. Rossi"></div>
+  <div class="frow"><label class="flabel" for="pNick">Soprannome</label>
+  <input class="finput" id="pNick" maxlength="30" autocomplete="nickname" placeholder="es. Il Rigattiere"></div>
   <label class="flabel sw" for="pSeller">Sei un venditore?
     <input type="checkbox" id="pSeller" class="ios"></label>
   <div id="sellerBox" class="hidden">
@@ -101,26 +107,23 @@
     <div id="cfBox" class="hidden"><label class="flabel" for="pCf">Codice fiscale dell'associazione</label>
       <input class="finput" id="pCf" maxlength="16" autocapitalize="characters" placeholder="es. 94012345678"></div>
   </div>
-  <label class="flabel" for="pStreet">Via e numero civico</label>
-  <input class="finput" id="pStreet" maxlength="80" autocomplete="street-address" placeholder="es. Via Roma 12">
-  <div style="display:flex;gap:8px">
-    <div style="flex:0 0 32%"><label class="flabel" for="pZip">CAP</label>
-      <input class="finput" id="pZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="06083"></div>
-    <div style="flex:1"><label class="flabel" for="pTown">Comune</label>
-      <input class="finput" id="pTown" maxlength="60" autocomplete="address-level2" placeholder="es. Bastia Umbra"></div>
-  </div>
-  <label class="flabel" for="pProv">Provincia</label>
-  <input class="finput" id="pProv" maxlength="2" autocapitalize="characters" placeholder="es. PG" style="width:90px">
-  <label class="flabel" for="pWhatsapp">Cellulare WhatsApp</label>
-  <input class="finput" id="pWhatsapp" inputmode="tel" autocomplete="tel" placeholder="es. 333 1234567">
-  <label class="flabel" for="pTelegram">Telegram (facoltativo)</label>
-  <input class="finput" id="pTelegram" placeholder="nome utente" autocapitalize="off" autocorrect="off">
+  <div class="frow"><label class="flabel" for="pStreet">Indirizzo</label>
+  <input class="finput" id="pStreet" maxlength="80" autocomplete="street-address" placeholder="Via e numero civico"></div>
+  <div class="frow"><label class="flabel" for="pZip">CAP</label>
+  <input class="finput" id="pZip" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="06083" style="width:80px;flex:none">
+  <label class="flabel" for="pProv" style="width:auto;margin-left:auto">Prov.</label>
+  <input class="finput" id="pProv" maxlength="2" autocapitalize="characters" placeholder="PG" style="width:58px;flex:none"></div>
+  <div class="frow"><label class="flabel" for="pTown">Comune</label>
+  <input class="finput" id="pTown" maxlength="60" autocomplete="address-level2" placeholder="es. Bastia Umbra"></div>
+  <div class="frow"><label class="flabel" for="pWhatsapp">WhatsApp</label>
+  <input class="finput" id="pWhatsapp" inputmode="tel" autocomplete="tel" placeholder="es. 333 1234567"></div>
+  <div class="frow"><label class="flabel" for="pTelegram">Telegram</label>
+  <input class="finput" id="pTelegram" placeholder="nome utente (facoltativo)" autocapitalize="off" autocorrect="off"></div>
   <label class="flabel sw" for="pAdult" style="font-weight:400">Ho almeno 18 anni
     <input type="checkbox" id="pAdult" class="ios"></label>
-  <label class="flabel sw" for="pPrivacy" style="font-weight:400">Ho letto l'<a href="privacy.html" target="_blank" style="color:#c2410c">informativa privacy</a> <span style="color:#9a3412;font-size:12px;font-weight:700">(bozza)</span> e accetto le condizioni d'uso
+  <label class="flabel sw" for="pPrivacy" style="font-weight:400"><span>Ho letto l'<a href="privacy.html" target="_blank" style="color:#c2410c">informativa privacy</a> <span style="color:#9a3412;font-size:12px;font-weight:700">(bozza)</span> e accetto le condizioni d'uso</span>
     <input type="checkbox" id="pPrivacy" class="ios"></label>
-  <label class="flabel sw" for="pNews" style="font-weight:400">Voglio ricevere le novità di Ribello (facoltativo)
-    <input type="checkbox" id="pNews" class="ios"></label>
+  <input type="checkbox" id="pNews" class="hidden">     <!-- news: chosen from the searches (Acquisti), not here; kept so the saved choice is not lost -->
   <button type="button" class="donebtn" id="step1Next" style="margin-top:14px">Avanti</button>
   <p class="step" id="step1Msg" style="margin:8px 0 0;color:#b91c1c"></p>
 </div>
@@ -128,38 +131,37 @@
 <!-- Registration, screen 2: your interests (for everybody, also who only buys) -->
 <h3 style="margin:18px 0 0" id="step2Title">I tuoi interessi</h3>
 <div class="setup" id="setup">
-  <label class="flabel" for="mkSearch" style="margin-top:0">Quali mercati frequenti?</label>
+  <label class="flabel" for="mkSearch" style="margin-top:0">Quali mercatini frequenti?</label>
   <div class="likes" id="mkChosen"></div>
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
   <div id="mkResults"></div>
   <strong style="display:block;margin-top:14px">Cosa ti interessa?</strong>
-  <div class="likes" id="likes"></div>
+  <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
+  <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
   <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
-  <label class="flabel" for="pPassion">Sei esperto in qualche materia? (facoltativo)</label>
-  <input class="finput" id="pPassion" maxlength="120" placeholder="es. monete, gialli, vinili">
-  <label class="flabel sw hidden" for="pAppraise" id="appraiseRow">Sei disponibile a dare valutazioni?
+  <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
+  <label class="flabel sw" for="pAppraise" id="appraiseRow">Daresti pareri su questi argomenti?
     <input type="checkbox" id="pAppraise" class="ios"></label>
   <strong style="display:block;margin-top:14px">Quanto lontano?</strong>
-  <div class="likes" id="kms">
-    <button type="button" class="like" data-km="10">10 km</button><button type="button" class="like" data-km="20">20 km</button>
-    <button type="button" class="like" data-km="50">50 km</button><button type="button" class="like" data-km="100">100 km</button>
-    <button type="button" class="like" data-km="0">Ovunque</button>
+  <div class="likes" id="kms" style="display:flex;flex-wrap:nowrap;gap:6px">     <!-- all on one line -->
+    <button type="button" class="like" data-km="20" style="flex:1;padding:6px 2px">20 km</button><button type="button" class="like" data-km="50" style="flex:1;padding:6px 2px">50 km</button>
+    <button type="button" class="like" data-km="200" style="flex:1;padding:6px 2px">200 km</button><button type="button" class="like" data-km="0" style="flex:1;padding:6px 2px">Ovunque</button>
   </div>
   <div id="whereRow" style="margin-top:10px">
     <strong>Da dove?</strong> <span id="whereName" class="step"></span>
-    <div class="likes">
-      <button type="button" class="like" id="useGps">La mia posizione</button>
-      <input id="cityInput" placeholder="oppure una città" style="flex:1;min-width:120px;font-size:16px;padding:6px 10px;border:1px solid #d1d5db;border-radius:999px">
-      <button type="button" class="like" id="cityGo">Cerca</button>
+    <div style="display:flex;flex-wrap:nowrap;gap:6px;align-items:center;margin-top:6px">     <!-- all on one line -->
+      <button type="button" class="like" id="useGps" style="flex:none;padding:6px 8px">La mia posizione</button>
+      <input id="cityInput" placeholder="o città" style="flex:1;min-width:0;font-size:16px;padding:6px 10px;border:1px solid #d1d5db;border-radius:999px">
+      <button type="button" class="like" id="cityGo" style="flex:none;padding:6px 8px">Cerca</button>
     </div>
   </div>
   <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini vicino a me
     <input type="checkbox" id="notifyNew" class="ios"></label>
   <div id="stallBox" class="hidden">
-    <label class="flabel">Foto del tuo banco (fino a 3, anche più tardi)</label>
+    <label class="flabel">Foto del tuo banco</label>
     <div id="stallShots" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:4px"></div>
     <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
-    <label class="flabel sw" for="pShips">Spedisci anche? (le spese le paga chi compra)
+    <label class="flabel sw" for="pShips">Spedisci?
       <input type="checkbox" id="pShips" class="ios"></label>
   </div>
   <label class="flabel sw" for="pClears" style="display:none">Fai sgomberi?
@@ -205,10 +207,15 @@ function liked() {
 }
 function drawLikes() {
   const on = liked();
-  $('likes').innerHTML = Object.keys(CATS).filter(k => k !== 'altro').map(k =>
-    '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + CATS[k] + '</button>').join('') +
-    // "Altro": a different button (dashed), for what is not in the list or more precise (libri gialli, radio d'epoca…)
-    '<button type="button" class="like other' + ($('likeOther') && !$('likeOther').classList.contains('hidden') ? ' on' : '') + '" data-other="1">＋ Altro</button>';
+  // same 3 columns as the Home search, names only (no icons); "Altro" opens a free box (libri gialli, radio d'epoca…)
+  const otherOn = $('likeOther') && !$('likeOther').classList.contains('hidden');
+  $('likes').innerHTML = RIBELLO_COLUMNS.flat().map(k => k === 'altro'
+    ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1" style="padding:6px 4px;font-size:13px">Altro</button>'
+    : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
+  // the box shows what you chose
+  const names = on.map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][2] : k).concat(otherOn && $('likeOther').value.trim() ? [$('likeOther').value.trim()] : []);
+  $('likeBox').textContent = names.length ? names.join(', ') : 'Tocca per scegliere le categorie';
+  $('likeBox').style.color = names.length ? '#111' : '#9ca3af';
 }
 function drawSetup() {
   drawLikes();
@@ -278,7 +285,7 @@ $('mkChosen').addEventListener('click', e => {
 drawChosen();
 // first and last name: older profiles had one "name" only
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
-$('pFirst').value = me.first || ''; $('pLast').value = me.last || '';
+$('pFirst').value = me.first || ''; $('pLast').value = me.last || ''; $('pNick').value = me.nick || '';
 $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise; $('pShips').checked = !!me.ships;
 $('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].includes(me.kind) ? me.kind : 'privato';
 $('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
@@ -293,7 +300,9 @@ function drawSellerBits() {
   $('cfBox').classList.toggle('hidden', !seller || k !== 'assoc');
   $('stallBox').classList.toggle('hidden', !seller);
 }
-function drawAppraise() { $('appraiseRow').classList.toggle('hidden', !$('pPassion').value.trim()); if (!$('pPassion').value.trim()) $('pAppraise').checked = false; }
+function drawAppraise() {}
+// what you give opinions on = the interests you chose (used by «Esperti in» in the exhibitors search)
+const interestNames = () => liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
 $('pSeller').addEventListener('change', drawSellerBits); $('pKind').addEventListener('change', drawSellerBits);
 $('pPassion').addEventListener('input', drawAppraise);
 drawSellerBits(); drawAppraise();
@@ -303,7 +312,7 @@ $('pClears').checked = !!me.clears; $('pClearArea').value = me.clearArea || ''; 
 $('clearMore').classList.toggle('hidden', !me.clears);
 $('pClears').addEventListener('change', e => { $('clearMore').classList.toggle('hidden', !e.target.checked); if (e.target.checked) $('pClearArea').focus(); });
 $('avatarBox').innerHTML = avatarHtml(me.avatar, me.name);
-if (me.code) $('whoMsg').textContent = 'Il tuo banco online: ' + me.code + ' (il codice resta questo anche se cambi il nome).';
+// (the shop code is not shown any more: it never changes, nobody needs to read it)
 $('avatarInput').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const bmp = await createImageBitmap(f), side = Math.min(bmp.width, bmp.height), c = document.createElement('canvas');
@@ -404,7 +413,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), isSeller: $('pSeller').checked, passion: $('pPassion').value.trim(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked && !!$('pPassion').value.trim(), ships: $('pShips').checked,
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: $('pAppraise').checked ? interestNames() : '', town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked,
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
@@ -444,7 +453,7 @@ async function saveAccount(s) {
   if (!s.email || !(s.session || s.secret)) return;
   try {
     await fetch(API + '/account/profile', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (s.session || s.secret) },
-      body: JSON.stringify({ email: s.email, first: s.first, last: s.last, seller: !!s.isSeller, kind: s.kind, vat: s.vat, cf: s.cf, street: s.street, zip: s.zip, town: s.town, prov: s.prov,
+      body: JSON.stringify({ email: s.email, first: s.first, last: s.last, nick: s.nick || '', seller: !!s.isSeller, kind: s.kind, vat: s.vat, cf: s.cf, street: s.street, zip: s.zip, town: s.town, prov: s.prov,
         whatsapp: s.whatsapp, telegram: s.telegram, adult: !!s.adult, privacy: s.privacy, newsletter: !!s.newsletter, markets: s.markets || [], interests: liked(), other: s.otherInterest, passion: s.passion, km: prefs().km }) });
   } catch (e) {}
 }
@@ -498,6 +507,8 @@ async function findCity() {
 }
 $('cityGo').addEventListener('click', findCity);
 $('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } });
+$('likeBox').addEventListener('click', () => $('likes').classList.toggle('hidden'));
+$('likeOther').addEventListener('input', drawLikes);
 $('likes').addEventListener('click', e => {
   const b = e.target.closest('.like'); if (!b) return;
   if (b.dataset.other) { const o = $('likeOther'); o.classList.toggle('hidden'); if (!o.classList.contains('hidden')) o.focus(); else o.value = ''; drawLikes(); return; }
