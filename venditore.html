@@ -217,11 +217,18 @@
   .catgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 6px; margin: 4px 0 2px; }
   .catgrid button { width: auto; margin: 0; padding: 7px 4px; font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #333; }
   .catgrid button.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
+  /* «stile Banco»: the buttons of the Vendite menu (Inventario, Ordini): white, orange outline, rounded. Use class="banco" */
+  .banco { display: block; box-sizing: border-box; width: 100%; text-align: center; margin: 12px 0 4px; padding: 12px 6px; font-size: 17px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; cursor: pointer; text-decoration: none; }
+  .catbox { display: block; width: 100%; box-sizing: border-box; text-align: left; margin: 4px 0; padding: 10px 12px; font-size: 16px; font-weight: 700; border-radius: 10px; background: #fff; color: #c2410c; border: 1px solid #d1d5db; }
+  .catbox::after { content: ' ▾'; color: #9ca3af; }
+  .catgrid.hidden { display: none; }
+  #kindBar.closed { display: flex; justify-content: center; }
+  #kindBar.closed button { padding: 8px 18px; font-size: 15px; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v153) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v154) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -334,7 +341,7 @@
     <p class="step" style="margin:0"><span class="bookLabel"></span></p>
     <div id="objForm">
     <div class="thumbs" id="objPreview"></div>
-    <label class="link-file" for="objPhotos">+ Aggiungi un'altra foto (fino a 5)</label>
+    <label class="link-file hidden" for="objPhotos">+ Aggiungi un'altra foto (fino a 5)</label>     <!-- not shown: the camera goes on by itself up to 5 photos -->
     <input type="file" id="objPhotos" accept="image/*" capture="environment" multiple class="hidden">
     <p id="objGuess" class="step"></p>
     <label for="objTitle">Titolo</label>
@@ -342,17 +349,10 @@
     <div id="objSuggest" class="suggest"></div>     <!-- «orologio» → Gioielli › Orologi: tap and category + specialty are set -->
     <label for="objDetails">Descrizione (facoltativo)</label>
     <input id="objDetails" placeholder="marca, epoca, dettagli">
-    <div class="measures" id="measures">
-      <button type="button" class="secondary" id="dictate">🎤 Chiedimi le misure</button>
-      <p class="step" id="dictateMsg" style="margin:4px 0"></p>
-      <div class="dims">
-        <label>Larghezza<input id="objW" inputmode="decimal" placeholder="cm"></label>
-        <label>Profondità<input id="objD" inputmode="decimal" placeholder="cm"></label>
-        <label>Altezza<input id="objH" inputmode="decimal" placeholder="cm"></label>
-      </div>
-    </div>
     <label for="objCategory">Categoria</label>
-    <div id="objCategoryGrid" class="catgrid"></div>     <!-- the categories as in the Home: 3 columns of 6 (the select below keeps the value) -->
+    <!-- a drop-down like the Home: the box shows the choice, tap it and the 18 categories open -->
+    <button type="button" id="objCatBox" class="catbox">Tocca per scegliere</button>
+    <div id="objCategoryGrid" class="catgrid hidden"></div>     <!-- the categories as in the Home: 3 columns of 6 (the select below keeps the value) -->
     <select id="objCategory" class="hidden">
       <option value="libri">Libri</option>
       <option value="dischi">Musica (vinili, CD)</option>
@@ -367,6 +367,15 @@
       <option value="altro">Altro</option>
     </select>
     <div id="objCategorySubs" class="subpick"></div>     <!-- the sub-categories of the chosen category (optional, one) -->
+    <div class="measures" id="measures">
+      <button type="button" class="secondary" id="dictate">🎤 Chiedimi le misure</button>
+      <p class="step" id="dictateMsg" style="margin:4px 0"></p>
+      <div class="dims">
+        <label>Larghezza<input id="objW" inputmode="decimal" placeholder="cm"></label>
+        <label>Profondità<input id="objD" inputmode="decimal" placeholder="cm"></label>
+        <label>Altezza<input id="objH" inputmode="decimal" placeholder="cm"></label>
+      </div>
+    </div>
     <label for="objCondition">Condizioni</label>
     <select id="objCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
     <label for="objPrice">Prezzo in euro</label>
@@ -413,7 +422,7 @@
     <button class="link" id="coverBack" style="margin:0 0 6px">&larr; Indietro</button>
     <p class="step"><span class="bookLabel"></span> · <span id="coverStep">Foto 1 di 2</span></p>
     <div id="coverCam"></div>
-    <label class="link-file" for="coverInput">📷 Fotocamera dell'iPhone</label>
+    <label class="banco" for="coverInput">Fotocamera dell'iPhone</label>
     <input type="file" id="coverInput" accept="image/*" capture="environment" class="hidden">
     <button class="link" id="endButton1">Ho finito</button>
   </section>
@@ -426,7 +435,7 @@
     <div id="backCam"></div>
     <p class="step">Inquadra tutto il retro nel riquadro. Quando compare "Codice trovato", premi il pulsante per scattare.</p>
     <button class="link" id="backToCoverButton">Indietro: rifai la copertina</button>
-    <label class="link-file" for="backInput">📷 Fotocamera dell'iPhone</label>
+    <label class="banco" for="backInput">Fotocamera dell'iPhone</label>
     <input type="file" id="backInput" accept="image/*" capture="environment" class="hidden">
   </section>
 
@@ -631,7 +640,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
-<script src="categorie.js"></script>
+<script src="categorie.js?v=53"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -951,7 +960,7 @@ async function openCamera(placeId, step) {
     } catch (e) {
       camStream = null;
       $('shoot').classList.add('hidden');
-      return showMessage('Non riesco ad aprire la fotocamera nella pagina. Tocca «📷 Fotocamera dell\'iPhone».', true);
+      return showMessage('Non riesco ad aprire la fotocamera nella pagina. Tocca «Fotocamera dell\'iPhone».', true);
     }
   }
   // the camera moved to another page (cover -> back): on iPhone a moved video must be restarted,
@@ -995,12 +1004,16 @@ document.querySelectorAll('select.condsel').forEach(sel => {
 // --- Records: vinyl, CD or cassette. The frame takes the shape of the cover -------------------
 const DISC_FMT = { vinile: ['Vinile', 1, 'Vinyl'], cd: ['CD', 1.13, 'CD'], cassetta: ['Musicassetta', 1.56, 'Cassette'], dvd: ['DVD o VHS musicale', 0.65, 'DVD,VHS'], altro: ['Musica', 1, ''] };   // altro: 78 giri, bobine, MiniDisc, Stereo 8…
 function discFmt() { try { const f = localStorage.getItem('ribello.discFmt'); return DISC_FMT[f] && f !== 'altro' ? f : 'vinile'; } catch (e) { return 'vinile'; } }
+let kindOpen = false;     // the category bar on the camera page: closed (only the chosen one) or open (all 18)
 function drawDiscFmt() {
   // more pieces (a box): what they are is chosen right here, on the camera page, before the first photo of each piece
   const kindOn = session.mode === 'many' && (camStep === 'cover' || (camStep === 'full' && !fullPhotos.length));
   $('kindBar').classList.toggle('hidden', !kindOn);
-  if (!$('kindBar').children.length) $('kindBar').innerHTML = window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-kindsel="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>').join('');
-  $('kindBar').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.kindsel === catOf()));
+  // closed: only the chosen category («Libri ▾»); tap it and the 18 open, choose one and they close again
+  $('kindBar').classList.toggle('closed', !kindOpen);
+  $('kindBar').innerHTML = kindOpen
+    ? window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('')
+    : '<button type="button" class="on" data-kindopen="1">' + ((window.RIBELLO_CAT[catOf()] || [])[1] || 'Categoria') + ' ▾</button>';
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
   const book = session.kind === 'libri' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // books: a tall frame, the view the same shape
@@ -1060,10 +1073,13 @@ function discCrop() {
   return { x, y, w: Math.min(v.videoWidth - x, g.width / k), h: Math.min(v.videoHeight - y, g.height / k) };
 }
 $('kindBar').addEventListener('click', e => {
+  if (e.target.closest('[data-kindopen]')) { kindOpen = true; drawDiscFmt(); return; }
+  if (e.target.closest('[data-kindsel]') && e.target.closest('[data-kindsel]').dataset.kindsel === catOf()) { kindOpen = false; drawDiscFmt(); return; }
   const b = e.target.closest('[data-kindsel]'); if (!b || b.dataset.kindsel === catOf()) return;
   // the category chosen; how the photos are taken comes from it: books and comics (code), music (code, formats), clothes, the rest free photos
   session.cat = b.dataset.kindsel;
   session.kind = CAT_KIND[session.cat] || 'altro';
+  kindOpen = false;
   try { localStorage.setItem('ribello.lastKind', session.kind); localStorage.setItem('ribello.lastCat', session.cat); } catch (err) {}
   drawKinds();
   drawSaveLabel();
@@ -2685,24 +2701,26 @@ function clean(t) {
 document.querySelectorAll('#category, #editCategory, #objCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
 // sub-categories under the category (Monete, Quadri, Vinili…): one, optional; tap again to remove
 const subPick = { objCategory: '', editCategory: '' };
+$('objCatBox').addEventListener('click', () => $('objCategoryGrid').classList.toggle('hidden'));
 function drawCatGrid(selId) {
   const v = $(selId).value;
+  if (selId === 'objCategory') $('objCatBox').textContent = (window.RIBELLO_CAT[v] ? window.RIBELLO_CAT[v][1] : 'Tocca per scegliere') + (subPick.objCategory ? ' › ' + subPick.objCategory : '');
   $(selId + 'Grid').innerHTML = window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-catpick="' + k + '"' + (v === k ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('');
 }
 function drawSubPick(selId) {
-  drawCatGrid(selId);
   const k = $(selId).value, list = (window.RIBELLO_SUBS || {})[k] || [];
   if (!list.includes(subPick[selId])) subPick[selId] = '';
   $(selId + 'Subs').innerHTML = list.map(n => '<button type="button" data-subpick="' + String(n).replace(/"/g, '&quot;') + '"' + (subPick[selId] === n ? ' class="on"' : '') + '>' + String(n).replace(/"/g, '&quot;') + '</button>').join('');
+  drawCatGrid(selId);
 }
-// suggestions from the title: «orologio da tasca» → Gioielli › Orologi (tap: category and specialty set)
-[['objTitle', 'objSuggest', 'objCategory'], ['editTitle', 'editSuggest', 'editCategory']].forEach(([inp, box, sel]) => {
+// suggestions from the title and the description: «orologio da tasca» → Gioielli › Orologi (tap: category and specialty set)
+[[['objTitle', 'objDetails'], 'objSuggest', 'objCategory'], [['editTitle', 'editAuthor'], 'editSuggest', 'editCategory']].forEach(([inps, box, sel]) => {
   const draw = () => {
-    const sg = window.ribelloSuggest ? ribelloSuggest($(inp).value) : [];
+    const sg = window.ribelloSuggest ? ribelloSuggest(inps.map(i => $(i).value).join(' ')) : [];     // title and description together
     $(box).innerHTML = sg.filter(([k, n]) => !($(sel).value === k && (!n || subPick[sel] === n)))
       .map(([k, n]) => '<button type="button" data-sg="' + k + '|' + String(n).replace(/"/g, '&quot;') + '">' + RIBELLO_CAT[k][2] + (n ? ' › ' + n : '') + '</button>').join('');
   };
-  $(inp).addEventListener('input', draw);
+  inps.forEach(i => $(i).addEventListener('input', draw));
   $(box).addEventListener('click', e => {
     const b = e.target.closest('[data-sg]'); if (!b) return;
     const [k, n] = b.dataset.sg.split('|');
@@ -2710,7 +2728,7 @@ function drawSubPick(selId) {
   });
 });
 ['objCategory', 'editCategory'].forEach(id => {
-  $(id + 'Grid').addEventListener('click', e => { const b = e.target.closest('[data-catpick]'); if (!b) return; $(id).value = b.dataset.catpick; subPick[id] = ''; drawSubPick(id); });
+  $(id + 'Grid').addEventListener('click', e => { const b = e.target.closest('[data-catpick]'); if (!b) return; $(id).value = b.dataset.catpick; subPick[id] = ''; if (id === 'objCategory') $('objCategoryGrid').classList.add('hidden'); drawSubPick(id); });
   $(id).addEventListener('change', () => { subPick[id] = ''; drawSubPick(id); });
   $(id + 'Subs').addEventListener('click', e => { const b = e.target.closest('[data-subpick]'); if (!b) return; subPick[id] = subPick[id] === b.dataset.subpick ? '' : b.dataset.subpick; drawSubPick(id); });
   drawSubPick(id);

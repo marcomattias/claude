@@ -64,7 +64,7 @@ window.ribelloSuggest = text => {
   // the position of the first word of the text that matches the name (-1: none): «quadro antico» → Quadri before Libri antichi
   // a word still being typed («orol») matches the start of a name («Orologi») and comes first
   const at = name => { const full = plain(name).split(/\s+/).filter(n => n.length >= 3), ns = full.map(stem);
-    const pre = raw.findIndex(w => full.some(n => n.startsWith(w)));
+    const pre = raw.findIndex(w => w.length >= 4 && full.some(n => n.startsWith(w)));     // short words («con», «per») do not count
     if (pre >= 0) return pre;
     const i = words.findIndex(w => ns.some(n => n === w || (n.length >= 4 && w.length >= 4 && (n.startsWith(w) || w.startsWith(n)))));
     return i >= 0 ? i + 0.25 : -1; };

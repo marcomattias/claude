@@ -66,7 +66,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v26)</p>
+<p class="step">Il mio Ribello (v28)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -171,7 +171,10 @@
       <input type="checkbox" id="pShips" class="ios"></label>
     <!-- sellers: what they have many pieces of (quadri, mobili, libri…) -->
     <label class="flabel">Di cosa hai tanti pezzi?</label>
-    <div id="stockGrid" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:4px"></div>
+    <!-- same as «In cosa sei esperto?»: a box; tap it and the categories open, then their sub-categories -->
+    <button type="button" class="finput" id="stockBox" style="text-align:left;margin-top:2px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
+    <div id="stockGrid" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
+    <div id="stockSubs" class="hidden"></div>
   </div>
   <label class="flabel sw" for="pClears" style="display:none">Fai sgomberi?
     <input type="checkbox" id="pClears" class="ios"></label>
@@ -188,7 +191,7 @@
   <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
-<script src="categorie.js"></script>
+<script src="categorie.js?v=53"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
@@ -222,6 +225,23 @@ $('subs').addEventListener('click', e => {
   try { localStorage.setItem('ribello.subs', JSON.stringify(cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v])); } catch (err) {}
   drawLikes();
 });
+// «Esperto di: Monete, Francobolli» written before (passion) but not ticked here: tick those categories and specialties
+(function passionToTicks() {
+  try {
+    const me0 = JSON.parse(localStorage.getItem('ribello.seller') || '{}');
+    const names = String(me0.passion || '').split(',').map(x => x.trim()).filter(Boolean);
+    if (!names.length) return;
+    const cats = JSON.parse(localStorage.getItem('ribello.interests') || '[]'), subs = JSON.parse(localStorage.getItem('ribello.subs') || '[]');
+    const low = t => String(t).toLowerCase();
+    names.forEach(n => {
+      const sub = Object.entries(window.RIBELLO_SUBS || {}).find(([k, l]) => l.some(x => low(x) === low(n)));
+      if (sub) { const v = sub[0] + ':' + sub[1].find(x => low(x) === low(n)); if (!cats.includes(sub[0])) cats.push(sub[0]); if (!subs.includes(v)) subs.push(v); return; }
+      const cat = window.RIBELLO_CATS.find(c => low(c[2]) === low(n) || low(c[3]) === low(n));
+      if (cat && !cats.includes(cat[0])) cats.push(cat[0]);
+    });
+    localStorage.setItem('ribello.interests', JSON.stringify(cats)); localStorage.setItem('ribello.subs', JSON.stringify(subs));
+  } catch (e) {}
+})();
 function liked() {
   try {
     const own = JSON.parse(localStorage.getItem('ribello.interests') || 'null');
@@ -326,9 +346,23 @@ $('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].
 $('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
 $('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value = me.street || ''; $('pZip').value = me.zip || ''; $('pProv').value = me.prov || '';
 let myStock = Array.isArray(me.stock) ? me.stock.slice() : [];
-function drawStock() { $('stockGrid').innerHTML = RIBELLO_COLUMNS.flat().filter(k => k !== 'altro').map(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join(''); }
+let myStockSubs = Array.isArray(me.stockSubs) ? me.stockSubs.slice() : [];
+function drawStock() {
+  $('stockGrid').innerHTML = RIBELLO_COLUMNS.flat().filter(k => k !== 'altro').map(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
+  $('stockSubs').innerHTML = myStock.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
+    '<div class="subrow"><p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
+    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (myStockSubs.includes(k + ':' + n) ? ' on' : '') + '" data-stocksub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') + '</div></div>').join('');
+  $('stockSubs').classList.toggle('hidden', $('stockGrid').classList.contains('hidden'));
+  const names = myStock.flatMap(k => { const ss = myStockSubs.filter(x => x.startsWith(k + ':')).map(x => x.split(':')[1]); return ss.length ? ss : [RIBELLO_CAT[k][2]]; });
+  $('stockBox').textContent = names.length ? names.join(', ') : 'Tocca per scegliere le categorie';
+  $('stockBox').style.color = names.length ? '#111' : '#9ca3af';
+}
 drawStock();
-$('stockGrid').addEventListener('click', e => { const b = e.target.closest('[data-stock]'); if (!b) return; const k = b.dataset.stock; myStock = myStock.includes(k) ? myStock.filter(x => x !== k) : myStock.concat(k); drawStock(); });
+$('stockBox').addEventListener('click', () => { $('stockGrid').classList.toggle('hidden'); drawStock(); });
+$('stockGrid').addEventListener('click', e => { const b = e.target.closest('[data-stock]'); if (!b) return; const k = b.dataset.stock;
+  myStock = myStock.includes(k) ? myStock.filter(x => x !== k) : myStock.concat(k); myStockSubs = myStockSubs.filter(x => myStock.includes(x.split(':')[0])); drawStock(); });
+$('stockSubs').addEventListener('click', e => { const b = e.target.closest('[data-stocksub]'); if (!b) return; const v = b.dataset.stocksub;
+  myStockSubs = myStockSubs.includes(v) ? myStockSubs.filter(x => x !== v) : myStockSubs.concat(v); drawStock(); });
 $('pAdult').checked = !!me.adult; $('pPrivacy').checked = !!me.privacy; $('pNews').checked = !!me.newsletter;
 $('likeOther').value = me.otherInterest || ''; $('likeOther').classList.toggle('hidden', !me.otherInterest);
 function drawSellerBits() {
@@ -452,7 +486,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(),     // what you are expert in (the exhibitors search «Esperti in» uses it) town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, stock: $('pSeller').checked ? myStock.slice() : [],
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(),     // what you are expert in (the exhibitors search «Esperti in» uses it) town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
