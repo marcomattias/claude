@@ -77,7 +77,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v25) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Organizzatore (v26) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -107,7 +107,7 @@
     <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="printonly">Presente</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
     <div class="row noprint">
       <button id="bPrint">Stampa l'elenco</button>
-      <button class="grey" id="bReload">Aggiorna</button>
+      <button class="grey" id="bReload" hidden>Aggiorna</button>
     </div>
     <details class="noprint" style="margin-top:12px"><summary style="cursor:pointer;color:#c2410c">Aggiungi a mano (chi ha telefonato)</summary>
       <label>Cognome</label><input id="mSurname"><label>Nome</label><input id="mName"><label>Cellulare</label><input id="mPhone" inputmode="tel">
@@ -202,6 +202,7 @@ async function loadBookings() {
     (x.surname + ' ' + x.name).localeCompare(y.surname + ' ' + y.name, 'it', { sensitivity: 'base' }));
   const LIGHT = { confirmed: 'green', present: 'green', booked: 'yellow', absent: 'red', cancelled: 'grey' };
   const num = (b, k) => (b.rentals || {})[k] || '';
+  const openRows = [...document.querySelectorAll('#bTable tr.actrow:not([hidden])')].map(r => r.dataset.id);     // keep open what was open
   $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) => {
     const phone = (b.phone || '').replace(/[^0-9]/g, '');
     const wa = phone ? '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/' + (phone.length <= 10 ? '39' + phone : phone) + '?text=' + msg + '">WhatsApp</a>' : '';
@@ -218,11 +219,15 @@ async function loadBookings() {
       (b.status !== 'cancelled' ? '<button class="grey" data-s="cancelled">Cancella</button>' : '<button class="grey" data-s="booked">Ripristina</button>') +
       '</td></tr>';
   }).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
+  openRows.forEach(id => { const r = document.querySelector('#bTable tr.actrow[data-id="' + id + '"]'); if (r) r.hidden = false; });
   // totals at the bottom: rentals of the active bookings, and how many are confirmed
   const conf = active.filter(b => b.status === 'confirmed' || b.status === 'present').length;
   $('bTable').querySelector('tfoot').innerHTML = list.length ? '<tr><td></td><td><strong>Totale</strong></td><td class="nc">' + (sum.brandina || 0) + '</td><td class="nc">' + (sum.rella || 0) + '</td><td class="nc">' + (sum.ombrellone || 0) + '</td><td></td><td class="printonly"></td></tr>' +
     '<tr><td></td><td colspan="5"><span class="light green"></span> Confermati: <strong>' + conf + '</strong> di ' + active.length + (active.length - conf ? ' · <span class="light yellow"></span> in attesa: ' + (active.length - conf) : '') + '</td><td class="printonly"></td></tr>' : '';
 }
+// the list keeps itself up to date: every 30 seconds while the page is on screen, and when you come back to it
+setInterval(() => { if (document.visibilityState === 'visible' && $('panel').style.display !== 'none' && !document.querySelector('details[open] input:focus')) loadBookings(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('panel').style.display !== 'none') loadBookings(); });
 $('bTable').addEventListener('click', async e => {
   const nm = e.target.closest('td.who');
   if (nm) { const r = nm.closest('tr').nextElementSibling; if (r && r.classList.contains('actrow')) r.hidden = !r.hidden; return; }
