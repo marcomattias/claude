@@ -98,7 +98,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v49)</p>
+<p class="step">Home (v50)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -172,8 +172,11 @@ const pickCat = e => {
   homeCat = next.length ? next.join(',') : null; $('catMsg').textContent = '';
   document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
   $('expAll').classList.toggle('on', !next.length);
-  if (homeTipo === 'articoli') $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli'; $('q').focus();
+  if (homeTipo === 'articoli') $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli';
   homeSubs = homeSubs.filter(x => next.includes(x.split(':')[0])); drawHomeSubs();
+  // close the phone keyboard, so the categories and their sub-categories are not covered
+  $('q').blur();
+  if (k !== 'tutto' && next.includes(k) && $('homeSubs').lastElementChild) $('homeSubs').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 // sub-categories: one row under the grid for each chosen category (monete, francobolli…)
 let homeSubs = [];
@@ -187,7 +190,7 @@ $('homeSubs').addEventListener('mousedown', e => e.preventDefault());
 $('homeSubs').addEventListener('click', e => {
   const b = e.target.closest('[data-sub]'); if (!b) return;
   const v = b.dataset.sub; homeSubs = homeSubs.includes(v) ? homeSubs.filter(x => x !== v) : homeSubs.concat(v);
-  drawHomeSubs(); $('q').focus();
+  drawHomeSubs();
 });
 // tapping a category (or «Tutto» next to Cerca) keeps the box open
 // exhibitors: «Tutte le categorie» until you pick some
