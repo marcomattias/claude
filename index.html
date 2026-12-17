@@ -58,7 +58,7 @@
     transition: height .4s ease-in-out;
     background:
       radial-gradient(circle at 6px 0, var(--c) 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,
-      radial-gradient(circle at 18px 0, #fff 4.2px, var(--c) 4.6px 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,
+      radial-gradient(circle at 18px 0, #fff 4.2px, var(--c) 4.6px 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,     /* scallops with their thin outline */
       repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px) left top / 100% calc(100% - 8px) no-repeat; }
   .counter.open .ftabs button.on { opacity: 1; z-index: 2; box-shadow: 0 -3px 8px rgba(0,0,0,.2); border-bottom-color: transparent; border-radius: 48px 48px 0 0;
     background: linear-gradient(#fff 30%, var(--t)); }     /* the open tab and the search box become one piece, the colour fades into it */
@@ -93,7 +93,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v47)</p>
+<p class="step">Home (v48)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -114,6 +114,7 @@
       <div style="height:10px"></div>
       <!-- three columns of six -->
       <div id="homeCats" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px"></div>
+      <div id="homeSubs"></div>     <!-- the sub-categories of the chosen categories, like in the profile -->
     </div>
     <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
     <div id="homeFoot" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 12px"><button type="button" class="like" id="homeAll" data-cat="tutto" style="padding:6px 22px">Tutto</button><button type="submit" class="donebtn">Cerca</button></div>
@@ -167,7 +168,22 @@ const pickCat = e => {
   document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
   $('expAll').classList.toggle('on', !next.length);
   if (homeTipo === 'articoli') $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli'; $('q').focus();
+  homeSubs = homeSubs.filter(x => next.includes(x.split(':')[0])); drawHomeSubs();
 };
+// sub-categories: one row under the grid for each chosen category (monete, francobolli…)
+let homeSubs = [];
+function drawHomeSubs() {
+  const on = homeTipo === 'articoli' && homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
+  $('homeSubs').innerHTML = on.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
+    '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div style="display:flex;flex-wrap:wrap;gap:6px">' +
+    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (homeSubs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') + '</div>').join('');
+}
+$('homeSubs').addEventListener('mousedown', e => e.preventDefault());
+$('homeSubs').addEventListener('click', e => {
+  const b = e.target.closest('[data-sub]'); if (!b) return;
+  const v = b.dataset.sub; homeSubs = homeSubs.includes(v) ? homeSubs.filter(x => x !== v) : homeSubs.concat(v);
+  drawHomeSubs(); $('q').focus();
+});
 // tapping a category (or «Tutto» next to Cerca) keeps the box open
 // exhibitors: «Tutte le categorie» until you pick some
 $('expAll').addEventListener('mousedown', e => e.preventDefault());
@@ -184,6 +200,7 @@ function drawTipo() {
   $('homeCatsBox').classList.toggle('hidden', homeTipo === 'mercatini');
   $('expertLabel').classList.toggle('hidden', homeTipo !== 'espositori');
   $('homeAll').classList.toggle('hidden', homeTipo !== 'articoli');
+  if (typeof drawHomeSubs === 'function') drawHomeSubs();
   if (homeTipo === 'espositori' && homeCat === 'tutto') { homeCat = null; $('homeAll').classList.remove('on'); }
   $('expAll').classList.toggle('on', !homeCat);     // «Tutto» only for articles, next to Cerca
   $('catMsg').textContent = '';
@@ -211,7 +228,7 @@ $('searchForm').addEventListener('submit', e => {
   if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
   if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : ''); return; }
   if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // articles: first the category
-  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat;
+  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '');
 });
 // the Organizzatore button only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}

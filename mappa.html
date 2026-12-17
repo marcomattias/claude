@@ -182,7 +182,7 @@
     transition: height .4s ease-in-out;
     background:
       radial-gradient(circle at 6px 0, var(--c) 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,
-      radial-gradient(circle at 18px 0, #fff 4.2px, var(--c) 4.6px 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,
+      radial-gradient(circle at 18px 0, #fff 4.2px, var(--c) 4.6px 5.8px, transparent 6.2px) left bottom / 24px 8px repeat-x,     /* scallops with their thin outline */
       repeating-linear-gradient(90deg, var(--c) 0 12px, #fff 12px 24px) left top / 100% calc(100% - 8px) no-repeat; }
   .counter.open .ftabs button.on { opacity: 1; z-index: 2; box-shadow: 0 -3px 8px rgba(0,0,0,.2); border-bottom-color: transparent; border-radius: 48px 48px 0 0;
     background: linear-gradient(#fff 30%, var(--t)); }     /* the open tab and the search box become one piece, the colour fades into it */
@@ -208,7 +208,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v77)</p>
+  <p class="step">Mercatini (v78)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -1491,6 +1491,9 @@ document.getElementById('searchCats').addEventListener('click', e => {
   setSearchCat(!k ? '' : on.includes(k) ? on.filter(x => x !== k).join(',') : on.concat(k).join(','));
   runSearch(document.getElementById('globalSearch').value); document.getElementById('globalSearch').focus();
 });
+let searchSubs = [];     // sub-categories chosen in the Home (monete, vinili…): the article must match one
+// a sub-category matches on the start of its words (vinili ~ vinile, cartoline antiche ~ cartolina)
+const subMatch = (text, sub) => plain(sub).split(/\s+/).every(w => plain(text).includes(w.length > 5 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w));
 async function runSearch(q) {
   drawSaveSearch();
   const words = plain(q).split(/\s+/).filter(Boolean);
@@ -1528,10 +1531,11 @@ async function runSearch(q) {
     return;
   }
   // --- Articoli: the categories, the words in title, author, genre, code ---
-  if (!words.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere.'; return; }
+  if (!words.length && !searchSubs.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere.'; return; }
   const hits = [];
   sellers.filter(sellerNear).forEach(s => s.items.forEach(b => {
-    if (inCat(b) && matchesAll([b.title, b.author, b.genre, b.isbn, (CATS[b.category] || [])[1]].join(' '), words)) hits.push([s, b]);
+    const txt = [b.title, b.author, b.genre, b.isbn, b.format, b.kind, b.notes, b.note, (CATS[b.category] || [])[1]].join(' ');
+    if (inCat(b) && (!words.length || matchesAll(txt, words)) && (!searchSubs.length || searchSubs.some(x => subMatch(txt, x)))) hits.push([s, b]);
   }));
   info.textContent = hits.length ? hits.length + (hits.length === 1 ? ' articolo trovato' : ' articoli trovati') : 'nessun articolo trovato';
   document.getElementById('searchItems').innerHTML = hits.slice(0, 100).map(([s, b]) =>
@@ -1595,6 +1599,7 @@ function openSearch(q) {
   const parts = String(q || '').split('&'), get = k => (parts.find(x => x.startsWith(k + '=')) || '').slice(k.length + 1);
   q = parts[0];
   searchProv = get('prov'); searchWhen = get('quando'); searchGenre = get('genere');
+  searchSubs = decodeURIComponent(get('sub')).split(',').map(x => x.trim()).filter(Boolean);
   document.querySelectorAll('#genreChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.genere === searchGenre));
   document.querySelectorAll('#provChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.prov === searchProv));
   document.querySelectorAll('#whenChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.quando === searchWhen));
