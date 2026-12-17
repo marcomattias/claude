@@ -60,7 +60,10 @@
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
   .discfmt button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   /* the three categories: big and filled; their sub-choices (formats, shapes): smaller, outline only */
-  #kindBar button { padding: 9px 16px; font-size: 16px; font-weight: 700; }
+  #kindBar { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 5px; margin: 4px 0 8px; }
+  #kindBar.hidden { display: none; }
+  #kindBar button { margin: 0; width: auto; padding: 6px 2px; font-size: 12.5px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
+  #kindBar button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   #discFmt button, #shotShape button, #bookSub button { padding: 5px 10px; font-size: 13px; }
   #discFmt button.on, #shotShape button.on, #bookSub button.on { background: #fff; color: #c2410c; border: 2px solid #c2410c; }
   /* camera open: less above it, so the frame can be bigger */
@@ -74,7 +77,7 @@
   .shutter.away { opacity: 0; pointer-events: none; }
   .shutter { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: 84px; height: 84px; border-radius: 50%;
              border: 6px solid #fff; background: #c2410c; box-shadow: 0 2px 10px rgba(0,0,0,.35); margin: 0; padding: 0; z-index: 10; }
-  .shoot-label { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #c2410c; color: #fff; font-weight: 700; font-size: 20px; padding: 4px 16px; border-radius: 16px; }
+  .shoot-label { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: #c2410c; color: #fff; font-weight: 700; font-size: 20px; padding: 4px 16px; border-radius: 16px; white-space: nowrap; }   /* «Foto 5» at the right edge stays on one line */
   .shoot-note { position: absolute; left: 50%; top: calc(6% + 56px); transform: translateX(-50%); white-space: nowrap; background: rgba(0,0,0,.7); color: #fff; font-weight: 600; padding: 6px 14px; border-radius: 16px; }
   body.camera-on { padding-bottom: 130px; }
   .link-file { display: block; font-weight: 400; color: #c2410c; text-decoration: underline; cursor: pointer; margin-top: 12px; }
@@ -208,11 +211,17 @@
   .subpick:empty { display: none; }
   .subpick button { width: auto; margin: 0; padding: 5px 10px; font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid #c4b5fd; color: #5b21b6; background: #f5f3ff; }
   .subpick button.on { border-color: #7c3aed; background: #ede9fe; font-weight: 700; }
+  .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+  .suggest:empty { display: none; }
+  .suggest button { width: auto; margin: 0; padding: 5px 10px; border-radius: 999px; border: 1px dashed #7c3aed; background: #f5f3ff; color: #5b21b6; font-size: 13px; font-weight: 400; }
+  .catgrid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(6, auto); grid-auto-flow: column; gap: 6px; margin: 4px 0 2px; }
+  .catgrid button { width: auto; margin: 0; padding: 7px 4px; font-size: 13px; font-weight: 400; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #333; }
+  .catgrid button.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v148) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v152) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -330,6 +339,7 @@
     <p id="objGuess" class="step"></p>
     <label for="objTitle">Titolo</label>
     <input id="objTitle" placeholder="es. lampada da tavolo">
+    <div id="objSuggest" class="suggest"></div>     <!-- «orologio» → Gioielli › Orologi: tap and category + specialty are set -->
     <label for="objDetails">Descrizione (facoltativo)</label>
     <input id="objDetails" placeholder="marca, epoca, dettagli">
     <div class="measures" id="measures">
@@ -342,7 +352,8 @@
       </div>
     </div>
     <label for="objCategory">Categoria</label>
-    <select id="objCategory">
+    <div id="objCategoryGrid" class="catgrid"></div>     <!-- the categories as in the Home: 3 columns of 6 (the select below keeps the value) -->
+    <select id="objCategory" class="hidden">
       <option value="libri">Libri</option>
       <option value="dischi">Musica (vinili, CD)</option>
       <option value="film">Film e DVD</option>
@@ -563,8 +574,10 @@
     <!-- the photos of the piece: tap «Cambia» to take or pick a new one -->
     <div id="editPhotos" class="hidden" style="display:flex;gap:10px;margin:12px 0 4px;padding:8px;border:1px solid #fed7aa;border-radius:12px;background:#fff7ed"></div>
     <input type="file" id="editPhotoInput" accept="image/*" class="hidden">
+    <div id="editSuggest" class="suggest"></div>
     <label for="editCategory">Categoria</label>
-    <select id="editCategory">
+    <div id="editCategoryGrid" class="catgrid"></div>     <!-- the categories as in the Home: 3 columns of 6 (the select below keeps the value) -->
+    <select id="editCategory" class="hidden">
       <option value="libri">Libri</option>
       <option value="dischi">Musica (vinili, CD)</option>
       <option value="film">Film e DVD</option>
@@ -606,7 +619,7 @@
 
   <!-- In-page camera, moved into the cover or back screen as needed -->
   <div id="shoot" class="hidden">
-    <div id="kindBar" class="discfmt hidden"><button type="button" data-kindsel="libri">Libri</button><button type="button" data-kindsel="dischi">Musica</button><button type="button" data-kindsel="altro">Altri oggetti</button></div>
+    <div id="kindBar" class="hidden"></div>     <!-- a box of pieces: all the categories, as in the Home (filled by script) -->
     <div id="shotShape" class="discfmt hidden"><button type="button" data-shape="0.75">Verticale</button><button type="button" data-shape="1">Quadrata</button><button type="button" data-shape="1.333">Orizzontale</button></div>
     <div id="bookSub" class="discfmt hidden"><button type="button" data-sub="moderni">Moderni</button><button type="button" data-sub="antichi">Antichi</button><button type="button" data-sub="fumetti">Fumetti</button></div>
     <div id="discFmt" class="discfmt hidden"><button type="button" data-fmt="vinile">Vinile</button><button type="button" data-fmt="cd">CD</button><button type="button" data-fmt="cassetta">Musicassette</button><button type="button" data-fmt="dvd">DVD e VHS</button><p class="step" style="width:100%;text-align:center;margin:2px 0 0;font-size:12px">Fonti: MusicBrainz, Discogs, eBay</p></div>
@@ -640,6 +653,9 @@ const KINDS = { libri: { barcode: true, cat: 'libri', hint: 'Per ogni libro: cop
   altro: { labels: ['Foto'], cat: 'casa', hint: 'Per ogni oggetto: una o più foto.' },
   single: { labels: ['Foto'], cat: 'casa' } };
 const kindOf = () => KINDS[session.mode === 'single' ? 'single' : session.kind] || KINDS.altro;
+// a box of pieces: the category chosen on the camera page (all 18), else the one of the kind
+const CAT_KIND = { libri: 'libri', fumetti: 'libri', dischi: 'dischi', abbigliamento: 'abbigliamento' };
+const catOf = () => (session.mode === 'many' && session.cat) || kindOf().cat;
 const MAX_PHOTOS = 5;
 // sharp photos stay on the phone (IndexedDB) until they are published
 let dbp = null;
@@ -718,7 +734,7 @@ function newBook() {
   $('price').value = session.basePrice;
   $('sameNext').checked = !!session.basePrice;
   $('detBox').value = session.box || '';
-  $('category').value = kindOf().cat;
+  $('category').value = catOf();
   drawSaveLabel();
   current.autoLiveDone = false; clearTimeout(autoLiveTimer);
   marketPrice.ticket = (marketPrice.ticket || 0) + 1; $('marketPrice').classList.add('hidden'); $('marketPrice').innerHTML = '';
@@ -738,7 +754,7 @@ function placeObjForm(underCamera) {
     objPhotos = fullPhotos;
     ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = '');
     $('objPrice').value = session.basePrice || ''; $('objBox').value = session.box || '';
-    $('objCategory').value = kindOf().cat; $('objCondition').value = 'Buono';
+    $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = ''; drawSubPick('objCategory');
     $('measures').classList.add('big');
     $('dictateMsg').textContent = '';
     $('objGuess').textContent = '';
@@ -879,7 +895,9 @@ $('chooseSingle').addEventListener('click', () => {
 $('chooseMany').addEventListener('click', () => {
   // straight to the camera: what it is (books, music...) is chosen there, box and price later, with each piece
   try { session.kind = localStorage.getItem('ribello.lastKind') || 'libri'; } catch (e) { session.kind = 'libri'; }
-  if (!['libri', 'dischi', 'altro'].includes(session.kind)) session.kind = 'altro';
+  if (!['libri', 'dischi', 'altro', 'abbigliamento'].includes(session.kind)) session.kind = 'altro';
+  try { session.cat = localStorage.getItem('ribello.lastCat') || ''; } catch (e) { session.cat = ''; }
+  if (session.cat && (CAT_KIND[session.cat] || 'altro') !== session.kind) session.cat = '';
   let lastBox = ''; try { lastBox = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
   Object.assign(session, { mode: 'many', rec: readRec(), box: lastBox, basePrice: '' });
   newBook();
@@ -981,7 +999,8 @@ function drawDiscFmt() {
   // more pieces (a box): what they are is chosen right here, on the camera page, before the first photo of each piece
   const kindOn = session.mode === 'many' && (camStep === 'cover' || (camStep === 'full' && !fullPhotos.length));
   $('kindBar').classList.toggle('hidden', !kindOn);
-  $('kindBar').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.kindsel === session.kind));
+  if (!$('kindBar').children.length) $('kindBar').innerHTML = window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-kindsel="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>').join('');
+  $('kindBar').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.kindsel === catOf()));
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
   const book = session.kind === 'libri' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // books: a tall frame, the view the same shape
@@ -1041,9 +1060,11 @@ function discCrop() {
   return { x, y, w: Math.min(v.videoWidth - x, g.width / k), h: Math.min(v.videoHeight - y, g.height / k) };
 }
 $('kindBar').addEventListener('click', e => {
-  const b = e.target.closest('[data-kindsel]'); if (!b || b.dataset.kindsel === session.kind) return;
-  session.kind = b.dataset.kindsel;
-  try { localStorage.setItem('ribello.lastKind', session.kind); } catch (err) {}
+  const b = e.target.closest('[data-kindsel]'); if (!b || b.dataset.kindsel === catOf()) return;
+  // the category chosen; how the photos are taken comes from it: books and comics (code), music (code, formats), clothes, the rest free photos
+  session.cat = b.dataset.kindsel;
+  session.kind = CAT_KIND[session.cat] || 'altro';
+  try { localStorage.setItem('ribello.lastKind', session.kind); localStorage.setItem('ribello.lastCat', session.cat); } catch (err) {}
   drawKinds();
   drawSaveLabel();
   newBook();          // the camera starts again the right way (books and records: cover then back; others: free photos)
@@ -1268,7 +1289,7 @@ async function lookupAndFill(raw) {
     session.kind = 'libri';
     try { localStorage.setItem('ribello.lastKind', 'libri'); } catch (e) {}
     drawKinds(); drawSaveLabel();
-    $('category').value = kindOf().cat;
+    $('category').value = catOf();
   }
   if (digits.length >= 8 && (session.kind === 'dischi' || notBook)) {
     const done = await lookupMusic(digits);
@@ -2664,12 +2685,32 @@ function clean(t) {
 document.querySelectorAll('#category, #editCategory, #objCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
 // sub-categories under the category (Monete, Quadri, Vinili…): one, optional; tap again to remove
 const subPick = { objCategory: '', editCategory: '' };
+function drawCatGrid(selId) {
+  const v = $(selId).value;
+  $(selId + 'Grid').innerHTML = window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-catpick="' + k + '"' + (v === k ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('');
+}
 function drawSubPick(selId) {
+  drawCatGrid(selId);
   const k = $(selId).value, list = (window.RIBELLO_SUBS || {})[k] || [];
   if (!list.includes(subPick[selId])) subPick[selId] = '';
   $(selId + 'Subs').innerHTML = list.map(n => '<button type="button" data-subpick="' + String(n).replace(/"/g, '&quot;') + '"' + (subPick[selId] === n ? ' class="on"' : '') + '>' + String(n).replace(/"/g, '&quot;') + '</button>').join('');
 }
+// suggestions from the title: «orologio da tasca» → Gioielli › Orologi (tap: category and specialty set)
+[['objTitle', 'objSuggest', 'objCategory'], ['editTitle', 'editSuggest', 'editCategory']].forEach(([inp, box, sel]) => {
+  const draw = () => {
+    const sg = window.ribelloSuggest ? ribelloSuggest($(inp).value) : [];
+    $(box).innerHTML = sg.filter(([k, n]) => !($(sel).value === k && (!n || subPick[sel] === n)))
+      .map(([k, n]) => '<button type="button" data-sg="' + k + '|' + String(n).replace(/"/g, '&quot;') + '">' + RIBELLO_CAT[k][2] + (n ? ' › ' + n : '') + '</button>').join('');
+  };
+  $(inp).addEventListener('input', draw);
+  $(box).addEventListener('click', e => {
+    const b = e.target.closest('[data-sg]'); if (!b) return;
+    const [k, n] = b.dataset.sg.split('|');
+    $(sel).value = k; subPick[sel] = n; drawSubPick(sel); draw();
+  });
+});
 ['objCategory', 'editCategory'].forEach(id => {
+  $(id + 'Grid').addEventListener('click', e => { const b = e.target.closest('[data-catpick]'); if (!b) return; $(id).value = b.dataset.catpick; subPick[id] = ''; drawSubPick(id); });
   $(id).addEventListener('change', () => { subPick[id] = ''; drawSubPick(id); });
   $(id + 'Subs').addEventListener('click', e => { const b = e.target.closest('[data-subpick]'); if (!b) return; subPick[id] = subPick[id] === b.dataset.subpick ? '' : b.dataset.subpick; drawSubPick(id); });
   drawSubPick(id);
@@ -3102,7 +3143,7 @@ function openObject(photos, vision) {
   ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = '');
   $('objPrice').value = session.basePrice || '';
   $('objBox').value = session.box || '';
-  $('objCategory').value = kindOf().cat; $('objCondition').value = 'Buono';
+  $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = ''; drawSubPick('objCategory');
   $('measures').classList.remove('big');
   $('dictateMsg').textContent = '';
   showObjPhotos();
@@ -3160,7 +3201,7 @@ function applyVision(d) {
   if (!$('objDetails').value && (d.logos || []).length) $('objDetails').value = d.logos.join(', ');
   const all = d.words.join(' ') + ' ' + (d.text || '').slice(0, 200);
   const hit = CAT_HINTS.find(([, re]) => re.test(all));
-  if (hit) $('objCategory').value = hit[0];
+  if (hit) { $('objCategory').value = hit[0]; drawSubPick('objCategory'); }
   $('objGuess').textContent = 'Mi sembra: ' + (d.guess || d.words[0]) + '. Controlla e correggi se serve.';
   if (FURNITURE.test([...(d.entities || []), ...(d.labels || [])].join(' '))) {
     $('measures').classList.add('big');
