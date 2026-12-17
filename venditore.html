@@ -173,6 +173,10 @@
   .ordcol #ordersButton { border-radius: 12px 12px 0 0; }
   .ordcol #bookingsButton { flex: 1; border-radius: 0 0 12px 12px; border-top: 0; }
   .ordcol #ordersButton.open { background: #c2410c; color: #fff; }
+  /* Ordini open: the two swap, Ordini goes under (where its list opens), Prenotazioni on top */
+  .ordcol.swap { flex-direction: column-reverse; }
+  .ordcol.swap #ordersButton { flex: 1 1 0; padding: 0 6px; border-radius: 0 0 12px 12px; border-top: 0; }
+  .ordcol.swap #bookingsButton { flex: 1 1 0; padding: 0 6px; font-size: 18px; border-radius: 12px 12px 0 0; border-top: 2px solid #c2410c; }
   .ordcol .addbtn.small { margin: 0; flex: none; }
   .ordcol #bookingsButton { padding: 6px; font-size: 17px; }
   .ordcol #bookingsButton.open { background: #c2410c; color: #fff; }
@@ -183,6 +187,10 @@
   .tilecats button { margin: 0; width: auto; padding: 7px 2px; font-size: 12.5px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
   .tilecats button.mine { border: 2px solid #7c3aed; color: #6d28d9; font-weight: 700; }
   .tilecats .catgap { display: block; }
+  .tilecats:has(.tilesubs) { display: block; }
+  .tilesubs > button { margin: 0 0 8px; padding: 8px 18px; font-size: 15px; border-radius: 999px; background: #c2410c; color: #fff; border: 0; width: auto; }
+  .tilesubs > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tilesubs > div button { margin: 0; width: auto; padding: 8px 14px; font-size: 15px; border-radius: 999px; background: #fff; color: #6d28d9; border: 1px solid #c4b5fd; }
   .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
   .addgroup .addbtn { margin: 0; border-radius: 0; }
   .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
@@ -250,8 +258,10 @@
   .addq { margin: 10px 0 4px; font-weight: 800; color: #7c3aed; font-size: 16px; }
   .addit { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #ede9fe; font-size: 15px; }
   .addit span { flex: 1; min-width: 0; } .addit small { color: #555; font-size: 13px; }
-  .addit button { margin: 0; padding: 6px 12px; font-size: 14px; border-radius: 999px; background: #7c3aed; color: #fff; }
-  .addit.in button { background: #fff; color: #7c3aed; border: 1px solid #7c3aed; }
+  .addit button { flex: none; margin: 0; width: 34px; height: 34px; padding: 0; font-size: 22px; font-weight: 700; line-height: 1; border-radius: 50%; background: #7c3aed; color: #fff; }     /* + on the left */
+  .addit.in { background: #f5f3ff; } .addit.in strong { color: #6d28d9; }
+  .addit .pr { flex: none; font-size: 15px; } .addit .pr s { color: #999; } .addit .pr b { color: #1f9d55; }
+  .addit.in button { background: #1f9d55; }
   .addtot { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #f5f3ff; font-size: 16px; } .addtot s { color: #999; }
   .addtip { margin: 8px 0 0; font-size: 13px; color: #6d28d9; }
   .bundlebtn { width: 100%; margin: 8px 0 0; padding: 10px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #7c3aed; border: 2px dashed #7c3aed; }
@@ -340,7 +350,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v229)</p>
+  <p class="step">Vendite (v234)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -838,7 +848,7 @@ function show(screenId) {
   }
   // started from a box on the first page: the camera opens right there, under the categories (same page)
   if (screenId !== 'screenCover' && screenId !== 'screenAdd') inlineAdd = false;     // screenAdd: passed through for a moment
-  if (screenId !== 'screenOrders') { inlineOrders = false; $('ordersButton').classList.remove('open'); }
+  if (screenId !== 'screenOrders') { inlineOrders = false; $('ordersButton').classList.remove('open'); $('ordersButton').parentNode.classList.remove('swap'); }
   // Ordini: it opens under the buttons, on the same page (like Aggiungi and Prenotazioni)
   if (screenId === 'screenOrders' && inlineOrders) {
     if ($('screenOrders').parentNode !== $('screenStart')) $('addGroup').after($('screenOrders'));
@@ -1091,7 +1101,7 @@ function drawTileCats() {
 }
 $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) drawTileCats(); });
 // touch a box: its categories open under it; choose one and the camera opens with it
-var tileMode = '', pickedCat = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
+var tileMode = '', pickedCat = '', pickedSub = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
 const TILE_OFF = { single: ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'], many: ['elettrodomestici'] };
 function openTileCats(mode) {
   const same = tileMode === mode && !$('tileCats').classList.contains('hidden');
@@ -1104,10 +1114,35 @@ function openTileCats(mode) {
 }
 $('startSingle').addEventListener('click', () => openTileCats('single'));
 $('startMany').addEventListener('click', () => openTileCats('many'));
+// the sub-categories of the chosen category, in the same place (books, comics, records of small objects: none, the code says it)
+function tileSubs(k) {
+  if (tileMode === 'single' && k === 'dischi') return ['Strumenti musicali'];
+  if (tileMode === 'many' && k === 'libri') return ['Moderni', 'Antichi'];     // books: modern or old (the rest comes from the ISBN)
+  if (tileMode === 'many' && ['fumetti', 'dischi'].includes(k)) return [];
+  return (window.RIBELLO_SUBS || {})[k] || [];
+}
 $('tileCats').addEventListener('click', e => {
-  const b = e.target.closest('[data-tilecat]'); if (!b) return;
-  pickedCat = b.dataset.tilecat; $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
+  if (e.target.closest('[data-tileback]')) { openTileCats(tileMode); openTileCats(tileMode); return; }     // back to all the categories
+  const sb = e.target.closest('[data-tilesub]');
+  const b = e.target.closest('[data-tilecat]'); if (!b && !sb) return;
+  if (b) {
+    const subs = tileSubs(b.dataset.tilecat);
+    if (subs.length > 1) {     // first the sub-category, then the camera
+      pickedCat = b.dataset.tilecat;
+      $('tileCats').innerHTML = '<div class="tilesubs"><button type="button" class="tilecat on" data-tileback="1">' + window.RIBELLO_CAT[pickedCat][2] + ' ▾</button><div>' +
+        subs.map(n => '<button type="button" data-tilesub="' + String(n).replace(/"/g, '&quot;') + '">' + n + '</button>').join('') + '</div></div>';
+      return;
+    }
+    pickedCat = b.dataset.tilecat; pickedSub = subs[0] || '';
+  } else pickedSub = sb.dataset.tilesub;
+  if (pickedCat === 'libri' && pickedSub) { try { localStorage.setItem('ribello.bookSub', pickedSub.toLowerCase()); } catch (err) {} pickedSub = ''; bookSubOpen = false; }
+  $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
   inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = '';
+  // the sub-category chosen: as if tapped above the camera (only that one stays in sight)
+  if (pickedSub) { const want = pickedSub; pickedSub = ''; let n = 0;
+    const tryIt = () => { const k = [...document.querySelectorAll('#kindSubs [data-kindsub]')].find(x => x.dataset.kindsub === want);
+      if (k) { if (session.sub !== want) k.click(); } else if (++n < 20) setTimeout(tryIt, 150); };     // the row above the camera is drawn a moment later
+    setTimeout(tryIt, 50); }
   setTimeout(() => $('screenCover').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 });
 $('addBack').addEventListener('click', () => show('screenStart'));
@@ -1280,7 +1315,7 @@ function drawDiscFmt() {
   $('discFmt').classList.toggle('hidden', !disc || camStep === 'defect');
   const books = session.kind === 'libri' && session.mode === 'many' && camStep === 'cover';
   $('bookSub').classList.toggle('hidden', !books);
-  $('bookSub').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.sub === bookSub()));
+  $('bookSub').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.sub === bookSub()); b.classList.toggle('hidden', !bookSubOpen && b.dataset.sub !== bookSub()); });     // only the chosen one; tap it: all
   $('shotShape').classList.toggle('hidden', !single);
   $('shotShape').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.shape === shotShape()));
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
@@ -1381,9 +1416,11 @@ $('shotShape').addEventListener('click', e => {
   drawDiscFmt();
 });
 // books: modern (ISBN), old (no code: another catalogue) or comics. Kept for the next pieces
+var bookSubOpen = false;
 function bookSub() { try { return ['moderni', 'antichi', 'fumetti'].includes(localStorage.getItem('ribello.bookSub')) ? localStorage.getItem('ribello.bookSub') : 'moderni'; } catch (e) { return 'moderni'; } }
 $('bookSub').addEventListener('click', e => {
   const b = e.target.closest('[data-sub]'); if (!b) return;
+  if (b.dataset.sub === bookSub()) bookSubOpen = !bookSubOpen; else bookSubOpen = false;
   try { localStorage.setItem('ribello.bookSub', b.dataset.sub); } catch (err) {}
   drawDiscFmt();
 });
@@ -2435,7 +2472,7 @@ function closeMenus(keep) {
 }
 async function openOrders() {
   if (inlineOrders) { show('screenStart'); return; }     // tapped again: it closes
-  closeMenus('orders'); inlineOrders = true; $('ordersButton').classList.add('open');
+  closeMenus('orders'); inlineOrders = true; $('ordersButton').classList.add('open'); $('ordersButton').parentNode.classList.add('swap');
   show('screenOrders'); $('ordersList').innerHTML = '<p class="step">Carico…</p>'; await loadOrders(); drawOrders();
 }
 $('ordersButton').addEventListener('click', openOrders);
@@ -2648,7 +2685,7 @@ async function syncNow() {
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', saleType: x.saleType || '', saleUntil: x.saleUntil || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, roundDown: s.roundDown !== false, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json().catch(() => ({}));
@@ -2884,7 +2921,7 @@ async function goOnline(auto) {
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
       dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', saleType: x.saleType || '', saleUntil: x.saleUntil || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, roundDown: s.roundDown !== false, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (r.status === 403 && auto) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a> e i tuoi oggetti andranno online.'; $('message').className = 'warning'; return; }
     if (r.status === 403) { $('message').innerHTML = 'Il nome "' + clean(s.name) + '" è già di un altro banco: cambialo in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>.'; $('message').className = 'warning'; return; }
@@ -2986,7 +3023,7 @@ $('publishButton').addEventListener('click', async () => {
   try {
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
-      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
+      body: JSON.stringify({ name, markets, whatsapp, telegram, passion, town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, roundDown: s.roundDown !== false, appraise: !!s.appraise, stallPhotos, avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     const d = await r.json().catch(() => ({}));
     if (r.status === 403) {
       $('publishResult').textContent = 'Il codice "' + code + '" è già di un altro banco: cambia il nome.';
@@ -3219,15 +3256,15 @@ function profileHtml(p, isOwner, between) {
   return '<div class="profile">' +
     (okImg(p.avatar) ? avatarHtml(p.avatar, p.name, 'sm') : '<div class="namephoto" data-np="1"></div>') +
     '<h2 style="margin:0 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
+    (p.town ? '<p style="margin:0 0 4px;color:#555">' + esc(p.town) + '</p>' : '') +     // under the name, just the town
     (p.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(p.passion) + '</p>' : '') +
-    (p.town ? '<p style="margin:2px 0"><strong>Comune:</strong> ' + esc(p.town) + '</p>' : '') +
     (p.appraise ? '<p style="margin:2px 0">🔎 <strong>Disponibile a dare valutazioni</strong></p>' : '') +
     clearsHtml(p) +
     (!isOwner && (p.markets || []).length ? '<h3 style="margin:10px 0 4px">Dove mi puoi trovare</h3><ul class="where">' +
       p.markets.map(id => '<li><a href="mappa.html#mappa">' + esc(marketName(id)) + '</a></li>').join('') + '</ul>' : '') +
-    (!isOwner && (wa || p.telegram) ? '<p style="margin:8px 0 0">Scrivi al venditore: ' +
-      (wa ? '<a class="askbtn wa" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent('Ciao, ho visto la tua scheda su Ribello.') + '">WhatsApp</a>' : '') +
-      (p.telegram ? '<a class="askbtn tg" target="_blank" rel="noopener" href="https://t.me/' + encodeURIComponent(p.telegram) + '">Telegram</a>' : '') + '</p>' : '') +
+    // writing to the seller: inside Ribello (Messaggi), no WhatsApp
+    (!isOwner ? '<button type="button" class="banco" id="profAskOpen" style="width:auto;margin:10px 0 0;padding:8px 16px;font-size:15px">💬 Scrivi al venditore</button>' +
+      '<div id="profAsk" class="hidden" style="display:flex;gap:8px;margin-top:8px"><input id="profAskText" maxlength="500" placeholder="Scrivi il messaggio…" style="margin:0;flex:1"><button type="button" id="profAskSend" style="margin:0">Invia</button></div><p id="profAskMsg" class="step"></p>' : '') +
     (between || '') +
     '</div>';
 }
@@ -3407,7 +3444,7 @@ async function openPublicProfile(code) {
     const lotEl = e.target.closest('.lotbadge');
     if (lotEl) { const card = [...box.querySelectorAll('.pitem')].find(x => x.dataset.item === lotEl.dataset.lot); if (card) card.click(); return; }
     // the whole stall of this seller: close the piece and stay on their page (from the Home too)
-    if (e.target.id === 'pAll') { $('pSheet').style.display = 'none'; fromHomeItem = false; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (e.target.id === 'pAll') { if ($('askForm')) { $('buyBox').classList.remove('hidden'); $('askForm').classList.remove('hidden'); $('aText').focus(); $('askForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } $('pSheet').style.display = 'none'; fromHomeItem = false; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }     // «Contatta il venditore»: the message box
     if (e.target.id === 'pSheet' || e.target.id === 'pClose') {
       $('pSheet').style.display = 'none';
       // opened straight from a card in the Home: closing goes back there
@@ -3446,9 +3483,9 @@ async function openPublicProfile(code) {
       // one tap: the next market this seller goes to; name from the profile; the answer arrives in Messaggi (no WhatsApp)
       // two ways, both brought to the market: «Lo compro» and «Vorrei vederlo»; then the day (the seller's next market days)
       (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" class="wantbtn" data-want="buy">✅ Lo prendo</button><button type="button" class="wantbtn" data-want="see">👀 Vorrei vederlo</button></div>' +
-          '<div id="dayPick" class="hidden"><div id="addMore"></div><p class="step" style="margin:8px 0 4px">Portamelo al mercatino, che giorno?</p><div class="daychips">' +
-          nextMarketDays(p.markets, 62).slice(0, 4).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + (new Set(p.markets).size > 1 ? '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small>' : '') + '</button>').join('') + '</div></div>' : '') +
-        '<p class="morelinks"><button type="button" id="askOpen" class="linkish">💬 Scrivi al venditore</button></p>' +
+          '<div id="dayPick" class="hidden"><div id="addMore"></div><p class="step" style="margin:8px 0 4px">Me lo puoi portare? Scegli il giorno</p><div class="daychips">' +
+          nextMarketDays(p.markets, 62).slice(0, 2).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + (new Set(p.markets).size > 1 ? '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small>' : '') + '</button>').join('') + '</div>' + (p.ships ? '<button type="button" class="linkish" id="shipAsk" style="margin-top:8px">📦 Abiti lontano? Chiedi la spedizione</button>' : '') + '</div>' : '') +
+        '<span id="askOpen" class="hidden"></span>' +
         '<div id="askForm" class="hidden" style="display:flex;gap:8px;align-items:center"><input id="aText" maxlength="500" style="margin:0;flex:1" placeholder="es. è ancora disponibile?"><button type="button" id="askSend" style="margin:0">Invia</button></div>' +
         '<div id="nameAsk" class="hidden"><label for="bName">Il tuo nome (lo vede il venditore)</label><input id="bName" maxlength="80"></div>' +
         '<p id="buyMsg" class="step"></p>') +
@@ -3457,7 +3494,7 @@ async function openPublicProfile(code) {
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px">' +
         '<button id="pClose" style="margin:0">Chiudi</button>' +
         '<span style="display:flex;gap:8px;align-items:center">' +
-        (own ? '' : '<button type="button" id="pAll" class="secondary" style="margin:0">Profilo venditore</button>') + '</span></div>';
+        (own ? '' : '<button type="button" id="pAll" class="secondary" style="margin:0">Contatta il venditore</button>') + '</span></div>';
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
       const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
@@ -3493,36 +3530,47 @@ async function openPublicProfile(code) {
       } catch (err) { $('buyMsg').textContent = 'Non riesco a inviare adesso, riprova tra poco.'; }
     };
     let want = '';
-    // «Perché non prendi anche questo?»: pieces of the same seller, the same category first, that bring the total to a round figure
+    // «Vuoi prendere anche…»: pieces of the same seller, the same category first, that bring the total to a round figure
     // (5, 10, 15…): together a little less. With second-hand, a little more money buys much more.
     const num = x => Number(String(x == null ? '' : x).replace(',', '.')) || 0;
     const euro = v => String(Math.round(v * 100) / 100).replace('.', ',') + ' €';
     const added = new Set();
     const others = (p.items || []).filter(x => String(x.id) !== String(b.id) && num(x.price) > 0 && !x.sold && !(x.lotOf || []).length);
     const sumOf = ids => num(b.price) + others.filter(x => ids.has(String(x.id))).reduce((a, x) => a + num(x.price), 0);
-    const together = t => { const r = Math.floor(t / 5) * 5; return r > 0 && t - r > 0 && t - r <= Math.max(1, t * 0.15) ? r : t; };     // 11 → 10, 7 → 7
+    const together = t => { if (p.roundDown === false) return t; const r = Math.floor(t / 5) * 5; return r > 0 && t - r > 0 && t - r <= Math.max(1, t * 0.15) ? r : t; };     // 11 → 10, 7 → 7 (only if the seller agrees)
+    // the seller agreed (Il mio Ribello → «Sconto a cifra tonda?»): the extra piece shown with its discounted price
+    const disc = p.roundDown !== false;
+    let suggList = null;
     function drawMore() {
-      const t = sumOf(added), fit = x => { const n = t + num(x.price), r = Math.floor(n / 5) * 5; return n - r <= Math.max(1, n * 0.15) ? n - r : 99; };
-      const sugg = others.filter(x => !added.has(String(x.id))).sort((x, y) => ((y.category === b.category) - (x.category === b.category)) || fit(x) - fit(y) || num(x.price) - num(y.price)).slice(0, 3);
-      const line = x => { const n = t + num(x.price), w = together(n); return w < n ? 'costa ' + euro(num(x.price)) + ', insieme <b>' + euro(w) + '</b> invece di ' + euro(n) : 'costa ' + euro(num(x.price)) + ', insieme ' + euro(n); };
-      const tot = together(t);
-      $('addMore').innerHTML = (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
-        (sugg.length ? '<p class="addq">Perché non prendi anche questo?</p>' + sugg.map(x => '<div class="addit"><span><strong>' + esc(x.title) + '</strong><br><small>' + line(x) + '</small></span><button type="button" data-add="' + esc(String(x.id)) + '">Aggiungi</button></div>').join('') : '') +
-        [...added].map(id => { const x = others.find(o => String(o.id) === id); return x ? '<div class="addit in"><span>✓ ' + esc(x.title) + '</span><button type="button" data-del="' + esc(id) + '">Togli</button></div>' : ''; }).join('') +
-        '<p class="addtip">Con l\'usato, con pochi euro in più porti a casa molto di più. <button type="button" class="linkish" data-goall="1">Guarda tutto il banco →</button></p>';
+      const t = sumOf(added);
+      if (!suggList) {     // chosen once, so the rows stay in place while you tick them
+        const fit = x => { const n = t + num(x.price), r = Math.floor(n / 5) * 5; return n - r <= Math.max(1, n * 0.15) ? n - r : 99; };
+        suggList = others.slice().sort((x, y) => ((y.category === b.category) - (x.category === b.category)) || fit(x) - fit(y) || num(x.price) - num(y.price)).slice(0, 3);
+      }
+      const eu = v => String(Math.round(v * 100) / 100).replace('.', ',') + ' €';
+      const rowOf = x => {
+        const on = added.has(String(x.id)), base = num(b.price) + others.filter(o => added.has(String(o.id)) && String(o.id) !== String(x.id)).reduce((a, o) => a + num(o.price), 0);
+        const n = base + num(x.price), w = disc ? together(n) : n, cut = n - w;
+        return '<div class="addit' + (on ? ' in' : '') + '"><button type="button" data-tog="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button>' +
+          '<span><strong>' + esc(x.title) + '</strong></span><span class="pr">' + (cut > 0 ? '<s>' + eu(num(x.price)) + '</s> <b>' + eu(num(x.price) - cut) + '</b>' : eu(num(x.price))) + '</span></div>';
+      };
+      const tot = disc ? together(t) : t;
+      $('addMore').innerHTML = (suggList.length ? '<p class="addq">' + (disc ? 'Se prendi anche questo ti faccio uno sconto' : 'Vuoi prendere anche…') + '</p>' + suggList.map(rowOf).join('') : '') +
+        (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
+        '<p class="addtip"><button type="button" class="linkish" data-goall="1">Guarda anche gli altri articoli →</button></p>';
     }
     $('pCard').querySelectorAll('.wantbtn').forEach(x => x.addEventListener('click', () => { want = x.dataset.want; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x)); $('dayPick').classList.remove('hidden'); drawMore(); }));
     if ($('addMore')) $('addMore').addEventListener('click', e => {
-      const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
-      if (a) added.add(a.dataset.add); if (d) added.delete(d.dataset.del);
+      const g = e.target.closest('[data-tog]');     // + adds it (highlighted), a second tap takes it away
+      if (g) { added.has(g.dataset.tog) ? added.delete(g.dataset.tog) : added.add(g.dataset.tog); drawMore(); return; }
       if (e.target.closest('[data-goall]')) { $('pAll').click(); return; }
-      if (a || d) drawMore();
     });
     if ($('dayPick')) $('dayPick').addEventListener('click', e => { const d = e.target.closest('[data-day]'); if (!d || !want) return; const [date, market] = d.dataset.day.split('|');
       $('dayPick').querySelectorAll('[data-day]').forEach(y => y.classList.toggle('on', y === d));
       // with other pieces: all of them, and the round figure proposed for all (the seller accepts or not)
       const t = sumOf(added), extra = added.size ? { items: [String(b.id), ...added], offer: String(together(t)) } : {};
       send({ want, market, date, ...extra }, (added.size ? (added.size + 1) + ' pezzi, ' + euro(together(t)) + '. ' : '') + (want === 'see' ? 'Richiesta inviata: te lo porta per fartelo vedere.' : 'Richiesta inviata.')); });
+    if ($('shipAsk')) $('shipAsk').addEventListener('click', () => send({ ask: true, text: (want === 'see' ? 'Mi interessa' : 'Lo prendo') + ': me lo puoi spedire? Quanto costa la spedizione?' + (added.size ? ' Insieme ad altri ' + added.size + ' pezzi.' : '') }, 'Richiesta di spedizione inviata.'));
     if ($('askOpen')) {
       $('askOpen').addEventListener('click', () => { $('askForm').classList.remove('hidden'); $('askOpen').classList.add('hidden'); $('aText').focus(); });
       $('askSend').addEventListener('click', () => { const t = $('aText').value.trim(); if (t.length < 2) { $('aText').focus(); return; } send({ ask: true, text: t }, 'Messaggio inviato.'); });
@@ -3981,9 +4029,26 @@ function nextMarketsHtml(ids) {
   const l = nextMarketDays(ids, 62);     // a monthly market too (next one may be weeks away)
   if (!l.length) return '';
   const [d, id] = l[0];
-  return '<p class="nextmk">📍 <strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + ruleWords(MARKET_RULES[id]) + '<br><span class="step" style="font-size:12px;margin:0">meglio chiedere sempre conferma al venditore</span></p>';
+  return '<p class="nextmk"><strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + ruleWords(MARKET_RULES[id]) + '<br><span class="step" style="font-size:12px;margin:0">meglio chiedere sempre conferma al venditore</span></p>';
 }
 
+// «Scrivi al venditore» on a seller's profile: a message in Messaggi (no piece)
+document.addEventListener('click', async e => {
+  if (e.target.id === 'profAskOpen') { $('profAsk').classList.remove('hidden'); e.target.classList.add('hidden'); $('profAskText').focus(); return; }
+  if (e.target.id !== 'profAskSend') return;
+  const text = $('profAskText').value.trim(), code = new URLSearchParams(location.search).get('v') || '';
+  let name = ''; try { const me = JSON.parse(localStorage.getItem('ribello.seller')) || {}; name = ((me.first || '') + ' ' + (me.last || '')).trim(); } catch (err) {}
+  name = name || buyerInfo().name || '';
+  if (text.length < 2) { $('profAskText').focus(); return; }
+  if (name.length < 2) { $('profAskMsg').innerHTML = 'Scrivi il tuo nome in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>, poi riprova.'; return; }
+  $('profAskMsg').textContent = 'Invio…';
+  try {
+    const r = await fetch(API + '/order/' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: true, text, name }) });
+    const d = await r.json(); if (!r.ok) throw new Error(r.status);
+    try { const l = JSON.parse(localStorage.getItem('ribello.myOrders')) || []; l.unshift({ shop: code, shopName: (document.querySelector('.profile h2') || {}).textContent || code, id: d.id, token: d.token, title: 'Messaggio', cover: '', at: Date.now() }); localStorage.setItem('ribello.myOrders', JSON.stringify(l.slice(0, 100))); } catch (err) {}
+    $('profAsk').classList.add('hidden'); $('profAskMsg').innerHTML = '<span style="color:#1f9d55;font-weight:700">✓ Messaggio inviato.</span> La risposta arriva in <a href="messaggi.html" style="color:#c2410c">💬 Messaggi</a>.';
+  } catch (err) { $('profAskMsg').textContent = 'Non riesco a inviare adesso, riprova tra poco.'; }
+});
 // --- Tap a photo of a piece: it opens big ------------------------------------------
 let zoomList = [], zoomAt = 0;
 function zoomShow() { $('zoomImg').src = zoomList[zoomAt]; const many = zoomList.length > 1; $('zoomL').classList.toggle('hidden', !many); $('zoomR').classList.toggle('hidden', !many); }

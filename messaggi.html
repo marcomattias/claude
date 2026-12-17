@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Messaggi · Ribello</title>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 560px; margin: 0 auto; padding: 16px; color: #222; }
+  h1 { color: #c2410c; margin: 0; font-size: 28px; }
+  .step { color: #777; font-size: 13px; margin: 0 0 12px; }
+  .linkbtn { background: none; border: 0; color: #c2410c; text-decoration: underline; font-size: 14px; padding: 0; cursor: pointer; font-family: inherit; }
+  .tabs { display: flex; gap: 6px; margin: 10px 0 12px; }
+  .tabs button { flex: 1; padding: 10px; border-radius: 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 15px; font-family: inherit; }
+  .tabs button.on { background: #c2410c; color: #fff; }
+  .th { border: 1px solid #e5e7eb; border-radius: 14px; padding: 10px; margin: 0 0 10px; }
+  .th.new { border: 2px solid #c2410c; }
+  .head { display: flex; gap: 10px; align-items: center; cursor: pointer; }
+  .head img, .head .noimg { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; background: #f3f3f3; flex: none; }
+  .head .t { flex: 1; min-width: 0; }
+  .head .t strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .head .who { color: #555; font-size: 13px; }
+  .dot { display: inline-block; min-width: 20px; height: 20px; border-radius: 10px; background: #c2410c; color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; padding: 0 4px; }
+  .body { margin-top: 10px; }
+  .msg { max-width: 82%; padding: 8px 11px; border-radius: 14px; margin: 4px 0; font-size: 15px; line-height: 1.35; }
+  .msg small { display: block; font-size: 11px; color: #888; margin-top: 2px; }
+  .mine { margin-left: auto; background: #fff1e8; border: 1px solid #fdba74; }
+  .theirs { background: #f3f4f6; }
+  .state { text-align: center; font-weight: 700; color: #1f9d55; font-size: 14px; margin: 6px 0; }
+  .state.no { color: #888; }
+  .say { display: flex; gap: 8px; margin-top: 8px; }
+  .say input { flex: 1; min-width: 0; font-size: 16px; padding: 10px; border-radius: 10px; border: 1.5px solid #d4a88a; background: #fffaf6; font-family: inherit; }
+  .say input:focus { outline: none; border-color: #c2410c; }
+  .btn { padding: 10px 14px; border-radius: 10px; border: 0; background: #c2410c; color: #fff; font-weight: 700; font-size: 15px; font-family: inherit; cursor: pointer; }
+  .btn.w { background: #fff; color: #333; border: 1px solid #d1d5db; }
+  .btn.g { background: #1f9d55; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .empty { text-align: center; color: #555; margin: 40px 0; line-height: 1.5; }
+  .hidden { display: none; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
+</style>
+</head>
+<body>
+<h1 style="display:flex;align-items:center;gap:10px"><a href="index.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>💬 Messaggi</h1>
+<p class="step">Messaggi (v2) · offerte, richieste e domande sugli articoli, senza WhatsApp</p>
+<!-- two kinds: what you asked (as a buyer) and what was asked to you (as a seller) -->
+<div class="tabs hidden" id="tabs"><button type="button" data-tab="b" class="on">Chiesti da te</button><button type="button" data-tab="s">Ricevuti</button></div>
+<div id="list"></div>
+
+<script>
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const $ = id => document.getElementById(id);
+const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+const seller = load('ribello.seller', {});
+const iSell = !!(seller.code && seller.secret);
+let tab = 'b', open = new URLSearchParams(location.search).get('o') || '';
+let mine = [], recv = [];     // mine: [{shop, shopName, id, token, title, cover, order}]  recv: orders of my stall
+// read up to: the time of the last message seen, per conversation (only on this phone)
+const seen = load('ribello.msgSeen', {});
+const markSeen = (key, at) => { seen[key] = at; try { localStorage.setItem('ribello.msgSeen', JSON.stringify(seen)); } catch (e) {} };
+const lastAt = o => ((o.msgs || []).slice(-1)[0] || {}).at || o.created || '';
+// new: the last message is from the other side and came after the last look
+const isNew = (o, key, me) => { const l = (o.msgs || []).slice(-1)[0]; return !!l && l.by !== me && l.at > (seen[key] || ''); };
+const when = at => { const d = new Date(at); return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
+
+async function loadAll() {
+  const list = load('ribello.myOrders', []);
+  mine = (await Promise.all(list.map(async x => {
+    try {
+      const r = await fetch(API + '/order/' + x.shop + '/' + x.id + '/thread', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: x.token }) });
+      if (!r.ok) return null;
+      return { ...x, order: (await r.json()).order };
+    } catch (e) { return { ...x, order: null }; }
+  }))).filter(x => x && x.order);
+  if (iSell) {
+    try { const r = await fetch(API + '/orders/' + seller.code, { headers: { Authorization: 'Bearer ' + seller.secret } }); if (r.ok) recv = (await r.json()).orders || []; } catch (e) {}
+  }
+  // opened from a link to one of my stall's orders: that tab
+  if (open && recv.some(o => o.id === open)) tab = 's';
+  $('tabs').classList.toggle('hidden', !iSell);
+  draw();
+}
+
+function thread(o, key, me, extra) {
+  const isOpen = open === o.id;
+  const kind = o.offer ? ((o.items || []).length > 1 ? 'Proposta ' + o.items.length + ' pezzi a ' : 'Offerta ') + String(o.offer).replace('.', ',') + ' €' : o.ask ? 'Domanda' : (o.want === 'see' ? 'Vuole vederlo' : 'Lo prende') + ' · ' + new Date(o.date + 'T12:00').toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' });
+  const nw = isNew(o, key, me);
+  let h = '<div class="th' + (nw ? ' new' : '') + '" data-key="' + esc(key) + '" data-id="' + esc(o.id) + '">' +
+    '<div class="head" data-open="' + esc(o.id) + '">' + (extra.cover ? '<img src="' + esc(extra.cover) + '" alt="">' : '<div class="noimg"></div>') +
+    '<div class="t"><strong>' + esc(o.title) + '</strong><span class="who">' + esc(extra.who) + ' · ' + esc(kind) + '</span></div>' + (nw ? '<span class="dot">1</span>' : '') + '</div>';
+  if (isOpen) {
+    h += '<div class="body">' + (o.msgs || []).map(m => m.state ? '<p class="state' + (m.state === 'refused' || m.state === 'cancelled' ? ' no' : '') + '">' + esc(m.text) + ' · <span style="font-weight:400;color:#888">' + when(m.at) + '</span></p>'
+      : '<div class="msg ' + (m.by === me ? 'mine' : 'theirs') + '">' + esc(m.text) + '<small>' + when(m.at) + '</small></div>').join('');
+    // the seller answers with one tap: accept / refuse an offer, «te lo porto», sold
+    if (me === 's') {
+      const a = [];
+      if (o.status === 'new' && o.offer) a.push(['ok', 'Accetta'], ['refused', 'Rifiuta']);
+      else if (o.status === 'new' && !o.ask) a.push(['ok', 'Te lo porto'], ['cancelled', 'Non posso']);
+      if (o.status === 'ok') a.push(['done', o.offer ? 'Venduto' : 'Consegnato']);
+      if (a.length) h += '<div class="acts">' + a.map(([s, l]) => '<button type="button" class="btn' + (s === 'refused' || s === 'cancelled' ? ' w' : s === 'done' ? ' g' : '') + '" data-st="' + s + '">' + l + '</button>').join('') + '</div>';
+    }
+    h += '<div class="say"><input maxlength="500" placeholder="Scrivi un messaggio…" aria-label="Messaggio"><button type="button" class="btn" data-say="1">Invia</button></div></div>';
+  }
+  return h + '</div>';
+}
+
+function draw() {
+  const rows = tab === 'b'
+    ? mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order))).map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover }))
+    : recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))).map(o => thread(o, 's:' + o.id, 's', { who: o.name, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' }));
+  $('list').innerHTML = rows.join('') || '<p class="empty">' + (tab === 'b' ? 'Nessun messaggio.<br>Su un articolo tocca 🤍, poi «Lo prendo», «Vorrei vederlo», «Prendi più pezzi e fai una proposta» o «Scrivi al venditore»: la risposta arriva qui.' : 'Nessun messaggio ricevuto per ora.') + '</p>';
+  // the open one counts as read
+  const t = document.querySelector('.th .body') && document.querySelector('.th .body').closest('.th');
+  if (t) { const o = find(t); if (o) markSeen(t.dataset.key, lastAt(o)); t.classList.remove('new'); const d = t.querySelector('.dot'); if (d) d.remove(); }
+}
+function find(el) { const k = el.dataset.key; return k.startsWith('s:') ? recv.find(o => 's:' + o.id === k) : ((mine.find(x => 'b:' + x.shop + ':' + x.id === k) || {}).order); }
+
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; open = ''; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+$('list').addEventListener('click', async e => {
+  const th = e.target.closest('.th'); if (!th) return;
+  if (e.target.closest('[data-open]')) { open = open === th.dataset.id ? '' : th.dataset.id; draw(); const i = document.querySelector('.say input'); if (i) i.scrollIntoView({ block: 'nearest' }); return; }
+  const key = th.dataset.key, id = th.dataset.id;
+  const say = e.target.closest('[data-say]'), st = e.target.closest('[data-st]');
+  if (!say && !st) return;
+  const btn = say || st; btn.disabled = true;
+  try {
+    let r;
+    if (key.startsWith('s:')) {
+      if (say) { const t = th.querySelector('.say input').value.trim(); if (!t) { btn.disabled = false; return; }
+        r = await fetch(API + '/orders/' + seller.code + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + seller.secret }, body: JSON.stringify({ text: t }) }); }
+      else r = await fetch(API + '/orders/' + seller.code + '/' + id + '/' + st.dataset.st, { method: 'POST', headers: { Authorization: 'Bearer ' + seller.secret } });
+      if (r.ok) { const o = (await r.json()).order; recv = recv.map(x => x.id === id ? o : x); }
+    } else {
+      const x = mine.find(m => 'b:' + m.shop + ':' + m.id === key), t = th.querySelector('.say input').value.trim();
+      if (!t) { btn.disabled = false; return; }
+      r = await fetch(API + '/order/' + x.shop + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: x.token, text: t }) });
+      if (r.ok) x.order = (await r.json()).order;
+    }
+    if (!r.ok) throw new Error(r.status);
+    draw();
+  } catch (err) { btn.disabled = false; alert('Non riesco a inviare adesso, riprova tra poco.'); }
+});
+$('list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.say input')) { e.preventDefault(); e.target.closest('.say').querySelector('[data-say]').click(); } });
+loadAll();
+// new answers while the page is open
+setInterval(() => { if (!document.hidden && !document.activeElement.matches('.say input')) loadAll(); }, 30000);
+</script>
+</body>
+</html>

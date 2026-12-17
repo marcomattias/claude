@@ -84,6 +84,10 @@
   @keyframes awningPeek { 0%, 100% { height: calc(100% + 8px); } 45% { height: 60%; } }
   .ftabs [data-tipo=articoli] { --c: #c2410c; --t: #fff7ed; } .ftabs [data-tipo=mercatini] { --c: #15803d; --t: #f0fdf4; } .ftabs [data-tipo=espositori] { --c: #1d4ed8; --t: #eff6ff; }   /* each awning its colour */
   .bell { position: relative; background: none; border: 0; font-size: 26px; padding: 2px 4px; cursor: pointer; line-height: 1; }
+  .expsug { margin: 6px 0 0; } .expit { display: block; padding: 10px 12px; margin: 4px 0; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1f2937; text-decoration: none; font-size: 16px; }
+  .expit span { float: right; color: #1d4ed8; font-size: 13px; } .expit.off { opacity: .75; } .expit.off span { color: #6b7280; }
+  .msgn { display: inline-block; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+  .msgn.hidden { display: none; }
   .bell .badge { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
   .hidden { display: none !important; }
   .bellnote { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #fafafa; border: 1px solid #e5e7eb; font-size: 14px; color: #555; }
@@ -125,9 +129,10 @@
   <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
     <button type="button" class="sharebtn" id="shareBtn">📣 Condividi</button>
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
+    <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v75)</p>
+<p class="step">Home (v78)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -136,7 +141,8 @@
   <div id="homeTabs" class="ftabs"><button type="button" data-tipo="articoli" class="on"><span>Articoli</span></button><button type="button" data-tipo="mercatini"><span>Mercatini</span></button><button type="button" data-tipo="espositori"><span>Espositori</span></button></div>
   <div class="search" style="margin:0"><input type="search" id="q" placeholder="Cerca articoli" autocomplete="off" ></div>
   <div id="searchMore" class="hidden">
-    <div id="homeSuggest" class="suggest"></div>     <!-- while you type: «orologi» → Gioielli › Orologi -->
+    <div id="homeSuggest" class="suggest"></div>
+    <div id="expSug" class="expsug hidden"></div>     <!-- Espositori: names while you type -->     <!-- while you type: «orologi» → Gioielli › Orologi -->
     <button type="button" id="showAllCats" class="hidden" style="margin:8px 0 0;background:none;border:0;color:#c2410c;text-decoration:underline;font-size:14px;padding:0;font-family:inherit">Tutte le categorie ▾</button>
     <div id="genreRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0"><button type="button" class="like on" data-genere="">Tutti i generi</button><button type="button" class="like" data-genere="usato">Usato</button><button type="button" class="like" data-genere="antiquariato">Antiquariato</button><button type="button" class="like" data-genere="collezionismo">Collezionismo</button><button type="button" class="like" data-genere="vintage">Vintage e modernariato</button><button type="button" class="like" data-genere="artigianato">Artigianato</button><button type="button" class="like" data-genere="hobbistica">Hobbistica</button></div>
     <!-- Espositori: «Categoria ▾» opens the categories, a choice closes them -->
@@ -164,11 +170,12 @@
 </form>
 
 <nav class="chips">
-  <a class="chip" href="mappa.html#mappa"><b class="tall">Mercatini</b></a>
   <a class="chip" href="venditore.html"><b class="tall">Vendite</b></a>
   <a class="chip" href="acquisti.html"><b class="tall">Acquisti</b></a>
   <a class="chip saldi" id="saldiChip" href="#saldi"><span>SALDI</span></a>
+  <span style="flex-basis:100%;height:0"></span>     <!-- the row below: La mia lista · Mercatini · Organizzatore -->
   <a class="chip" id="wishChip" href="lista.html" style="display:none">❤️ La mia lista</a>
+  <a class="chip" href="mappa.html#mappa">Mercatini</a>
   <a class="chip" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
   <a class="chip" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
 </nav>
@@ -218,6 +225,8 @@ const pickCat = e => {
   if (homeTipo === 'espositori') { expOpen = false; drawTipo(); return; }
   // close the phone keyboard, so the categories and their sub-categories are not covered
   $('q').blur();
+  // a category with no sub-categories: the keyboard at once
+  if (homeTipo === 'articoli' && k !== 'tutto' && next.includes(k) && !(window.RIBELLO_SUBS || {})[k]) { $('q').focus(); return; }
   if (k !== 'tutto' && next.includes(k) && $('homeSubs').lastElementChild) $('homeSubs').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 // suggestions while typing: tap «Gioielli › Orologi» and the category and its sub-category are chosen
@@ -250,7 +259,21 @@ function drawHomeSuggest() {
 }
 $('showAllCats').addEventListener('mousedown', e => e.preventDefault());
 $('showAllCats').addEventListener('click', () => { allCatsOpen = true; drawHomeSuggest(); drawWhere(); $('showAllCats').classList.add('hidden'); });
-$('q').addEventListener('input', () => { if (!$('q').value.trim()) allCatsOpen = false; drawHomeSuggest(); });
+$('q').addEventListener('input', () => { if (!$('q').value.trim()) allCatsOpen = false; if (homeTipo === 'espositori') { expFind(); return; } drawHomeSuggest(); });
+// Espositori: from two letters, the names (stall online, or signed in as sellers); a tap opens the stall
+let expT = 0;
+function expFind() {
+  clearTimeout(expT); const q = $('q').value.trim();
+  if (q.length < 2) { $('expSug').innerHTML = ''; return; }
+  expT = setTimeout(async () => {
+    let l = []; try { l = (await (await fetch(API + '/sellers?q=' + encodeURIComponent(q))).json()).sellers || []; } catch (e) {}
+    if (q !== $('q').value.trim()) return;
+    $('expSug').innerHTML = l.length ? l.map(x => x.seller && x.online !== false
+      ? '<a class="expit" href="venditore.html?v=' + encodeURIComponent(x.seller) + '"><b>' + esc(x.name) + '</b>' + (x.town ? ' · ' + esc(x.town) : '') + ' <span>Vedi il banco →</span></a>'
+      : '<div class="expit off"><b>' + esc(x.name) + '</b>' + (x.town ? ' · ' + esc(x.town) : '') + ' <span>banco non ancora online</span></div>').join('')
+      : '<p class="step" style="margin:6px 0">Nessun espositore con questo nome.</p>';
+  }, 250);
+}
 $('homeSuggest').addEventListener('mousedown', e => e.preventDefault());
 $('homeSuggest').addEventListener('click', e => {
   const b = e.target.closest('[data-sg]'); if (!b) return;
@@ -275,6 +298,8 @@ $('homeSubs').addEventListener('click', e => {
   const b = e.target.closest('[data-sub]'); if (!b) return;
   const v = b.dataset.sub; homeSubs = homeSubs.includes(v) ? homeSubs.filter(x => x !== v) : homeSubs.concat(v);
   drawHomeSubs(); drawWhere();
+  // sub-category chosen: now the keyboard, to write what you look for (the choices are made)
+  if (homeSubs.includes(v)) { $('q').focus(); $('q').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 });
 // tapping a category (or «Tutto» next to Cerca) keeps the box open
 // exhibitors: «Tutte le categorie» until you pick some
@@ -322,6 +347,7 @@ function drawZones() {
     (t ? chip('data-town', t, t, homeTown === t) : '') +     // your town too: Bastia Umbra · Perugia · Umbria · Altro…
     (p ? chip('data-prov', p, PROVS[p][0], !homeTown && homeProv === p) : '') +
     (p ? chip('data-prov', reg, PROVS[p][1], !homeTown && homeProv === reg) : '') +
+    (t ? '' : chip('data-other', '1', 'Il tuo comune…', false)) +     // town not known yet: write it
     chip('data-other', '1', other ? homeTown : 'Altro…', other) +
     '<input id="otherPlace" class="hidden" placeholder="Scrivi il comune o la provincia" style="width:100%;font-size:16px;padding:8px 10px;border:1px solid #bbf7d0;border-radius:10px;font-family:inherit">';
 }
@@ -332,9 +358,10 @@ function drawTipo() {
   $('whenRow').classList.add('hidden');     // no «Sempre / weekend / 30 giorni» any more
   drawWhere();
   $('genreRow').classList.add('hidden');     // no market genres: a market with many stalls has a bit of everything
-  $('homeCatsBox').classList.toggle('hidden', homeTipo === 'mercatini' || (homeTipo === 'espositori' && !expOpen));
+  $('homeCatsBox').classList.toggle('hidden', homeTipo === 'mercatini' || homeTipo === 'espositori');
+  $('expSug').classList.toggle('hidden', homeTipo !== 'espositori'); if (homeTipo === 'espositori') expFind();
   drawExpBtn();
-  $('expertLabel').classList.toggle('hidden', homeTipo !== 'espositori');
+  $('expertLabel').classList.add('hidden');     // Espositori: no categories, just the name
   $('homeAll').classList.toggle('hidden', homeTipo !== 'articoli');
   if (typeof drawHomeSubs === 'function') drawHomeSubs();
   if (homeTipo === 'espositori' && homeCat === 'tutto') { homeCat = null; $('homeAll').classList.remove('on'); }
@@ -347,7 +374,7 @@ $('homeTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tipo]'); if (!b) return;
   // the open tab tapped again: the options close; another tab: they open on that one
   if (b.dataset.tipo === homeTipo && !$('searchMore').classList.contains('hidden')) { $('searchMore').classList.add('hidden'); $('q').blur(); return; }
-  homeTipo = b.dataset.tipo; $('searchMore').classList.remove('hidden'); drawTipo(); $('q').focus();
+  homeTipo = b.dataset.tipo; $('searchMore').classList.remove('hidden'); drawTipo();     // no keyboard at once on all three tabs: first the choices (categories, place), the keyboard when you tap the box
 });
 ['zoneRow', 'whenRow', 'genreRow'].forEach(id => {
   $(id).addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
@@ -512,8 +539,23 @@ async function newMarkets() {
   bellCount(document.querySelectorAll('.newmk').length);
 }
 // the bell: how many news; a tap shows them (or says there are none yet)
-function bellCount(n) { $('bellN').textContent = n; $('bellN').classList.toggle('hidden', !n); }
+let unreadMsgs = 0;
+function bellCount(n) { n += unreadMsgs; $('bellN').textContent = n; $('bellN').classList.toggle('hidden', !n); }
+// messages: answers to your offers and requests, and (if you sell) what buyers wrote to you; new = not yet opened in Messaggi
+async function msgCount() {
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const seen = load('ribello.msgSeen', {}), me = load('ribello.seller', {});
+  const isNew = (o, key, who) => { const l = (o.msgs || []).slice(-1)[0]; return !!l && l.by !== who && l.at > (seen[key] || ''); };
+  let n = 0;
+  await Promise.all(load('ribello.myOrders', []).slice(0, 30).map(x => fetch(API + '/order/' + x.shop + '/' + x.id + '/thread', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: x.token }) })
+    .then(r => r.ok ? r.json() : null).then(d => { if (d && isNew(d.order, 'b:' + x.shop + ':' + x.id, 'b')) n++; }).catch(() => {})));
+  if (me.code && me.secret) try { const r = await fetch(API + '/orders/' + me.code, { headers: { Authorization: 'Bearer ' + me.secret } }); if (r.ok) (await r.json()).orders.forEach(o => { if (isNew(o, 's:' + o.id, 's')) n++; }); } catch (e) {}
+  unreadMsgs = n; $('msgN').textContent = n; $('msgN').classList.toggle('hidden', !n);
+  bellCount(document.querySelectorAll('.newmk').length);
+}
+setTimeout(msgCount, 0);
 $('bell').addEventListener('click', () => {
+  if (unreadMsgs && !document.querySelector('.newmk')) { location.href = 'messaggi.html'; return; }     // only messages: straight to them
   if (Number($('bellN').textContent) > 0) (document.querySelector('.newmk') || $('newMarkets')).scrollIntoView({ behavior: 'smooth', block: 'center' });
   else $('bellNote').classList.toggle('hidden');
 });

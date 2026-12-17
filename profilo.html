@@ -65,12 +65,12 @@
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
-<p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
-<h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v41)</p>
+<h1 style="font-size:28px;display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Il mio Ribello</h1>
+<p class="step">Il mio Ribello (v42)</p>
 <!-- the community rule, in sight on the profile -->
 <p class="rules" style="margin:6px 0 12px;padding:10px 12px;border-left:4px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4">🤝 Su Ribello ci si tratta con rispetto: onestà, puntualità e cortesia. Chi si comporta in modo scorretto perde stelline e può essere sospeso.</p>
 
@@ -195,6 +195,9 @@
   <div id="stallBox" class="hidden">
     <label class="flabel sw" for="pShips">Spedisci?
       <input type="checkbox" id="pShips" class="ios"></label>
+    <!-- who takes more pieces: a small discount to a round figure, proposed by Ribello («Se prendi anche questo, ti faccio lo sconto») -->
+    <label class="flabel sw" for="pRound">Sconto a cifra tonda? <span class="step" style="font-weight:400">es. 11 € → 10 € a chi prende più pezzi</span>
+      <input type="checkbox" id="pRound" class="ios"></label>
     <!-- sellers: what they have many pieces of (quadri, mobili, libri…) -->
     <label class="flabel">Di cosa hai tanti pezzi?</label>
     <!-- same as «Hai una passione o una competenza?»: a box; tap it and the categories open, then their sub-categories -->
@@ -411,7 +414,7 @@ drawVia();
 // first and last name: older profiles had one "name" only
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
 $('pFirst').value = me.first || ''; $('pLast').value = me.last || ''; $('pNick').value = me.nick || '';
-$('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise; $('pShips').checked = !!me.ships;
+$('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise; $('pShips').checked = !!me.ships; $('pRound').checked = me.roundDown !== false;     // yes unless said no
 $('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].includes(me.kind) ? me.kind : 'privato';
 $('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
 $('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value = me.street || ''; $('pZip').value = me.zip || ''; $('pProv').value = me.prov || '';
@@ -528,7 +531,7 @@ $('authGo').addEventListener('click', async () => {
       if (d.profile) setPref('ribello.setupDone', '1');
       $('authMsg').textContent = 'Bentornato! Recupero il tuo banco…';
       const c = await (await fetch(API + '/catalog/' + d.seller)).json();
-      const keep = ['name', 'markets', 'whatsapp', 'telegram', 'passion', 'town', 'kind', 'appraise', 'ships', 'stallPhotos', 'avatar', 'clears', 'clearArea', 'clearFir'];
+      const keep = ['name', 'markets', 'whatsapp', 'telegram', 'passion', 'town', 'kind', 'appraise', 'ships', 'roundDown', 'stallPhotos', 'avatar', 'clears', 'clearArea', 'clearFir'];
       const x = loadSeller(); keep.forEach(k => { if (c[k] !== undefined) x[k] = c[k]; }); saveSeller(x);
       let mine = []; try { mine = JSON.parse(localStorage.getItem('ribello.inventory')) || []; } catch (e) {}
       const have = new Set(mine.map(i => String(i.id)));
@@ -556,7 +559,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],     // what you are expert in (the exhibitors search «Esperti in» uses it)
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, roundDown: $('pRound').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],     // what you are expert in (the exhibitors search «Esperti in» uses it)
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
@@ -572,7 +575,7 @@ async function saveWho() {
   $('whoMsg').textContent = 'Aggiorno il tuo banco online…';
   try {
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
-      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
+      body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp, telegram: s.telegram, passion: s.passion, town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, roundDown: s.roundDown !== false, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
     if (!r.ok) throw new Error(r.status);
     saveSeller({ ...loadSeller(), published: (await r.json()).updated });

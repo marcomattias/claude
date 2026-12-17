@@ -32,16 +32,33 @@
   .ok { color: #1f9d55; font-weight: 700; }
   .empty { text-align: center; color: #555; margin: 40px 0; line-height: 1.5; }
   .hidden { display: none; }
+  .seller h2 { font-size: 17px; color: #c2410c; margin: 0 0 6px; }
+  .row .t .d { display: block; margin: 0; font-size: 13px; color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .t a.who { display: block; color: #c2410c; font-size: 13px; text-decoration: none; }
+  .acth { margin: 22px 0 8px; font-size: 18px; }
+  .act { border: 2px solid #c2410c; border-radius: 14px; padding: 10px 12px; margin: 0 0 10px; }
+  .acthead { display: flex; justify-content: space-between; font-size: 16px; } .acthead span { color: #555; }
+  .actbtns { display: flex; gap: 8px; } .actbtns .main { flex: 1; font-size: 14px; padding: 10px 6px; }
+  .main.alt { background: #fff; color: #c2410c; border: 2px solid #c2410c; }
+  .addq { margin: 10px 0 4px; font-weight: 800; color: #7c3aed; }
+  .addit { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #ede9fe; font-size: 15px; } .addit span { flex: 1; } .addit small { color: #555; }
+  .addit button { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: #7c3aed; color: #fff; font-size: 22px; font-weight: 700; line-height: 1; font-family: inherit; }
+  .addit.in { background: #f5f3ff; } .addit.in button { background: #1f9d55; }
+  .addit .pr { flex: none; } .addit .pr s { color: #999; } .addit .pr b { color: #1f9d55; }
+  .tip { font-size: 14px; color: #6d28d9; margin: 6px 0 0; }
+  .days { display: flex; gap: 6px; flex-wrap: wrap; } .days button { padding: 8px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 15px; font-family: inherit; line-height: 1.2; }
+  .say { display: flex; gap: 8px; align-items: center; margin-top: 10px; } .say input { width: 80px; font-size: 16px; padding: 8px; border-radius: 10px; font-family: inherit; }
+  .say .send { padding: 9px 14px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; font-weight: 700; font-family: inherit; }
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
-<p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="acquisti.html" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
-<h1>❤️ La mia lista</h1>
-<p class="step">La mia lista (v6) · le cose che vuoi prendere, con dove e quando trovarle</p>
+<h1 style="display:flex;align-items:center;gap:10px"><a href="acquisti.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>❤️ La mia lista</h1>
+<p class="step">La mia lista (v8) · le cose che vuoi prendere, con dove e quando trovarle</p>
 <div id="list"></div>
 
 <script>
@@ -84,108 +101,94 @@ function nextMarketDays(ids, days = 30) {
   }
   return out;
 }
-const gone = {};        // seller -> Set of item ids no longer online
+const MARKET_TOWN = { 'bastia': 'Bastia Umbra', 'pissignano': 'Pissignano', 'arezzo': 'Arezzo', 'spoleto': 'Spoleto', 'todi': 'Todi', 'santa-maria': 'Santa Maria degli Angeli', 'terni': 'Terni', 'orvieto': 'Orvieto', 'passignano': 'Passignano sul Trasimeno', 'bevagna': 'Bevagna', 'gubbio': 'Gubbio', 'citta-di-castello': 'Città di Castello', 'cortona': 'Cortona', 'trevi': 'Trevi', 'perugia': 'Perugia' };
+const gone = {}, cats = {}, catInfo = {}, addedHere = new Set();     // addedHere: pieces added with + (shown ✓, a tap takes them away)        // seller -> Set of item ids no longer online; seller -> its pieces online (for «aggiungi anche»)
+const day = d => d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+const firstOf = markets => nextMarketDays((markets || []).map(m => m[0]), 62)[0] || null;     // [date, market]
+function myName() { try { const me = JSON.parse(localStorage.getItem('ribello.seller')) || {}; const n = ((me.first || '') + ' ' + (me.last || '')).trim(); if (n) return n; } catch (e) {} return buyer().name || ''; }
+const num = x => Number(String(x == null ? '' : x).replace(',', '.')) || 0;
+const together = (t, seller) => { if (seller && (catInfo[seller] || {}).roundDown === false) return t; const r = Math.floor(t / 5) * 5; return r > 0 && t - r > 0 && t - r <= Math.max(1, t * 0.15) ? r : t; };     // 11 → 10
+let openAct = '';     // the seller whose actions are open
 
-function whenWhere(markets) {
-  // one line per place, with its days in the next 30 days (the place you can go first on top)
-  const l = nextMarketDays((markets || []).map(m => m[0]));
-  if (!l.length) return '';
-  const name = id => (markets.find(m => m[0] === id) || [id, id])[1], by = {};
-  l.forEach(([d, id]) => (by[id] = by[id] || []).push(d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })));
-  return '<h2 style="font-size:16px;line-height:1.45">' + Object.entries(by).map(([id, days]) => '📍 ' + esc(name(id)) +
-    '<br><span style="color:#c2410c;font-weight:600">' + days.join(' · ') + '</span>').join('<br>') + '</h2>';
-}
-// the groups in order of the first day you can find them
-function firstDay(markets) { const l = nextMarketDays((markets || []).map(m => m[0])); return l.length ? l[0][0].getTime() : 9e15; }
 function draw() {
   const list = load();
   if (!list.length) {
     $('list').innerHTML = '<p class="empty">La lista è vuota.<br>Quando guardi un oggetto, tocca <strong>🤍 Salva tra i preferiti</strong>:<br>lo ritrovi qui, con dove e quando trovarlo.</p>';
     return;
   }
+  // one box per place and day: the first market day of each seller, all sellers together («Bastia Umbra, sabato 19 dicembre»)
+  const groups = {};
+  list.forEach(x => {
+    const f = firstOf(x.markets), key = f ? f[0].getTime() + '|' + f[1] : '9e15|';
+    (groups[key] = groups[key] || { f, items: [] }).items.push(x);
+  });
+  const row = x => {
+    const isGone = gone[x.seller] && gone[x.seller].has(String(x.item));
+    return '<div class="row' + (isGone ? ' gone' : '') + '">' +
+      (x.cover ? '<img src="' + esc(x.cover) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') +
+      '<div class="t"><a href="venditore.html?v=' + encodeURIComponent(x.seller) + '&i=' + encodeURIComponent(x.item) + '"><strong>' + esc(x.title) + '</strong></a>' +
+        '<span class="step d">' + (isGone ? 'non più disponibile' : esc(x.author || '')) + '</span>' +
+        '<a class="who" href="venditore.html?v=' + encodeURIComponent(x.seller) + '">' + esc(x.sellerName || x.seller) + ' →</a></div>' +
+      (x.price != null && x.price !== '' ? '<span class="p">' + eur(x.price) + '</span>' : '') +
+      '<button type="button" class="x" data-del="' + esc(x.item) + '" data-s="' + esc(x.seller) + '" aria-label="Togli dalla lista">✕</button></div>';
+  };
+  let html = Object.entries(groups).sort((a, b) => Number(a[0].split('|')[0]) - Number(b[0].split('|')[0])).map(([k, g]) =>
+    '<div class="seller"><h2>' + (g.f ? esc(MARKET_TOWN[g.f[1]] || g.f[1]) + ', ' + day(g.f[0]) : 'Dove e quando: da chiedere al venditore') + '</h2>' + g.items.map(row).join('') + '</div>').join('');
+  // at the end, what to do: one seller at a time (bring them all to the market, or an offer for all of them)
   const by = {};
-  list.forEach(x => (by[x.seller] = by[x.seller] || []).push(x));
-  $('list').innerHTML = Object.entries(by).sort((a, b) => firstDay(a[1][a[1].length - 1].markets) - firstDay(b[1][b[1].length - 1].markets)).map(([seller, items]) => {
-    const s = items[items.length - 1];
-    const live = items.filter(x => !(gone[seller] && gone[seller].has(String(x.item))));
-    const tot = live.reduce((a, x) => a + (Number(x.price) || 0), 0);
-    const markets = s.markets || [];
-    return '<div class="seller" data-seller="' + esc(seller) + '">' +
-      // first WHERE you find these things (and when, next 30 days), then who sells them
-      (whenWhere(markets) || (markets.length ? '<h2>📍 ' + markets.map(m => esc(m[1])).join(' · ') + '</h2>' : '<h2>📍 Dove: da chiedere al venditore</h2>')) +
-      '<p class="where">Venditore: <a href="venditore.html?v=' + encodeURIComponent(seller) + '" style="color:#c2410c">' + esc(s.sellerName || seller) + ' →</a></p>' +
-      items.map(x => {
-        const isGone = gone[seller] && gone[seller].has(String(x.item));
-        return '<div class="row' + (isGone ? ' gone' : '') + (x.taken ? ' taken' : '') + '">' +
-          (x.cover ? '<img src="' + esc(x.cover) + '" alt="" loading="lazy">' : '<span class="noimg"></span>') +
-          '<div class="t"><a href="venditore.html?v=' + encodeURIComponent(seller) + '&i=' + encodeURIComponent(x.item) + '"><strong>' + esc(x.title) + '</strong></a>' +
-            '<span class="step">' + (isGone ? 'non più disponibile' : esc(x.author || '')) + '</span></div>' +
-          (x.price != null && x.price !== '' ? '<span class="p">' + eur(x.price) + '</span>' : '') +
-          '<button type="button" class="tick' + (x.taken ? ' on' : '') + '" data-tick="' + esc(x.item) + '" title="Preso">✓</button>' +
-          '<button type="button" class="x" data-del="' + esc(x.item) + '" aria-label="Togli dalla lista">✕</button></div>';
-      }).join('') +
-      (tot ? '<div class="tot"><span>Totale</span><span>' + eur(tot) + '</span></div>' : '') +
-      (s.whatsapp ? '<a class="wa" href="https://wa.me/' + esc(s.whatsapp) + '?text=' + encodeURIComponent('Ciao! Ti ho trovato su Ribello. Mi interessano: ' + live.map(x => x.title).join(', ')) + '" target="_blank">💬 Scrivi su WhatsApp</a>' : '') +
-      (live.length ? '<button type="button" class="main" style="background:#fff;color:#c2410c;border:2px solid #c2410c" data-offer="' + esc(seller) + '">💶 Fai un\'offerta' + (live.length > 1 ? ' per tutto' : '') + '</button>' +
-        '<div class="form hidden" id="o-' + esc(seller) + '">' +
-          '<label>Quanto offri per ' + (live.length > 1 ? 'tutti e ' + live.length : 'questo oggetto') + ', in euro</label><input data-k="offer" inputmode="decimal" placeholder="' + (tot ? 'totale: ' + eur(tot) : 'es. 10') + '">' +
-          '<label>Il tuo nome</label><input data-k="name" maxlength="80" value="' + esc(buyer().name || '') + '">' +
-          '<label>Telefono o WhatsApp</label><input data-k="phone" inputmode="tel" value="' + esc(buyer().phone || '') + '">' +
-          '<label>Nota (facoltativa)</label><input data-k="note" maxlength="200">' +
-          '<button type="button" class="main" data-sendoffer="' + esc(seller) + '">Invia l\'offerta</button><p class="step" data-msg></p></div>' : '') +
-      (markets.length && live.length ? '<button type="button" class="main" data-order="' + esc(seller) + '">📦 Portameli al mercatino (' + live.length + ')</button>' +
-        '<div class="form hidden" id="f-' + esc(seller) + '">' +
-          '<label>A quale mercatino</label><select data-k="market">' + markets.map(m => '<option value="' + esc(m[0]) + '">' + esc(m[1]) + '</option>').join('') + '</select>' +
-          '<label>Che giorno</label><input type="date" data-k="date" min="' + new Date().toISOString().slice(0, 10) + '">' +
-          '<label>Il tuo nome</label><input data-k="name" maxlength="80" value="' + esc(buyer().name || '') + '">' +
-          '<label>Telefono o WhatsApp</label><input data-k="phone" inputmode="tel" value="' + esc(buyer().phone || '') + '">' +
-          '<label>Nota (facoltativa)</label><input data-k="note" maxlength="200" placeholder="es. arrivo verso le 10">' +
-          '<button type="button" class="main" data-send="' + esc(seller) + '">Invia la richiesta</button><p class="step" data-msg></p></div>' : '') +
-      '</div>';
-  }).join('') + '<p class="step" style="text-align:center;margin-top:18px">La lista resta su questo telefono.</p>';
+  list.filter(x => !(gone[x.seller] && gone[x.seller].has(String(x.item)))).forEach(x => (by[x.seller] = by[x.seller] || []).push(x));
+  html += '<h3 class="acth">Cosa vuoi fare?</h3>' + Object.entries(by).map(([seller, items]) => {
+    const tot = items.reduce((a, x) => a + num(x.price), 0), s = items[items.length - 1], days = nextMarketDays((s.markets || []).map(m => m[0]), 62).slice(0, 2);
+    const open = openAct === seller;
+    let h = '<div class="act" data-seller="' + esc(seller) + '"><div class="acthead"><strong>' + esc(s.sellerName || seller) + '</strong><span>' + items.length + (items.length === 1 ? ' pezzo' : ' pezzi') + (tot ? ' · ' + eur(tot) : '') + '</span></div>';
+    if (!open) return h + '<div class="actbtns"><button type="button" class="main" data-open="' + esc(seller) + '">📦 Portameli al mercatino</button><button type="button" class="main alt" data-open="' + esc(seller) + '" data-mode="offer">💶 Fai un\'offerta</button></div></div>';
+    // «Se prendi anche questo ti faccio uno sconto» (if the seller agreed): pieces of the same seller, same category first
+    const inList = new Set(items.map(x => String(x.item))), cat = cats[seller] || [], disc = (catInfo[seller] || {}).roundDown !== false;
+    const fit = x => { const n = tot + num(x.price), r = Math.floor(n / 5) * 5; return n - r <= Math.max(1, n * 0.15) ? n - r : 99; };
+    const base = items.filter(x => !addedHere.has(seller + '|' + x.item)), tot0 = base.reduce((a, x) => a + num(x.price), 0);
+    const sugg = cat.filter(x => (!inList.has(String(x.id)) || addedHere.has(seller + '|' + x.id)) && num(x.price) > 0 && !(x.lotOf || []).length)
+      .sort((a, b) => (items.some(y => y.category === b.category) - items.some(y => y.category === a.category)) || fit(a) - fit(b)).slice(0, 3);
+    h += (sugg.length ? '<p class="addq">' + (disc ? 'Se prendi anche questo ti faccio uno sconto' : 'Vuoi prendere anche…') + '</p>' + sugg.map(x => { const on = addedHere.has(seller + '|' + x.id), n = (on ? tot : tot + num(x.price)), cut = disc ? n - together(n) : 0;
+      return '<div class="addit' + (on ? ' in' : '') + '"><button type="button" data-addit="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button><span><strong>' + esc(x.title) + '</strong></span><span class="pr">' + (cut > 0 ? '<s>' + eur(num(x.price)) + '</s> <b>' + eur(num(x.price) - cut) + '</b>' : eur(num(x.price))) + '</span></div>'; }).join('') : '') +
+      '<p class="tip"><a href="venditore.html?v=' + encodeURIComponent(seller) + '" style="color:#c2410c">Guarda anche gli altri articoli →</a></p>';
+    if (actMode === 'offer') h += '<div class="say"><span>Offri per tutto</span><input id="offAmt" inputmode="decimal" value="' + String(together(tot, seller) || '').replace('.', ',') + '"><span>€</span><button type="button" class="send" data-sendoffer="' + esc(seller) + '">Invia</button></div>';
+    else h += days.length ? '<p class="step" style="margin:10px 0 4px">Me li puoi portare? Scegli il giorno</p><div class="days">' + days.map(([d, id]) => '<button type="button" data-day="' + mIso(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + '<br><small>' + esc(MARKET_TOWN[id] || id) + '</small></button>').join('') + '</div>' : '<p class="step">Nessun mercatino nei prossimi giorni: fai un\'offerta e mettetevi d\'accordo.</p>';
+    return h + '<p class="step" data-msg></p></div>';
+  }).join('') + '<p class="step" style="text-align:center;margin-top:18px">La lista resta su questo telefono. Le risposte arrivano in <a href="messaggi.html" style="color:#c2410c">💬 Messaggi</a>.</p>';
+  $('list').innerHTML = html;
+}
+let actMode = '';
+async function sendOrder(seller, extra, done) {
+  const name = myName(), box = document.querySelector('.act[data-seller="' + CSS.escape(seller) + '"]'), msg = box.querySelector('[data-msg]');
+  if (name.length < 2) { msg.innerHTML = 'Scrivi il tuo nome in <a href="profilo.html" style="color:#c2410c">👤 Il mio Ribello</a>, poi riprova.'; return; }
+  const items = load().filter(x => x.seller === seller && !(gone[seller] && gone[seller].has(String(x.item))));
+  msg.textContent = 'Invio…';
+  try {
+    const r = await fetch(API + '/order/' + encodeURIComponent(seller), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, items: items.map(x => String(x.item)), ...extra }) });
+    const d = await r.json(); if (!r.ok) throw new Error(r.status);
+    try { const l = JSON.parse(localStorage.getItem('ribello.myOrders')) || []; l.unshift({ shop: seller, shopName: items[0].sellerName || seller, id: d.id, token: d.token, title: items.length > 1 ? items.length + ' oggetti' : items[0].title, cover: items[0].cover || '', at: Date.now() }); localStorage.setItem('ribello.myOrders', JSON.stringify(l.slice(0, 100))); } catch (err) {}
+    box.innerHTML = '<p class="ok">✓ ' + done + '</p><p class="step">La risposta arriva in <a href="messaggi.html" style="color:#c2410c">💬 Messaggi</a>.</p>';
+    openAct = '';
+  } catch (err) { msg.textContent = 'Non riesco a inviare adesso, riprova tra poco.'; }
 }
 
 $('list').addEventListener('click', async e => {
-  const t = e.target;
-  if (t.dataset.del) { save(load().filter(x => !(String(x.item) === t.dataset.del && x.seller === t.closest('.seller').dataset.seller))); return draw(); }
-  if (t.dataset.tick) {
-    const seller = t.closest('.seller').dataset.seller;
-    save(load().map(x => x.seller === seller && String(x.item) === t.dataset.tick ? { ...x, taken: !x.taken } : x)); return draw();
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.del) { save(load().filter(x => !(String(x.item) === t.dataset.del && x.seller === t.dataset.s))); return draw(); }
+  if (t.dataset.open) { openAct = t.dataset.open; actMode = t.dataset.mode || ''; return draw(); }
+  const seller = (t.closest('.act') || {}).dataset ? t.closest('.act') && t.closest('.act').dataset.seller : '';
+  if (t.dataset.addit) {     // into the list, then the totals again
+    const x = (cats[seller] || []).find(y => String(y.id) === t.dataset.addit), s = load().find(y => y.seller === seller);
+    const key = seller + '|' + t.dataset.addit;
+    if (addedHere.has(key)) { addedHere.delete(key); save(load().filter(y => !(y.seller === seller && String(y.item) === t.dataset.addit))); return draw(); }     // second tap: away
+    if (x && s) { addedHere.add(key); const l = load(); l.push({ seller, sellerName: s.sellerName, whatsapp: '', markets: s.markets, item: x.id, title: x.title, author: x.author || '', price: x.price, category: x.category, cover: x.pics ? API + '/img/' + seller + '/' + x.id + '/0' : '', added: Date.now() }); save(l); }
+    return draw();
   }
-  if (t.dataset.offer) { $('o-' + t.dataset.offer).classList.remove('hidden'); t.classList.add('hidden'); return; }
-  if (t.dataset.sendoffer) {
-    const seller = t.dataset.sendoffer, f = $('o-' + seller), v = k => f.querySelector('[data-k="' + k + '"]').value.trim();
-    const msg = f.querySelector('[data-msg]');
-    const body = { offer: v('offer').replace(',', '.'), name: v('name'), phone: v('phone'), note: v('note') };
-    if (!(Number(body.offer) > 0) || body.name.length < 2 || body.phone.replace(/[^0-9]/g, '').length < 6) { msg.textContent = 'Scrivi quanto offri, il tuo nome e il telefono.'; return; }
-    try { localStorage.setItem('ribello.buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch (err) {}
-    const items = load().filter(x => x.seller === seller && !(gone[seller] && gone[seller].has(String(x.item))));
-    t.disabled = true; msg.textContent = 'Invio…';
-    try {
-      const r = await fetch(API + '/order/' + encodeURIComponent(seller), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, items: items.map(x => x.item) }) });
-      if (!r.ok) throw new Error(r.status);
-      f.innerHTML = '<p class="ok">✓ Offerta di ' + eur(body.offer) + ' inviata!</p><p class="step">Il venditore la vede tra i suoi ordini: se l\'accetta ti scrive.</p>';
-    } catch (err) { t.disabled = false; msg.textContent = 'Non riesco a inviarla adesso, riprova tra poco.'; }
-    return;
+  if (t.dataset.day) {
+    const [date, market] = t.dataset.day.split('|'), items = load().filter(x => x.seller === seller), tot = items.reduce((a, x) => a + num(x.price), 0), w = together(tot, seller);
+    return sendOrder(seller, { want: 'buy', market, date, ...(items.length > 1 && w < tot ? { offer: String(w) } : {}) }, 'Richiesta inviata' + (items.length > 1 && w < tot ? ': ' + eur(w) + ' tutto' : '') + '.');
   }
-  if (t.dataset.order) { $('f-' + t.dataset.order).classList.remove('hidden'); t.classList.add('hidden'); return; }
-  if (t.dataset.send) {
-    const seller = t.dataset.send, f = $('f-' + seller), v = k => f.querySelector('[data-k="' + k + '"]').value.trim();
-    const msg = f.querySelector('[data-msg]');
-    const body = { market: v('market'), date: v('date'), name: v('name'), phone: v('phone'), note: v('note') };
-    if (!body.date || body.name.length < 2 || body.phone.replace(/[^0-9]/g, '').length < 6) { msg.textContent = 'Scegli il giorno e scrivi nome e telefono.'; return; }
-    try { localStorage.setItem('ribello.buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch (err) {}
-    const items = load().filter(x => x.seller === seller && !(gone[seller] && gone[seller].has(String(x.item))));
-    t.disabled = true; msg.textContent = 'Invio…';
-    let sent = 0;
-    try {   // one order with all the pieces of this seller
-      const r = await fetch(API + '/order/' + encodeURIComponent(seller), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, items: items.map(x => x.item) }) });
-      if (r.ok) { sent = items.length; items.forEach(x => { x.asked = body.date; }); }
-    } catch (err) {}
-    if (!sent) { t.disabled = false; msg.textContent = 'Non riesco a inviarla adesso, riprova tra poco.'; return; }
-    save(load().map(x => items.find(y => y.seller === x.seller && y.item === x.item && y.asked) ? { ...x, asked: body.date } : x));
-    f.innerHTML = '<p class="ok">✓ Richiesta inviata per ' + sent + (sent === 1 ? ' oggetto' : ' oggetti') + '!</p><p class="step">Il venditore riceve un ordine unico con tutti gli oggetti e ti scrive per confermare.</p>';
-  }
+  if (t.dataset.sendoffer) { const v = $('offAmt').value.trim().replace(',', '.'); if (!(Number(v) > 0)) { $('offAmt').focus(); return; } return sendOrder(seller, { offer: v }, 'Offerta di ' + eur(v) + ' inviata.'); }
 });
 
 draw();
@@ -196,7 +199,8 @@ draw();
     try {
       const r = await fetch(API + '/catalog/' + encodeURIComponent(s));
       if (!r.ok) continue;
-      const ids = new Set((await r.json()).items.map(x => String(x.id)));
+      const cj = await r.json(), its = cj.items || []; cats[s] = its; catInfo[s] = { roundDown: cj.roundDown };
+      const ids = new Set(its.map(x => String(x.id)));
       gone[s] = new Set(load().filter(x => x.seller === s && !ids.has(String(x.item))).map(x => String(x.item)));
     } catch (e) {}
   }

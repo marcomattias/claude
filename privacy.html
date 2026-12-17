@@ -15,11 +15,11 @@
   th, td { border: 1px solid #e5e7eb; padding: 6px 8px; text-align: left; vertical-align: top; }
   th { background: #fafafa; }
   ul { padding-left: 20px; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
-<p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="profilo.html" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
-<h1>Informativa privacy</h1>
+<h1 style="display:flex;align-items:center;gap:10px"><a href="profilo.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>Informativa privacy</h1>
 <p class="step">Privacy (v1) · aggiornata al 16 dicembre 2026</p>
 <p class="draft">BOZZA: questo testo è in fase di revisione legale e può cambiare prima dell'apertura al pubblico.</p>
 

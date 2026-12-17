@@ -208,12 +208,13 @@
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
+  .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v91)</p>
+  <p class="step">Mercatini (v92)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -306,7 +307,7 @@
 
   <!-- Book a stall -->
   <section id="booking" style="display:none">
-    <button class="back" id="bookBack">&larr; Torna al mercatino</button>
+    <button type="button" class="backbox" id="bookBack" aria-label="Torna al mercatino">&larr;</button>
     <h2 style="margin-top:4px" id="bookTitle">Prenota il tuo posto</h2>
     <p class="step" id="bookSub"></p>
     <label for="bSurname">Cognome</label><input id="bSurname" maxlength="60" autocomplete="family-name">
@@ -337,7 +338,7 @@
 
   <!-- Report a place -->
   <section id="report" style="display:none">
-    <button class="back" id="reportBack" style="display:none">&larr; Torna indietro</button>   <!-- the arrow at the top is enough -->
+    <button type="button" class="backbox" id="reportBack" style="display:none" aria-label="Torna indietro">&larr;</button>   <!-- the arrow at the top is enough -->
     <!-- the less one writes the better: 1) a poster, 2) a link, 3) only then by hand -->
     <!-- two boxes side by side: the poster (photo) on the left, the page link on the right -->
     <div style="display:flex;gap:8px;margin-top:8px">
@@ -380,7 +381,7 @@
 
   <!-- Market page: exhibitors and their items (buyer's view) -->
   <section id="detail" style="display:none">
-    <button id="backToList" class="back">&larr; Tutti i mercatini</button>
+    <button type="button" id="backToList" class="backbox" aria-label="Tutti i mercatini">&larr;</button>
     <div id="detailHead"></div>
     <div id="bookArea"></div>
     <h2 style="margin-top:20px">Espositori</h2>
@@ -1731,7 +1732,7 @@ function showView(v) {
   if (v === 'report') document.getElementById('map').style.display = 'none';
   document.getElementById('tabMap').classList.toggle('on', v === 'map' || (v === 'detail' && lastView === 'map'));
   document.getElementById('tabCal').classList.toggle('on', v === 'cal' || (v === 'detail' && lastView === 'cal'));
-  document.getElementById('backToList').innerHTML = '&larr; ' + (lastView === 'cal' ? 'Torna al calendario' : lastView === 'search' ? 'Torna alla ricerca' : 'Tutti i mercatini');
+  document.getElementById('backToList').setAttribute('aria-label', lastView === 'cal' ? 'Torna al calendario' : lastView === 'search' ? 'Torna alla ricerca' : 'Tutti i mercatini');
   if (typeof L !== 'undefined' && (v === 'map' || v === 'cal' || v === 'detail')) {
     map.invalidateSize();
     if (v === 'map' || v === 'cal') { if (myPos && maxKm) zoomToPlace(); else map.fitBounds(L.latLngBounds(MARKETS.map(m => [m.lat, m.lng])), { padding: [24, 24] }); }
