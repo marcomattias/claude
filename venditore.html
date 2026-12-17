@@ -169,7 +169,17 @@
   .invcol #addButton.open { border-radius: 0; }
   #startRow.addopen { margin-bottom: 0 !important; }     /* open: the two ways hang right under «Aggiungi», joined to it */
   #startRow.addopen + .addgroup { margin-top: 0; border-top-left-radius: 0; }
-  #startRow > #ordersButton { flex: 1; margin-top: 8px; }     /* under Ordini: empty for now */
+  .ordcol { flex: 1; display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }     /* right: Ordini, Prenotazioni under it */
+  .ordcol .addbtn.small { margin: 0; flex: none; }
+  .ordcol #bookingsButton { padding: 8px 6px; font-size: 15px; }
+  .ordcol #bookingsButton.open { background: #c2410c; color: #fff; }
+  #myBookings.hidden { display: none; }
+  /* the categories under a box («Mobili oggetti grandi» / «Libri, dischi…»): choose one and the camera opens */
+  .tilecats { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 5px; margin: 8px 0 2px; }
+  .tilecats.hidden { display: none; }
+  .tilecats button { margin: 0; width: auto; padding: 7px 2px; font-size: 12.5px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
+  .tilecats button.mine { border: 2px solid #7c3aed; color: #6d28d9; font-weight: 700; }
+  .tilecats .catgap { display: block; }
   .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
   .addgroup .addbtn { margin: 0; border-radius: 0; }
   .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
@@ -228,9 +238,31 @@
   .lotbox { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f5f3ff; border: 1px solid #c4b5fd; font-size: 14px; cursor: pointer; }
   .callbtn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #d1d5db; background: #fff; text-decoration: none; font-size: 18px; }
   .heartbtn { display: flex; align-items: center; gap: 8px; width: 100%; background: #fff; color: #222; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 12px; font-size: 26px; margin: 8px 0; cursor: pointer; }
+  .wantrow { display: flex; gap: 8px; margin-top: 8px; }
+  .wantbtn { flex: 1; margin: 0; padding: 12px 6px; font-size: 16px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }
+  .wantbtn.on { background: #c2410c; color: #fff; }
+  .daychips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .daychips button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; line-height: 1.2; }
+  .daychips button.on { background: #1f9d55; color: #fff; border-color: #1f9d55; }
+  .addq { margin: 10px 0 4px; font-weight: 800; color: #7c3aed; font-size: 16px; }
+  .addit { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #ede9fe; font-size: 15px; }
+  .addit span { flex: 1; min-width: 0; } .addit small { color: #555; font-size: 13px; }
+  .addit button { margin: 0; padding: 6px 12px; font-size: 14px; border-radius: 999px; background: #7c3aed; color: #fff; }
+  .addit.in button { background: #fff; color: #7c3aed; border: 1px solid #7c3aed; }
+  .addtot { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #f5f3ff; font-size: 16px; } .addtot s { color: #999; }
+  .addtip { margin: 8px 0 0; font-size: 13px; color: #6d28d9; }
+  .bundlebtn { width: 100%; margin: 8px 0 0; padding: 10px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #7c3aed; border: 2px dashed #7c3aed; }
+  .bundle { margin-top: 8px; padding: 10px; border: 2px solid #7c3aed; border-radius: 12px; background: #faf5ff; }
+  .bitem { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #ede9fe; font-size: 15px; margin: 0; font-weight: 400; }
+  .bitem input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: #7c3aed; }
+  .bitem span { flex: 1; min-width: 0; } .bitem em { color: #7c3aed; font-style: normal; font-weight: 700; font-size: 13px; }
+  .bitem.in span { font-weight: 700; }
+  .btot { margin: 8px 0 0; font-size: 15px; }
+  .morelinks { margin: 10px 0 0; font-size: 14px; color: #999; }
+  .linkish { background: none; border: 0; padding: 0; margin: 0; color: #c2410c; text-decoration: underline; font-size: 14px; }
   .heartbtn span { font-size: 15px; font-weight: 600; }
   .nextmk summary { cursor: pointer; list-style: none; } .nextmk summary::-webkit-details-marker { display: none; }
-  .nextmk { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; font-size: 14px; line-height: 1.6; }
+  .nextmk { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff7ed; border: 1px solid #fdba74; font-size: 17px; line-height: 1.5; }
   #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 9999; display: none; align-items: center; justify-content: center; }
   #zoom.on { display: flex; }
   #zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -299,22 +331,23 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v220) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v226) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
     <div id="ownerCard"></div>
     <!-- Inventario and Ordini on top, then "Aggiungi" with its two ways right under it, all on one screen -->
     <!-- left: Inventario with «Aggiungi» joined under it; right: Ordini. «Aggiungi» opens its two ways -->
-    <div class="btnrow" id="startRow" style="margin-bottom:10px;align-items:flex-start"><div class="invcol" id="invCol"><button id="addButton" class="addbtn">＋ Aggiungi</button></div><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button></div>
+    <div class="btnrow" id="startRow" style="margin-bottom:10px;align-items:flex-start"><div class="invcol" id="invCol"><button id="addButton" class="addbtn">＋ Aggiungi</button></div><div class="ordcol"><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button><button type="button" class="addbtn small" id="bookingsButton">Prenotazioni <span id="bookingsCount"></span></button></div></div>
     <div class="addgroup hidden" id="addGroup">
     <div class="choice bigchoice" id="addRow">
       <button type="button" class="otile" id="startSingle">Mobili<br>oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
       <button type="button" class="otile" id="startMany">Libri, dischi, abbigliamento e piccoli oggetti<br><span class="sub">soprammobili, giocattoli…</span></button>
     </div>
+    <div class="tilecats hidden" id="tileCats"></div>     <!-- the categories of the box you touched -->
     </div>
     
-    <div id="myBookings"></div>
+    <div id="myBookings" class="hidden"></div>
     <div class="ownerbox" id="shotBox" style="display:none">
       <div id="shotReminder"></div>
       <h3 style="margin:0">Foto del banco</h3>
@@ -729,7 +762,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
-<script src="categorie.js?v=69"></script>
+<script src="categorie.js?v=70"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -1032,14 +1065,31 @@ function drawTileCats() {
   });
 }
 $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) drawTileCats(); });
-$('startSingle').addEventListener('click', () => { openAdd(); $('chooseSingle').click(); });
-$('startMany').addEventListener('click', () => { openAdd(); $('chooseMany').click(); });
+// touch a box: its categories open under it; choose one and the camera opens with it
+let tileMode = '', pickedCat = '';
+const TILE_OFF = { single: ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'], many: ['elettrodomestici'] };
+function openTileCats(mode) {
+  const same = tileMode === mode && !$('tileCats').classList.contains('hidden');
+  tileMode = mode; $('startSingle').classList.toggle('on', !same && mode === 'single'); $('startMany').classList.toggle('on', !same && mode === 'many');
+  if (same) { $('tileCats').classList.add('hidden'); return; }
+  let mine = []; try { mine = loadSeller().stock || []; } catch (e) {}
+  const cols = mode === 'single' ? (c => [['elettrodomestici'].concat(c[0]), c[1].filter(k => k !== 'elettrodomestici' && k !== 'fotografia'), ['fotografia'].concat(c[2])])(window.RIBELLO_COLUMNS) : null;
+  $('tileCats').innerHTML = window.ribelloCatGrid(k => '<button type="button" data-tilecat="' + k + '"' + (mine.includes(k) && k !== 'altro' ? ' class="mine"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', TILE_OFF[mode], cols);
+  $('tileCats').classList.remove('hidden'); $('tileCats').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+$('startSingle').addEventListener('click', () => openTileCats('single'));
+$('startMany').addEventListener('click', () => openTileCats('many'));
+$('tileCats').addEventListener('click', e => {
+  const b = e.target.closest('[data-tilecat]'); if (!b) return;
+  pickedCat = b.dataset.tilecat; $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
+  openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = '';
+});
 $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
   Object.assign(session, { mode: 'single', kind: '', box: '', basePrice: '', rec: readRec() });
   try { session.cat = localStorage.getItem('ribello.lastBigCat') || 'casa'; session.sub = ''; session.subFor = {}; } catch (e) { session.cat = 'casa'; }
   session.askCat = false;     // the camera opens at once (the category can be changed above it)
-  const pc = profileCat(['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento']);
+  const pc = pickedCat || profileCat(['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento']);     // the category chosen under the box comes first
   if (pc) { session.cat = pc; session.askCat = false; }     // «Di cosa hai tanti pezzi?» in the profile: that one, camera at once
   newBook();
 });
@@ -1055,7 +1105,7 @@ $('chooseMany').addEventListener('click', () => {
   let lastBox = ''; try { lastBox = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
   Object.assign(session, { mode: 'many', rec: readRec(), box: lastBox, basePrice: '' });
   session.askCat = false;     // the camera opens at once (the category can be changed above it)
-  const pc = profileCat(['elettrodomestici']);
+  const pc = pickedCat || profileCat(['elettrodomestici']);
   if (pc) { session.cat = pc; session.kind = CAT_KIND[pc] || 'altro'; session.sub = ''; session.subFor = {}; session.askCat = false; }
   newBook();
   return;
@@ -1262,14 +1312,14 @@ const SUB_KIND = { 'dischi:Strumenti musicali': 'altro',  'collezionismo:Monete'
 $('kindSubs').addEventListener('click', e => {
   const f = e.target.closest('[data-kindfor]');
   if (f) { const [l, n] = f.dataset.kindfor.split('|'); session.subFor = session.subFor || {}; session.subFor[l] = session.subFor[l] === n ? '' : n; try { localStorage.setItem('ribello.lastFor', JSON.stringify(session.subFor)); } catch (err) {}
-    if (session.mode === 'single') { subFor.objCategory = Object.assign({}, session.subFor); drawSubPick('objCategory'); } drawDiscFmt(); return; }
+    if (session.mode === 'single' || $('objCategory').value === catOf()) { subFor.objCategory = Object.assign({}, session.subFor); drawSubPick('objCategory'); } drawDiscFmt(); return; }     // also clothes: Bambino → Età / shoe numbers
   const b = e.target.closest('[data-kindsub]'); if (!b) return;
   session.sub = session.sub === b.dataset.kindsub ? '' : b.dataset.kindsub;
   const kind = SUB_KIND[catOf() + ':' + session.sub] || CAT_KIND[catOf()] || 'altro';
   try { localStorage.setItem('ribello.lastSub', session.sub); } catch (err) {}
   if (session.mode !== 'single' && kind !== session.kind) { session.kind = kind; if (!(camStep === 'full' && fullPhotos.length && !kindOf().barcode)) { newBook(); return; } }     // photos taken: they stay
   // big objects: the form under the camera takes the specialty at once
-  if (session.mode === 'single') { subPick.objCategory = session.sub || ''; drawSubPick('objCategory'); }
+  if (session.mode === 'single' || $('objCategory').value === catOf()) { subPick.objCategory = session.sub || ''; drawSubPick('objCategory'); }     // also clothes: Scarpe → «Numero», the rest «Taglia»
   drawDiscFmt();
 });
 $('kindBar').addEventListener('click', e => {
@@ -2321,7 +2371,7 @@ function drawOrders() {
       '<br><span class="ostate" style="background:' + st[0] + '">' + st[1] + '</span></div><div class="acts">' +
       (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">Accetta</button>' +
         '<button type="button" data-ost="refused" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">Rifiuta</button>' : '') +
-      (wa && o.status !== 'refused' ? '<a href="https://wa.me/' + waNum + '?text=' + encodeURIComponent(o.status === 'new' || o.status === 'ok' ? msg : 'Ciao ' + o.name + ', ') + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp</a>' : '') +
+      '<a href="messaggi.html?o=' + o.id + '" style="background:#fff;color:#c2410c;border:1px solid #c2410c">💬 Messaggi</a>' +
       (o.status === 'ok' ? '<button type="button" data-ost="done" data-oid="' + o.id + '" style="background:#1f9d55">Venduto</button>' : '') +
       '</div></div>';
   }).join('');
@@ -2343,7 +2393,7 @@ function drawOrders() {
           ((o.items || []).length > 1 ? '<br>' + o.items.map(x => '• ' + esc(x.title) + (x.price ? ' (' + esc(String(x.price).replace('.', ',')) + ' €)' : '')).join('<br>') : '') +
           '<br>' + esc(o.name) + (o.note ? ' · <em>' + esc(o.note) + '</em>' : '') +
           '<br><span class="ostate" style="background:' + st[0] + '">' + st[1] + '</span></div><div class="acts">' +
-          (wa ? '<a href="https://wa.me/' + waNum + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="background:#25d366;color:#fff">WhatsApp</a>' : '') +
+          '<a href="messaggi.html?o=' + o.id + '" style="background:#fff;color:#c2410c;border:1px solid #c2410c">💬 Messaggi</a>' +
           (o.status === 'new' ? '<button type="button" data-ost="ok" data-oid="' + o.id + '">Pronto</button>' : '') +
           (o.status === 'new' || o.status === 'ok' ? '<button type="button" data-ost="done" data-oid="' + o.id + '" style="background:#1f9d55">Consegnato</button>' +
             '<button type="button" data-ost="cancelled" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">Annulla</button>' : '') +
@@ -3063,7 +3113,7 @@ function drawSize() {
   $('sizeBox').classList.toggle('hidden', !on); $('measures').classList.toggle('hidden', on);
   if (!on) { objSize = ''; return; }
   const shoes = subPick.objCategory === 'Scarpe', kid = (subFor.objCategory || {}).per === 'Bambino';
-  const list = shoes ? SIZES.scarpe.concat(kid ? ['20', '22', '24', '26', '28', '30', '32', '34'] : []) : kid ? SIZES.bambino : SIZES.adulto;
+  const list = shoes ? (kid ? ['20', '22', '24', '26', '28', '30', '32', '34', '35', '36', '37', '38'] : SIZES.scarpe) : kid ? SIZES.bambino : SIZES.adulto;     // children's shoes: small numbers, in order
   if (!list.includes(objSize)) objSize = '';
   $('sizeLabel').textContent = shoes ? 'Numero' : kid ? 'Età' : 'Taglia';
   $('sizeChips').innerHTML = list.map(n => '<button type="button" data-size="' + n + '"' + (objSize === n ? ' class="on"' : '') + '>' + n + '</button>').join('');
@@ -3333,6 +3383,7 @@ async function openPublicProfile(code) {
     let b = null;
     try { b = (await (await fetch(API + '/catalog/' + encodeURIComponent(code) + '/item/' + encodeURIComponent(it.dataset.item))).json()).item; } catch (err) {}
     b = b || p.items.find(x => String(x.id) === it.dataset.item);
+    const nextMk = (nextMarketDays(p.markets, 62) || [])[0];     // [date, market]: where «Portamelo» brings it
     const ph = b.pics ? Array.from({ length: b.pics }, (_, n) => ['Foto ' + (n + 1), API + '/img/' + code + '/' + b.id + '/' + n])
       : [['Copertina', b.cover], ['Retro', b.back], ['Difetto', b.defect]].filter(x => okImg(x[1]));
     // part of a box sold as one lot (and until when): a badge at the top right, above the photos, very visible
@@ -3349,35 +3400,26 @@ async function openPublicProfile(code) {
         '<span style="font-size:14px;text-align:right">' + (p.ships ? '<strong>Ok spedizione</strong><br><span class="step" style="font-size:11px;margin:0">spese a carico di chi compra</span>' : '<strong>No spedizione</strong>') + '</span></div>' +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
-      nextMarketsHtml(p.markets) +     // the owner too sees what buyers see
+      nextMarketsHtml(p.markets) +     // where: «Bastia Umbra · 19 dicembre · tutti i sabati», one line
       // your own piece: the buyer's buttons shown as a preview (they work only for others)
-      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 il cuore per i preferiti; toccandolo si aprono 📦 Portamelo al mercatino e 💶 Fai un\'offerta; in fondo 📞 contatta il venditore e 🛍️ Tutti gli articoli</p>' : '') +
+      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 il cuore per i preferiti; toccandolo si aprono ✅ Lo prendo e 👀 Vorrei vederlo (poi il giorno del mercatino), con i pezzi da aggiungere per arrivare a una cifra tonda; e 💬 Scrivi al venditore; le risposte arrivano in Messaggi</p>' : '') +
       // the heart: saved among favourites, and then the ways to get it open (bring it to the market, make an offer)
       (own ? '' : '<button type="button" id="wishBtn" class="heartbtn"></button><div id="buyBox" class="hidden">') +
-      (own || !(p.markets || []).length ? '' : '<button type="button" id="orderOpen" class="secondary">📦 Portamelo al mercatino</button>' +
-        '<div id="orderForm" class="hidden">' +
-        '<label for="oMarket">A quale mercatino</label><select id="oMarket">' + p.markets.map(m => '<option value="' + esc(m) + '">' + esc(marketName(m)) + '</option>').join('') + '</select>' +
-        '<label for="oDate">Che giorno</label><input id="oDate" type="date" min="' + new Date().toISOString().slice(0, 10) + '">' +
-        '<label for="oName">Il tuo nome</label><input id="oName" maxlength="80">' +
-        '<label for="oPhone">Telefono o WhatsApp</label><input id="oPhone" inputmode="tel">' +
-        '<label for="oNote">Nota (facoltativa)</label><input id="oNote" maxlength="200" placeholder="es. arrivo verso le 10">' +
-        '<button type="button" id="orderSend">Invia la richiesta</button><p id="orderMsg" class="step"></p></div>') +
-      (own ? '' : '<button type="button" id="offerOpen" class="secondary">💶 Fai un\'offerta</button>' +
-        '<div id="offerForm" class="hidden">' +
-        '<label for="fAmount">Quanto offri, in euro</label><input id="fAmount" inputmode="decimal" placeholder="' + (b.price ? 'prezzo: ' + esc(String(b.price).replace('.', ',')) + ' €' : 'es. 10') + '">' +
-        '<label for="fName">Il tuo nome</label><input id="fName" maxlength="80" value="' + esc(buyerInfo().name || '') + '">' +
-        '<label for="fPhone">Telefono o WhatsApp</label><input id="fPhone" inputmode="tel" value="' + esc(buyerInfo().phone || '') + '">' +
-        '<label for="fNote">Nota (facoltativa)</label><input id="fNote" maxlength="200">' +
-        '<button type="button" id="offerSend">Invia l\'offerta</button><p id="offerMsg" class="step"></p></div>') +
+      // one tap: the next market this seller goes to; name from the profile; the answer arrives in Messaggi (no WhatsApp)
+      // two ways, both brought to the market: «Lo compro» and «Vorrei vederlo»; then the day (the seller's next market days)
+      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" class="wantbtn" data-want="buy">✅ Lo prendo</button><button type="button" class="wantbtn" data-want="see">👀 Vorrei vederlo</button></div>' +
+          '<div id="dayPick" class="hidden"><div id="addMore"></div><p class="step" style="margin:8px 0 4px">Portamelo al mercatino, che giorno?</p><div class="daychips">' +
+          nextMarketDays(p.markets, 62).slice(0, 4).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + (new Set(p.markets).size > 1 ? '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small>' : '') + '</button>').join('') + '</div></div>' : '') +
+        '<p class="morelinks"><button type="button" id="askOpen" class="linkish">💬 Scrivi al venditore</button></p>' +
+        '<div id="askForm" class="hidden" style="display:flex;gap:8px;align-items:center"><input id="aText" maxlength="500" style="margin:0;flex:1" placeholder="es. è ancora disponibile?"><button type="button" id="askSend" style="margin:0">Invia</button></div>' +
+        '<div id="nameAsk" class="hidden"><label for="bName">Il tuo nome (lo vede il venditore)</label><input id="bName" maxlength="80"></div>' +
+        '<p id="buyMsg" class="step"></p>') +
       (own ? '' : '</div>') +
       // bottom: Chiudi on the left, the seller's whole stall on the right
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px">' +
         '<button id="pClose" style="margin:0">Chiudi</button>' +
         '<span style="display:flex;gap:8px;align-items:center">' +
-        // writing to the seller: a small phone button, not a big «is it still available?» (no flood of messages)
-        (own || !String(p.whatsapp || '').replace(/[^0-9]/g, '') ? '' : '<a class="callbtn" title="Contatta il venditore" aria-label="Contatta il venditore" target="_blank" rel="noopener" href="https://wa.me/' +
-          String(p.whatsapp).replace(/[^0-9]/g, '') + '?text=' + encodeURIComponent('Ciao, ti scrivo da Ribello per «' + (b.title || '') + '».') + '">📞</a>') +
-        (own ? '' : '<button type="button" id="pAll" class="secondary" style="margin:0">🛍️ Tutti gli articoli</button>') + '</span></div>';
+        (own ? '' : '<button type="button" id="pAll" class="secondary" style="margin:0">Profilo venditore</button>') + '</span></div>';
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
       const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
@@ -3396,32 +3438,56 @@ async function openPublicProfile(code) {
         drawWish();
       });
     }
-    if ($('offerOpen')) {
-      $('offerOpen').addEventListener('click', () => { $('offerForm').classList.remove('hidden'); $('offerOpen').classList.add('hidden'); $('fAmount').focus(); });
-      $('offerSend').addEventListener('click', async () => {
-        const body = { item: b.id, offer: $('fAmount').value.trim().replace(',', '.'), name: $('fName').value.trim(), phone: $('fPhone').value.trim(), note: $('fNote').value.trim() };
-        if (!(Number(body.offer) > 0) || body.name.length < 2 || body.phone.replace(/[^0-9]/g, '').length < 6) { $('offerMsg').textContent = 'Scrivi quanto offri, il tuo nome e il telefono.'; return; }
-        try { localStorage.setItem('ribello.buyer', JSON.stringify({ name: body.name, phone: body.phone })); } catch (err) {}
-        $('offerSend').disabled = true; $('offerMsg').textContent = 'Invio…';
-        try {
-          const r = await fetch(API + '/order/' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-          if (!r.ok) throw new Error(r.status);
-          $('offerForm').innerHTML = '<p style="font-weight:700;color:#1f9d55">✓ Offerta inviata!</p><p class="step">' + esc(p.name) + ' la vede tra i suoi ordini: se l\'accetta ti scrive.</p>';
-        } catch (err) { $('offerSend').disabled = false; $('offerMsg').textContent = 'Non riesco a inviarla adesso, riprova tra poco.'; }
-      });
+    // the buyer's name: profile first (Nome Cognome), then what was written before; asked once if missing
+    const myName = () => { let n = ''; try { const me = JSON.parse(localStorage.getItem('ribello.seller')) || {}; n = ((me.first || '') + ' ' + (me.last || '')).trim(); } catch (err) {} return n || buyerInfo().name || ($('bName') ? $('bName').value.trim() : ''); };
+    const send = async (extra, done) => {
+      const name = myName();
+      if (name.length < 2) { $('nameAsk').classList.remove('hidden'); $('buyMsg').textContent = 'Scrivi il tuo nome e premi di nuovo.'; $('bName').focus(); return; }
+      try { localStorage.setItem('ribello.buyer', JSON.stringify({ ...buyerInfo(), name })); } catch (err) {}
+      $('buyMsg').textContent = 'Invio…';
+      try {
+        const r = await fetch(API + '/order/' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: b.id, name, ...extra }) });
+        const d = await r.json(); if (!r.ok) throw new Error(r.status);
+        // kept on this phone: the conversation opens from Messaggi
+        try { const l = JSON.parse(localStorage.getItem('ribello.myOrders')) || []; l.unshift({ shop: code, shopName: p.name || code, id: d.id, token: d.token, title: b.title, cover: b.pics ? API + '/img/' + code + '/' + b.id + '/0' : '', at: Date.now() }); localStorage.setItem('ribello.myOrders', JSON.stringify(l.slice(0, 100))); } catch (err) {}
+        $('nameAsk').classList.add('hidden');
+        $('buyMsg').innerHTML = '<span style="font-weight:700;color:#1f9d55">✓ ' + done + '</span> La risposta arriva in <a href="messaggi.html" style="color:#c2410c">💬 Messaggi</a>.';
+      } catch (err) { $('buyMsg').textContent = 'Non riesco a inviare adesso, riprova tra poco.'; }
+    };
+    let want = '';
+    // «Perché non prendi anche questo?»: pieces of the same seller, the same category first, that bring the total to a round figure
+    // (5, 10, 15…): together a little less. With second-hand, a little more money buys much more.
+    const num = x => Number(String(x == null ? '' : x).replace(',', '.')) || 0;
+    const euro = v => String(Math.round(v * 100) / 100).replace('.', ',') + ' €';
+    const added = new Set();
+    const others = (p.items || []).filter(x => String(x.id) !== String(b.id) && num(x.price) > 0 && !x.sold && !(x.lotOf || []).length);
+    const sumOf = ids => num(b.price) + others.filter(x => ids.has(String(x.id))).reduce((a, x) => a + num(x.price), 0);
+    const together = t => { const r = Math.floor(t / 5) * 5; return r > 0 && t - r > 0 && t - r <= Math.max(1, t * 0.15) ? r : t; };     // 11 → 10, 7 → 7
+    function drawMore() {
+      const t = sumOf(added), fit = x => { const n = t + num(x.price), r = Math.floor(n / 5) * 5; return n - r <= Math.max(1, n * 0.15) ? n - r : 99; };
+      const sugg = others.filter(x => !added.has(String(x.id))).sort((x, y) => ((y.category === b.category) - (x.category === b.category)) || fit(x) - fit(y) || num(x.price) - num(y.price)).slice(0, 3);
+      const line = x => { const n = t + num(x.price), w = together(n); return w < n ? 'costa ' + euro(num(x.price)) + ', insieme <b>' + euro(w) + '</b> invece di ' + euro(n) : 'costa ' + euro(num(x.price)) + ', insieme ' + euro(n); };
+      const tot = together(t);
+      $('addMore').innerHTML = (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
+        (sugg.length ? '<p class="addq">Perché non prendi anche questo?</p>' + sugg.map(x => '<div class="addit"><span><strong>' + esc(x.title) + '</strong><br><small>' + line(x) + '</small></span><button type="button" data-add="' + esc(String(x.id)) + '">Aggiungi</button></div>').join('') : '') +
+        [...added].map(id => { const x = others.find(o => String(o.id) === id); return x ? '<div class="addit in"><span>✓ ' + esc(x.title) + '</span><button type="button" data-del="' + esc(id) + '">Togli</button></div>' : ''; }).join('') +
+        '<p class="addtip">Con l\'usato, con pochi euro in più porti a casa molto di più. <button type="button" class="linkish" data-goall="1">Guarda tutto il banco →</button></p>';
     }
-    if ($('orderOpen')) {
-      $('orderOpen').addEventListener('click', () => { $('orderForm').classList.remove('hidden'); $('orderOpen').classList.add('hidden'); });
-      $('orderSend').addEventListener('click', async () => {
-        const body = { item: b.id, market: $('oMarket').value, date: $('oDate').value, name: $('oName').value.trim(), phone: $('oPhone').value.trim(), note: $('oNote').value.trim() };
-        if (!body.date || body.name.length < 2 || body.phone.replace(/[^0-9]/g, '').length < 6) { $('orderMsg').textContent = 'Scegli il giorno e scrivi nome e telefono.'; return; }
-        $('orderSend').disabled = true; $('orderMsg').textContent = 'Invio…';
-        try {
-          const r = await fetch(API + '/order/' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-          if (!r.ok) throw new Error(r.status);
-          $('orderForm').innerHTML = '<p style="font-weight:700;color:#1f9d55">✓ Richiesta inviata!</p><p class="step">' + esc(p.name) + ' la vede tra i suoi ordini e ti scrive per confermare.</p>';
-        } catch (err) { $('orderSend').disabled = false; $('orderMsg').textContent = 'Non riesco a inviarla adesso, riprova tra poco.'; }
-      });
+    $('pCard').querySelectorAll('.wantbtn').forEach(x => x.addEventListener('click', () => { want = x.dataset.want; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x)); $('dayPick').classList.remove('hidden'); drawMore(); }));
+    if ($('addMore')) $('addMore').addEventListener('click', e => {
+      const a = e.target.closest('[data-add]'), d = e.target.closest('[data-del]');
+      if (a) added.add(a.dataset.add); if (d) added.delete(d.dataset.del);
+      if (e.target.closest('[data-goall]')) { $('pAll').click(); return; }
+      if (a || d) drawMore();
+    });
+    if ($('dayPick')) $('dayPick').addEventListener('click', e => { const d = e.target.closest('[data-day]'); if (!d || !want) return; const [date, market] = d.dataset.day.split('|');
+      $('dayPick').querySelectorAll('[data-day]').forEach(y => y.classList.toggle('on', y === d));
+      // with other pieces: all of them, and the round figure proposed for all (the seller accepts or not)
+      const t = sumOf(added), extra = added.size ? { items: [String(b.id), ...added], offer: String(together(t)) } : {};
+      send({ want, market, date, ...extra }, (added.size ? (added.size + 1) + ' pezzi, ' + euro(together(t)) + '. ' : '') + (want === 'see' ? 'Richiesta inviata: te lo porta per fartelo vedere.' : 'Richiesta inviata.')); });
+    if ($('askOpen')) {
+      $('askOpen').addEventListener('click', () => { $('askForm').classList.remove('hidden'); $('askOpen').classList.add('hidden'); $('aText').focus(); });
+      $('askSend').addEventListener('click', () => { const t = $('aText').value.trim(); if (t.length < 2) { $('aText').focus(); return; } send({ ask: true, text: t }, 'Messaggio inviato.'); });
     }
   });
   // from the Home: open that piece straight away
@@ -3486,7 +3552,7 @@ if (location.hash === '#foto') setTimeout(() => $('shotBox').scrollIntoView({ be
   try { list = JSON.parse(localStorage.getItem('ribello.mybookings')) || []; } catch (e) {}
   const t = new Date(), today = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
   list = list.filter(x => x.date >= today).sort((a, b) => a.date.localeCompare(b.date));
-  if (!list.length) return;
+  if (!list.length) { $('myBookings').innerHTML = '<div class="ownerbox"><h3 style="margin:0 0 2px">Prenotazioni</h3><p class="step" style="margin:4px 0">Nessuna prenotazione. Prenoti un posto da Mercatini.</p></div>'; return; }
   const TAG = { booked: ['#facc15', 'In attesa di conferma'], confirmed: ['#1f9d55', '✓ Confermato'], present: ['#1f9d55', '✓ Presente'],
     cancelled: ['#999', 'Annullato'], absent: ['#999', 'Assente'] };
   const rows = await Promise.all(list.map(async x => {
@@ -3504,8 +3570,10 @@ if (location.hash === '#foto') setTimeout(() => $('shotBox').scrollIntoView({ be
       (st === 'cancelled' || st === 'absent' ? '' : '<button type="button" class="small" data-cancel="' + esc(x.id) + '">Disdici</button>') + '</div>';
   }));
   const html = rows.filter(Boolean).join('');
-  $('myBookings').innerHTML = html ? '<div class="ownerbox"><h3 style="margin:0 0 2px">Prenotazioni</h3>' + html + '</div>' : '';
+  $('myBookings').innerHTML = '<div class="ownerbox"><h3 style="margin:0 0 2px">Prenotazioni</h3>' + (html || '<p class="step" style="margin:4px 0">Nessuna prenotazione. Prenoti un posto da Mercatini.</p>') + '</div>'; $('bookingsCount').textContent = html ? '(' + rows.filter(Boolean).length + ')' : '';
 })();
+// «Prenotazioni» is a button under Ordini: it opens and closes the list
+$('bookingsButton').addEventListener('click', () => { const open = $('myBookings').classList.toggle('hidden') === false; $('bookingsButton').classList.toggle('open', open); if (open) $('myBookings').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
 $('myBookings').addEventListener('click', async e => {
   const b = e.target.closest('[data-cancel]'); if (!b) return;
   let list = [];
@@ -3857,7 +3925,7 @@ function ruleWords(r) {
   if (!r) return '';
   const DAYS = ['domeniche', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabati'];
   if (r.type === 'every') return 'ogni ' + r.days + ' giorni';      // e.g. every 15 days
-  if (r.type === 'weekly') return 'tutti i ' + r.weekdays.map(d => DAYS[d]).join(' e ');
+  if (r.type === 'weekly') return r.weekdays.map(d => (d === 0 ? 'tutte le ' : 'tutti i ') + DAYS[d]).join(' e ');     // «tutti i sabati», «tutte le domeniche»
   const ORD = { 1: 'prima', 2: 'seconda', 3: 'terza', 4: 'quarta', last: 'ultima' };
   return ORD[r.sunday] + ' domenica del mese' + (r.saturdayBefore ? ' e sabato prima' : '');
 }
@@ -3869,15 +3937,13 @@ function nextMarketDays(ids, days = 30) {
   }
   return out;
 }
+const isoDayLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function nextMarketsHtml(ids) {
-  // the next market in view; a tap opens the following ones, in order of date
-  const l = nextMarketDays(ids);
+  // only the next market, one line, big enough to read (e.g. «📍 Bastia Umbra · 19 dicembre · tutti i sabati»)
+  const l = nextMarketDays(ids, 62);     // a monthly market too (next one may be weeks away)
   if (!l.length) return '';
-  // town · date · how often (e.g. «Bastia Umbra · 19 dicembre · tutti i sabati»)
-  const line = ([d, id]) => '<strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + ruleWords(MARKET_RULES[id]);
-  return '<details class="nextmk"><summary>📅 ' + line(l[0]) + (l.length > 1 ? ' <span style="color:#c2410c">▾ altri ' + (l.length - 1) + '</span>' : '') + '</summary>' +
-    l.slice(1).map(x => '<div>' + line(x) + '</div>').join('') +
-    '<span class="step" style="font-size:12px">nei prossimi 30 giorni, dai mercatini che frequenta: meglio chiedergli conferma</span></details>';
+  const [d, id] = l[0];
+  return '<p class="nextmk">📍 <strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + ruleWords(MARKET_RULES[id]) + '<br><span class="step" style="font-size:12px;margin:0">meglio chiedere sempre conferma al venditore</span></p>';
 }
 
 // --- Tap a photo of a piece: it opens big ------------------------------------------

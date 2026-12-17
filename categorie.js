@@ -32,11 +32,15 @@ window.RIBELLO_COLUMNS = [
 ];
 // buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 7 rows)
 // the same grid everywhere: each category always in its own column (left: libri, fumetti, musica…; right: abbigliamento, fai da te, sport…)
-window.ribelloCatGrid = (cell, off, cols) => (cols || window.RIBELLO_COLUMNS).map(col => {     // cols: a different layout for one place (e.g. big objects)
-  const a = col.filter(k => !(off || []).includes(k)).map(cell);     // left out: the others move up, each stays in its own column
-  while (a.length < 7) a.push('<span class="catgap"></span>');
-  return a.join('');
-}).join('');
+window.ribelloCatGrid = (cell, off, cols) => {     // cols: a different layout for one place (e.g. big objects)
+  let c = (cols || window.RIBELLO_COLUMNS).map(col => col.filter(k => !(off || []).includes(k)));
+  // some left out: the columns are balanced again, in the same order (17 → 6 · 6 · 5), so they end level
+  if ((off || []).length) {
+    const all = c.flat(), n = all.length, per = [0, 1, 2].map(i => Math.floor(n / 3) + (i < n % 3 ? 1 : 0));
+    let at = 0; c = per.map(m => all.slice(at, at += m));
+  }
+  return c.map(col => { const a = col.map(cell); while (a.length < 7) a.push('<span class="catgap"></span>'); return a.join(''); }).join('');
+};
 window.ribelloCatButtons = (cls, off) => window.ribelloCatGrid(k => '<button type="button" class="' + cls + '" data-cat="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>', off);
 
 // sub-categories: chosen under a category (profile «In cosa sei esperto?»; later also search and upload)
