@@ -54,13 +54,16 @@
   #bTable .nc { width: 28px; text-align: center; padding-left: 2px; padding-right: 2px; }
   #bTable .who { width: auto; padding-left: 2px; }     /* the name right next to its number */
   #bTable .nr { width: 22px; padding-right: 2px; color: #6b7280; }
-  #bTable .pres { width: 64px; }
+  #bTable .pres { width: 96px; text-align: left; }
+  #bTable input[type=checkbox] { padding: 0; box-sizing: border-box; flex: none; }
+  #bTable .ticks { display: inline-flex; align-items: flex-end; gap: 6px; }     /* small ticks lined up with the bottom of the big one */
+  #bTable .rmini { display: inline-block; text-align: center; width: 14px; }
+  #bTable .rmini small { display: block; font-size: 10px; line-height: 1; color: #6b7280; margin-bottom: 2px; }
+  #bTable .rmini input { width: 12px !important; height: 12px; margin: 2px 0 0; accent-color: #16a34a; }     /* the letter above, the box at the bottom */
   #bTable .presbox { width: 22px; height: 22px; accent-color: #16a34a; margin: 0; }
   #bTable .okbtn { padding: 4px 10px; font-size: 13px; margin: 4px 0 0; width: auto; }
   .bsum p { margin: 10px 0 6px; font-size: 16px; }
-  .rentcard { display: flex; gap: 8px; }
-  .rentcard div { flex: 1; text-align: center; background: #fdf0e4; border: 2px solid #c9946f; border-radius: 12px; padding: 8px 4px; font-size: 14px; }
-  .rentcard b { display: block; font-size: 24px; color: #1f2937; }
+  .rentcard { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 4px 18px; font-size: 16px; }
   #bTable tfoot td { border-top: 2px solid #c9946f; font-weight: 700; }
   #bTable .acts { background: #fdf0e4; }
   #bTable .acts button { padding: 5px 10px; font-size: 13px; margin: 2px 4px 2px 0; width: auto; }
@@ -77,6 +80,7 @@
   details.acc[open] summary { margin-bottom: 6px; }
   .left { flex: none; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #eef2f7; color: #374151; }
   .left.soon { background: #fed7aa; color: #9a3412; } .left.over { background: #fecaca; color: #991b1b; }
+  .confpick .savecfg { background: #fff !important; color: #c2410c !important; border: 2px solid #c2410c !important; font-weight: 700; }
   .confpick { display: flex; flex-direction: column; gap: 6px; flex: 1; margin-left: 4px; }
   .confpick button { padding: 7px 8px !important; font-size: 14px; line-height: 1.2; }
   .confpick button { width: auto; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; font-weight: 700; }
@@ -85,7 +89,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v28) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Organizzatore (v31) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -103,16 +107,15 @@
       <button class="grey" id="dPrev" aria-label="Data prima">&larr;</button>
       <label class="calbadge" id="bBadge"><span class="d"></span><span class="n"></span><span class="mo"></span><input type="date" id="bDate"></label>     <!-- the calendar badge, like on the Mercatini map; tap it to pick any date -->
       <button class="grey" id="dNext" aria-label="Data dopo">&rarr;</button>
-      <div class="confpick" id="bConfPick"><button type="button" data-auto="1">Conferma automatica</button><button type="button" data-auto="0">Conferma manuale</button></div>     <!-- beside the calendar: one above the other -->
+      <div class="confpick" id="bConfPick"><button type="button" data-auto="1">Conferma automatica</button><button type="button" data-auto="0">Conferma manuale</button><button type="button" id="bSaveCfg" class="savecfg">Salva</button></div>     <!-- beside the calendar: one above the other -->
     </div>
     <div class="row noprint">
       <input type="checkbox" id="bOpen" checked hidden>     <!-- always open: bookings stop by themselves when the places are full -->
       <input type="checkbox" id="bAuto" checked hidden>
-      <button class="grey" id="bSaveCfg">Salva</button>
     </div>
     <h3 id="bHead"></h3>
     <p id="bTotals"></p>
-    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="nc pres">Pagato</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="nc pres"></th></tr></thead><tbody></tbody><tfoot></tfoot></table>
     <div id="bSum" class="bsum"></div>     <!-- the summary at the foot: confirmed, bookings, rentals -->
     <div class="row noprint">
       <button id="bPrint">Stampa l'elenco</button>
@@ -219,18 +222,24 @@ async function loadBookings() {
       (b.status === 'booked' ? '<br><button class="okbtn noprint" data-s="confirmed">Conferma</button>' : '') + '</td>' +
       '<td class="nc">' + num(b, 'brandina') + '</td><td class="nc">' + num(b, 'rella') + '</td><td class="nc">' + num(b, 'ombrellone') + '</td>' +
       '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
-      '<td class="nc pres">' + (b.status === 'cancelled' ? '' : '<input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Pagato">') + '</td></tr>'
+      '<td class="nc pres">' + (b.status === 'cancelled' ? '' : '<span class="ticks"><input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Pagato">' +
+        // a small tick beside it for each rental they have (brandina, rella, ombrellone): half the size, its letter under it
+        [['brandina', 'B'], ['rella', 'R'], ['ombrellone', 'O']].filter(([k]) => num(b, k)).map(([k, l]) => '<span class="rmini"><small>' + l + '</small><input type="checkbox" data-rent="' + b.id + '|' + k + '"' + (rentPaid()[$('bDate').value + '|' + b.id + '|' + k] ? ' checked' : '') + ' aria-label="' + k + '"></span>').join('') + '</span>') + '</td></tr>'
   ).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
   $('bTable').querySelector('tfoot').innerHTML = '';
   // the summary: confirmed and bookings, then a small card with the rentals
   const conf = active.filter(b => b.status === 'confirmed' || b.status === 'present').length;
   $('bSum').innerHTML = list.length ? '<p><span class="light green"></span> Confermati: <strong>' + conf + '</strong> &nbsp;·&nbsp; Prenotazioni: <strong>' + active.length + '</strong>' + (active.some(b => b.status === 'present') ? ' &nbsp;·&nbsp; Pagati: <strong>' + active.filter(b => b.status === 'present').length + '</strong>' : '') + '</p>' +
-    '<div class="rentcard"><div><b>' + (sum.brandina || 0) + '</b>Brandine</div><div><b>' + (sum.rella || 0) + '</b>Relle</div><div><b>' + (sum.ombrellone || 0) + '</b>Ombrelloni</div></div>' : '';
+    '<div class="rentcard"><span>Brandine: <strong>' + (sum.brandina || 0) + '</strong></span><span>Relle: <strong>' + (sum.rella || 0) + '</strong></span><span>Ombrelloni: <strong>' + (sum.ombrellone || 0) + '</strong></span></div>' : '';     // written like «Confermati», no boxes
 }
+function rentPaid() { try { return JSON.parse(localStorage.getItem('ribello.rentPaid') || '{}') || {}; } catch (e) { return {}; } }
 // the list keeps itself up to date: every 30 seconds while the page is on screen, and when you come back to it
 setInterval(() => { if (document.visibilityState === 'visible' && $('panel').style.display !== 'none' && !document.querySelector('details[open] input:focus')) loadBookings(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('panel').style.display !== 'none') loadBookings(); });
 $('bTable').addEventListener('click', async e => {
+  // the small rental ticks (kept on this phone for now)
+  const rb = e.target.closest('[data-rent]');
+  if (rb) { const m = rentPaid(), key = $('bDate').value + '|' + rb.dataset.rent; if (rb.checked) m[key] = 1; else delete m[key]; try { localStorage.setItem('ribello.rentPaid', JSON.stringify(m)); } catch (x) {} return; }
   // «Pagato»: the tick on the morning of the market, when they pay (kept as «present»; untick: back to confirmed)
   const pb = e.target.closest('[data-pres]');
   if (pb) { await api('/admin/bookings/' + MARKET + '/' + $('bDate').value + '/' + pb.dataset.pres + '/' + (pb.checked ? 'present' : 'confirmed'), 'POST'); loadBookings(); return; }
@@ -242,10 +251,11 @@ $('bTable').addEventListener('click', async e => {
   loadBookings();
 });
 // «Conferma automatica» (who books is in at once) or «Conferma manuale» (bookings wait for the organiser's yes)
-function drawConfPick() { $('bConfPick').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.auto === '1') === $('bAuto').checked)); }
-$('bConfPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('bAuto').checked = b.dataset.auto === '1'; drawConfPick(); });
+function drawConfPick() { $('bConfPick').querySelectorAll('button[data-auto]').forEach(b => b.classList.toggle('on', (b.dataset.auto === '1') === $('bAuto').checked)); }
+$('bConfPick').addEventListener('click', e => { const b = e.target.closest('button[data-auto]'); if (!b) return; $('bAuto').checked = b.dataset.auto === '1'; drawConfPick(); $('bSaveCfg').click(); });     // the choice is saved at once
 drawConfPick();
 $('bSaveCfg').addEventListener('click', async () => {
+  $('bSaveCfg').textContent = 'Salvato ✓'; setTimeout(() => { $('bSaveCfg').textContent = 'Salva'; }, 1500);
   await api('/admin/bookingcfg/' + MARKET, 'POST', { open: true, limit: $('bLimit').value, autoConfirm: $('bAuto').checked });
   loadBookings();
 });
