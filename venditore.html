@@ -204,7 +204,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v140) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v141) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -2732,7 +2732,8 @@ async function openPublicProfile(code) {
     }).join('');
   }).catch(() => {});
   $('pubBack').addEventListener('click', () => {
-    if (own) { history.replaceState(null, '', 'venditore.html'); renderOwnerCard(); show('screenStart'); }
+    if (new URLSearchParams(location.search).get('from') === 'profilo') location.href = 'profilo.html';     // came from «Come ti vedono gli altri»: back to the profile
+    else if (own) { history.replaceState(null, '', 'venditore.html'); renderOwnerCard(); show('screenStart'); }
     else if (document.referrer && document.referrer.startsWith(location.origin) && history.length > 1) history.back();
     else location.href = './';
   });

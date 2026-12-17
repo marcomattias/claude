@@ -61,7 +61,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v21)</p>
+<p class="step">Il mio Ribello (v22)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -129,13 +129,13 @@
 </div>
 
 <!-- Registration, screen 2: your interests (for everybody, also who only buys) -->
-<h3 style="margin:18px 0 0" id="step2Title">I tuoi interessi</h3>
+<h3 style="margin:18px 0 0" id="step2Title">Le tue competenze</h3>
 <div class="setup" id="setup">
   <label class="flabel" for="mkSearch" style="margin-top:0">Quali mercatini frequenti?</label>
   <div class="likes" id="mkChosen"></div>
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
   <div id="mkResults"></div>
-  <strong style="display:block;margin-top:14px">Cosa ti interessa?</strong>
+  <strong style="display:block;margin-top:14px">In cosa sei esperto?</strong>
   <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
   <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
   <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
@@ -155,7 +155,7 @@
       <button type="button" class="like" id="cityGo" style="flex:none;padding:6px 8px">Cerca</button>
     </div>
   </div>
-  <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini vicino a me
+  <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini
     <input type="checkbox" id="notifyNew" class="ios"></label>
   <div id="stallBox" class="hidden">
     <label class="flabel">Foto del tuo banco</label>
@@ -208,7 +208,7 @@ function liked() {
 function drawLikes() {
   const on = liked();
   // same 3 columns as the Home search, names only (no icons); "Altro" opens a free box (libri gialli, radio d'epoca…)
-  const otherOn = $('likeOther') && !$('likeOther').classList.contains('hidden');
+  const otherOn = $('likeOther') && (!$('likeOther').classList.contains('hidden') || !!$('likeOther').value.trim());
   $('likes').innerHTML = RIBELLO_COLUMNS.flat().map(k => k === 'altro'
     ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1" style="padding:6px 4px;font-size:13px">Altro</button>'
     : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
@@ -233,7 +233,7 @@ function saveSeller(x) { try { localStorage.setItem(SELLER_KEY, JSON.stringify(x
 function drawSeeAs() {
   const s = loadSeller();
   document.getElementById('seeAs').innerHTML = s.code
-    ? '<a href="venditore.html?v=' + encodeURIComponent(s.code) + '" style="color:#c2410c;font-weight:700">👀 Come ti vedono gli altri →</a>'
+    ? '<a href="venditore.html?v=' + encodeURIComponent(s.code) + '&from=profilo" style="color:#c2410c;font-weight:700">👀 Come ti vedono gli altri →</a>'
     : '<span class="step">👀 Come ti vedono gli altri: la tua pagina pubblica compare dopo il primo oggetto.</span>';
 }
 setTimeout(drawSeeAs, 0);
@@ -301,7 +301,7 @@ function drawSellerBits() {
   $('stallBox').classList.toggle('hidden', !seller);
 }
 function drawAppraise() {}
-// what you give opinions on = the interests you chose (used by «Esperti in» in the exhibitors search)
+// what you are expert in = the categories chosen in «In cosa sei esperto?» (used by «Esperti in» in the exhibitors search)
 const interestNames = () => liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
 $('pSeller').addEventListener('change', drawSellerBits); $('pKind').addEventListener('change', drawSellerBits);
 $('pPassion').addEventListener('input', drawAppraise);
@@ -413,7 +413,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: $('pAppraise').checked ? interestNames() : '', town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked,
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(),     // what you are expert in (the exhibitors search «Esperti in» uses it) town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked,
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
@@ -507,7 +507,12 @@ async function findCity() {
 }
 $('cityGo').addEventListener('click', findCity);
 $('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } });
-$('likeBox').addEventListener('click', () => $('likes').classList.toggle('hidden'));
+// tapping the box opens/closes the categories; the «Altro» box closes with them (what you wrote stays, and shows in the box)
+$('likeBox').addEventListener('click', () => {
+  const open = $('likes').classList.toggle('hidden') === false;
+  $('likeOther').classList.toggle('hidden', !open || !$('likeOther').value.trim());
+  drawLikes();
+});
 $('likeOther').addEventListener('input', drawLikes);
 $('likes').addEventListener('click', e => {
   const b = e.target.closest('.like'); if (!b) return;
