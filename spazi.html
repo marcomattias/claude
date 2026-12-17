@@ -21,7 +21,7 @@
   .bar button:disabled { opacity: .35; }
   .rowpick { display: inline-flex; align-items: center; gap: 4px; }
   .rowpick input { width: 52px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
-  #undo { font-size: 24px; font-weight: 900; line-height: 1; padding: 6px 14px; -webkit-text-stroke: 1px currentColor; }
+  #undo { font-size: 26px; font-weight: 900; line-height: 1; padding: 4px 14px; }     /* a round arrow: one move back */
   .sizepick { flex: 1 1 100%; margin-bottom: 4px; font-size: 15px !important; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
   .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   #selMode.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
@@ -33,6 +33,7 @@
   .fixlist .fr b { width: 34px; text-align: center; padding: 6px 0; border-radius: 8px; color: #fff; background: #16a34a; }
   .fixlist .fr b.taken { background: #dc2626; }
   .fixlist .fr input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 15px; border: 1.5px solid #d4a88a; border-radius: 10px; background: #fffaf5; }
+  .hint.side { flex: 1 1 90px; margin: 0; font-size: 13px; line-height: 1.25; }     /* the hint beside its buttons */
   .brk { flex-basis: 100%; height: 0; }
   .bar .count { margin-left: auto; font-weight: 800; }
   .bar label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: 1 1 100%; }
@@ -50,27 +51,29 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v25)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v28)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
   <p class="hint" style="margin:0;font-weight:700;color:#1f2937">Stabilisci la grandezza del tuo spazio.</p>
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
-  <p class="hint" id="hint">Poi aggiungili singolarmente o a file.<br>Premi «Seleziona», tocca gli spazi da spostare e trascinali col dito: la mappa resta ferma. Poi «Rilascia».<br>Usa la barra «Rotazione» per ruotarli.</p>
   <p class="hint" id="saveMsg" style="margin:0"></p>
   <button id="lock" hidden>🔓 Blocca mappa</button>
-  <button id="selMode">Seleziona</button>
+  <button id="multi" hidden>☐ Più spazi</button>
+  <button id="delRow" disabled hidden>Elimina fila</button>
   <button id="add">+ Spazio</button>
   <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="" placeholder="es. 5" aria-label="Quanti spazi nella fila"></span>
+  <p class="hint side">Aggiungi singolo o fila.</p>
+  <button id="selMode">Seleziona</button>
+  <button id="takeAll">Prendi tutto</button>
+  <p class="hint side">Premi «Seleziona» e tocca gli spazi da spostare.</p>
   <span class="brk"></span>
-  <button id="undo" disabled aria-label="Annulla l'ultima mossa">↶</button>
-  <button id="multi" hidden>☐ Più spazi</button>
+  <button id="takeRow" disabled>Prendi la fila</button>
   <button id="copy" disabled>Copia</button>
   <button id="paste" disabled>Incolla</button>
-  <button id="takeRow" disabled>Prendi la fila</button>
-  <button id="takeAll">Prendi tutti</button>
+  <span class="brk"></span>
+  <button id="undo" disabled aria-label="Annulla l'ultima mossa">↺</button>
   <button id="del" disabled>Elimina</button>
-  <button id="delRow" disabled hidden>Elimina fila</button>
   <button id="clearAll">Svuota</button>
   <span class="count" id="count">0 spazi</span>
   <label id="rotWrap">Rotazione <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
