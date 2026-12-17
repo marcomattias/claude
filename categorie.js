@@ -58,13 +58,20 @@ window.RIBELLO_SUBS = {
 window.ribelloSuggest = text => {
   const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const stem = w => w.length > 5 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w;
-  const words = plain(text).split(/[^a-z0-9]+/).filter(w => w.length >= 3).map(stem);
+  const raw = plain(text).split(/[^a-z0-9]+/).filter(w => w.length >= 3);
+  const words = raw.map(stem);
   if (!words.length) return [];
   // the position of the first word of the text that matches the name (-1: none): «quadro antico» → Quadri before Libri antichi
-  const at = name => { const ns = plain(name).split(/\s+/).map(stem).filter(n => n.length >= 3);
-    return words.findIndex(w => ns.some(n => n === w || (n.length >= 4 && w.length >= 4 && (n.startsWith(w) || w.startsWith(n))))); };
+  // a word still being typed («orol») matches the start of a name («Orologi») and comes first
+  const at = name => { const full = plain(name).split(/\s+/).filter(n => n.length >= 3), ns = full.map(stem);
+    const pre = raw.findIndex(w => full.some(n => n.startsWith(w)));
+    if (pre >= 0) return pre;
+    const i = words.findIndex(w => ns.some(n => n === w || (n.length >= 4 && w.length >= 4 && (n.startsWith(w) || w.startsWith(n)))));
+    return i >= 0 ? i + 0.25 : -1; };
   const out = [];
   Object.entries(window.RIBELLO_SUBS || {}).forEach(([k, list]) => list.forEach(n => { const p = at(n); if (p >= 0) out.push([k, n, p]); }));
   window.RIBELLO_CATS.forEach(c => { const p = at(c[3]); if (c[0] !== 'altro' && p >= 0 && !out.some(x => x[0] === c[0])) out.push([c[0], '', p + 0.5]); });
-  return out.sort((a, b) => a[2] - b[2]).slice(0, 4).map(x => [x[0], x[1]]);
+  // if some names start with what is typed, keep only those («orol»: Orologi, not Oro e argento)
+  const exact = out.filter(x => Number.isInteger(x[2]) || x[2] % 1 === 0.5);
+  return (exact.length ? exact : out).sort((a, b) => a[2] - b[2]).slice(0, 4).map(x => [x[0], x[1]]);
 };
