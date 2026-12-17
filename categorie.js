@@ -19,19 +19,25 @@ window.RIBELLO_CATS = [
   ['gioielli', '💍', 'Gioielli e orologi', 'Gioielli', /gioiell|orolog|anell|collan|bracciale|orecchin/],
   ['hobby', '🛠️', 'Hobby e fai da te', 'Fai da te', /hobby|fai da te|diy|attrezz|utensil|trapan|cacciavit|bricolage|cucit|uncinett|modellism|giardinagg/],
   ['sport', '🚲', 'Sport, bici e tempo libero', 'Sport', /sport|bici|cicl|\bsci\b|pesca|calcio|tennis|campegg|palestr/],
-  ['altro', '📦', 'Altri oggetti', 'Altri oggetti', /$^/]
+  ['altro', '📦', 'ALTRO', 'ALTRO', /$^/]
 ];
 // key -> [emoji, name]; old names of categories still found on older pieces
 window.RIBELLO_CAT = Object.fromEntries(window.RIBELLO_CATS.map(c => [c[0], [c[1], c[2], c[3]]]));
 window.RIBELLO_CAT.strumenti = ['🎸', 'Strumenti musicali', 'Strumenti'];     // now inside Musica: kept only for older pieces
 // the categories in three columns of seven (search boxes): reading down each column
 window.RIBELLO_COLUMNS = [
-  ['libri', 'fumetti', 'dischi', 'film', 'videogiochi', 'giochi', 'bambini'],
-  ['antiquariato', 'collezionismo', 'gioielli', 'elettrodomestici', 'elettronica', 'fotografia'],
-  ['abbigliamento', 'casa', 'hobby', 'sport', 'altro']
+  ['libri', 'dischi', 'fumetti', 'film', 'videogiochi', 'giochi', 'bambini'],
+  ['antiquariato', 'collezionismo', 'casa', 'elettrodomestici', 'elettronica', 'fotografia'],
+  ['abbigliamento', 'hobby', 'sport', 'gioielli', 'altro']
 ];
 // buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 7 rows)
-window.ribelloCatButtons = cls => window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" class="' + cls + '" data-cat="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>').join('');
+// the same grid everywhere: each category always in its own column (left: libri, fumetti, musica…; right: abbigliamento, fai da te, sport…)
+window.ribelloCatGrid = (cell, off) => window.RIBELLO_COLUMNS.map(col => {
+  const a = col.filter(k => !(off || []).includes(k)).map(cell);     // left out: the others move up, each stays in its own column
+  while (a.length < 7) a.push('<span class="catgap"></span>');
+  return a.join('');
+}).join('');
+window.ribelloCatButtons = (cls, off) => window.ribelloCatGrid(k => '<button type="button" class="' + cls + '" data-cat="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>', off);
 
 // sub-categories: chosen under a category (profile «In cosa sei esperto?»; later also search and upload)
 window.RIBELLO_SUBS = {

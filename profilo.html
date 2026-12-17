@@ -215,7 +215,7 @@
   <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
-<script src="categorie.js?v=66"></script>
+<script src="categorie.js?v=68"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
@@ -278,9 +278,9 @@ function drawLikes() {
   const on = liked();
   // same 3 columns as the Home search, names only (no icons); "Altro" opens a free box (libri gialli, radio d'epoca…)
   const otherOn = $('likeOther') && (!$('likeOther').classList.contains('hidden') || !!$('likeOther').value.trim());
-  $('likes').innerHTML = RIBELLO_COLUMNS.flat().map(k => k === 'altro'
-    ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1" style="padding:6px 4px;font-size:13px">Altro</button>'
-    : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
+  $('likes').innerHTML = ribelloCatGrid(k => k === 'altro'
+    ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1" style="padding:6px 4px;font-size:13px">ALTRO</button>'
+    : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>');
   // under the grid: the sub-categories of each chosen category, one line each
   const subs = mySubs().filter(x => on.includes(x.split(':')[0]));
   const subOther = mySubOther();
@@ -416,7 +416,7 @@ $('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value
 let myStock = Array.isArray(me.stock) ? me.stock.slice() : [];
 let myStockSubs = Array.isArray(me.stockSubs) ? me.stockSubs.slice() : [];
 function drawStock() {
-  $('stockGrid').innerHTML = RIBELLO_COLUMNS.flat().filter(k => k !== 'altro').map(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
+  $('stockGrid').innerHTML = ribelloCatGrid(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>', ['altro']);     // same places as in the Home
   $('stockSubs').innerHTML = myStock.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
     '<div class="subrow"><p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
     ribelloSubList(k).map(n => n[0] === '|' ? '<span style="width:100%;font-size:12px;color:#6d28d9;margin-top:2px">' + n.slice(1) + '</span>' : ('<button type="button" class="like' + (myStockSubs.includes(k + ':' + n) ? ' on' : '') + '" data-stocksub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>')).join('') + '</div></div>').join('');

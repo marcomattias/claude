@@ -50,11 +50,14 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v24)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v25)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
+  <p class="hint" style="margin:0;font-weight:700;color:#1f2937">Stabilisci la grandezza del tuo spazio.</p>
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
+  <p class="hint" id="hint">Poi aggiungili singolarmente o a file.<br>Premi «Seleziona», tocca gli spazi da spostare e trascinali col dito: la mappa resta ferma. Poi «Rilascia».<br>Usa la barra «Rotazione» per ruotarli.</p>
+  <p class="hint" id="saveMsg" style="margin:0"></p>
   <button id="lock" hidden>🔓 Blocca mappa</button>
   <button id="selMode">Seleziona</button>
   <button id="add">+ Spazio</button>
@@ -70,11 +73,10 @@
   <button id="delRow" disabled hidden>Elimina fila</button>
   <button id="clearAll">Svuota</button>
   <span class="count" id="count">0 spazi</span>
-  <label id="rotWrap">Gira <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
+  <label id="rotWrap">Rotazione <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
   <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><div id="fixRows"></div></details>
   <p class="legend"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
-  <p class="hint" id="hint">Prima la misura dello spazio, poi aggiungi spazi o file. Premi «Seleziona», tocca gli spazi da spostare e trascinali col dito: la mappa resta ferma. Poi «Rilascia».</p>
 </div>
 <script>
 // The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
@@ -95,8 +97,8 @@ const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(plain())); } catch (e) {}
   clearTimeout(saveT); if (!adminKey) return;
   saveT = setTimeout(() => fetch(API + '/admin/spaces/' + MARKET.id, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminKey }, body: JSON.stringify({ spaces: plain() }) })
-    .then(r => { $('hint').textContent = r.ok ? 'Salvato.' : 'Non riesco a salvare sul server (' + r.status + '): restano su questo telefono.'; })
-    .catch(() => { $('hint').textContent = 'Senza rete: gli spazi restano su questo telefono.'; }), 600);
+    .then(r => { $('saveMsg').textContent = r.ok ? 'Salvato.' : 'Non riesco a salvare sul server (' + r.status + '): restano su questo telefono.'; })
+    .catch(() => { $('saveMsg').textContent = 'Senza rete: gli spazi restano su questo telefono.'; }), 600);
 };
 
 const map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([MARKET.lat, MARKET.lng], 20);
@@ -224,7 +226,7 @@ $('rowN').addEventListener('blur', () => { if (!$('rowN').value && $('rowN').dat
 // «Copia» keeps the chosen spaces; «Incolla» puts a copy right beside them (on the long side, a parallel row),
 // with new numbers and no fixed exhibitor, already chosen so you can drag it where it goes
 let clip = null;
-$('copy').addEventListener('click', () => { if (!group.size) return; clip = [...group].map(({ lat, lng, a, w, d }) => ({ lat, lng, a, w, d })); $('paste').disabled = false; $('hint').textContent = 'Copiati ' + clip.length + (clip.length === 1 ? ' spazio.' : ' spazi.'); });
+$('copy').addEventListener('click', () => { if (!group.size) return; clip = [...group].map(({ lat, lng, a, w, d }) => ({ lat, lng, a, w, d })); $('paste').disabled = false; $('saveMsg').textContent = 'Copiati ' + clip.length + (clip.length === 1 ? ' spazio.' : ' spazi.'); });
 $('paste').addEventListener('click', () => {
   if (!clip) return; remember();
   const a0 = clip[0].a * Math.PI / 180, nx = -Math.sin(a0), ny = Math.cos(a0);     // across the row (the depth side)

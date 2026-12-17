@@ -60,6 +60,12 @@
   .condchips button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   .pricebox { border: 2px solid #c9946f; border-radius: 14px; padding: 8px 8px 4px; margin: 0 0 12px; background: #fdf0e4; }     /* how you sell it + the price: their own box */
   .pricebox .salerow { margin-top: 0; }
+  /* Scatola | Lotto: two equal columns, name on top, the box, the hint under it */
+  .boxlot2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0; align-items: start; }
+  .boxlot2 .blc { display: flex; flex-direction: column; gap: 4px; }
+  .boxlot2 label { width: auto; margin: 0; font-weight: 700; }
+  .boxlot2 input { width: 100%; box-sizing: border-box; margin: 0; }
+  .boxlot2 small.mag { max-width: none; }
   .frow.boxlot > label { width: auto; }
   .frow.boxlot > label:first-child { width: 92px; }
   .frow.boxlot > input { flex: 1; min-width: 0; }
@@ -284,11 +290,16 @@
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
+  /* choosing the category first: only the list shows, no camera yet */
+  #shoot.askcat .shoot-view, #shoot.askcat #shutterButton, #shoot.askcat #shootBar, #shoot.askcat .discfmt, #shoot.askcat #shootNote { display: none !important; }
+  label small.mag { display: block; max-width: 120px; white-space: normal; font-weight: 400; font-size: 11px; color: #7c5a43; line-height: 1.1; }     /* under Scatola / Lotto: where you keep it */
+  .otile .sub .mycat { display: inline-block; font-weight: 800; color: #7c3aed; animation: mycat 0.9s ease-in-out 3; }     /* your category: pulses 3 times, then stays */
+  @keyframes mycat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v202) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v217) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -298,8 +309,8 @@
     <div class="btnrow" id="startRow" style="margin-bottom:10px;align-items:flex-start"><div class="invcol" id="invCol"><button id="addButton" class="addbtn">＋ Aggiungi</button></div><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button></div>
     <div class="addgroup hidden" id="addGroup">
     <div class="choice bigchoice" id="addRow">
-      <button type="button" class="otile" id="startSingle">Mobili e oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
-      <button type="button" class="otile" id="startMany">Libri, dischi e piccoli oggetti<br><span class="sub">vestiti, soprammobili…</span></button>
+      <button type="button" class="otile" id="startSingle">Mobili<br>oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
+      <button type="button" class="otile" id="startMany">Libri, dischi, abbigliamento e piccoli oggetti<br><span class="sub">soprammobili, giocattoli…</span></button>
     </div>
     </div>
     
@@ -318,7 +329,7 @@
       <p id="shotMsg" class="step"></p>
     </div>
     <button class="secondary" id="openListButton" style="display:none">La mia lista (<span id="count">0</span>)</button>
-    <p><span id="adminLink" style="display:none"><a href="admin.html" style="color:#c2410c">Organizzatore</a></span></p>
+    <p><span id="adminLink" style="display:none"></span></p>     <!-- the organiser has its own button in the Home -->
   </section>
 
   <!-- Orders: buyers who asked to bring a piece to a market day -->
@@ -368,8 +379,8 @@
       <p class="step" style="margin:4px 0 0">Gli oggetti che aggiungi adesso compaiono negli <strong>Sgomberi</strong> fino a quel giorno.</p>
     </div>
     <div class="choice bigchoice">
-      <button type="button" class="otile" id="chooseSingle">🪑<br>Mobili e oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
-      <button type="button" class="otile" id="chooseMany">📚<br>Libri, dischi e piccoli oggetti<br><span class="sub">vestiti, soprammobili…</span></button>
+      <button type="button" class="otile" id="chooseSingle">🪑<br>Mobili<br>oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
+      <button type="button" class="otile" id="chooseMany">📚<br>Libri, dischi, abbigliamento e piccoli oggetti<br><span class="sub">soprammobili, giocattoli…</span></button>
     </div>
     <div id="manyFields" style="display:none">
       <div class="kinds" id="kinds" style="display:none">
@@ -379,7 +390,7 @@
         <button type="button" data-kind="abbigliamento" hidden>👕 Abbigliamento</button>
         <button type="button" data-kind="monete" hidden>🪙 Monete</button>
         <button type="button" data-kind="cartoline" hidden>✉️ Cartoline</button>
-        <button type="button" data-kind="altro">📦 Altri oggetti</button>
+        <button type="button" data-kind="altro">📦 ALTRO</button>
       </div>
       <div class="inline">
         <label for="box">Scatola numero:</label>
@@ -451,7 +462,7 @@
     <div class="frow" id="objPriceRow"><label for="objPrice">Prezzo €</label>
     <input id="objPrice" inputmode="decimal"></div>
     </div>
-    <div class="frow boxlot"><label for="objBox">Scatola</label><input id="objBox" inputmode="numeric" placeholder="nr."><label for="objLot">Lotto</label><input id="objLot" inputmode="numeric" placeholder="nr."></div>     <!-- box and lot: separate, on one line -->
+    <div class="boxlot2"><div class="blc"><label for="objBox">Scatola</label><input id="objBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="objLot">Lotto</label><input id="objLot" inputmode="numeric" placeholder="nr."><small class="mag">da vendere insieme</small></div></div>     <!-- box and lot: separate, on one line -->
     <div class="suggest newnums" data-for="obj"></div>     <!-- «Nuova scatola: 9» «Nuovo lotto: 3»: the next free numbers, tap to use -->
     <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
     <!-- a draft stays in your inventory, not for sale, until you finish it. «stile Banco» buttons -->
@@ -594,7 +605,7 @@
     <div id="marketPrice" class="mprice hidden"></div>
     <label class="recog" for="sameNext" style="margin-top:8px">Stesso prezzo anche per i prossimi
       <input type="checkbox" id="sameNext" class="ios"></label>
-    <div class="frow boxlot"><label for="detBox">Scatola</label><input id="detBox" inputmode="numeric" placeholder="nr."><label for="detLot">Lotto</label><input id="detLot" inputmode="numeric" placeholder="nr."></div>
+    <div class="boxlot2"><div class="blc"><label for="detBox">Scatola</label><input id="detBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="detLot">Lotto</label><input id="detLot" inputmode="numeric" placeholder="nr."><small class="mag">da vendere insieme</small></div></div>
     <div class="suggest newnums" data-for="det"></div>
     <!-- same end as the single objects: «Salva e passa al prossimo» full width, then «Salva bozza» / «Salva e chiudi» -->
     <button type="button" class="addbtn" id="saveButton" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
@@ -680,8 +691,8 @@
     <div class="salerow" data-sale="edit"></div>
     <div style="display:flex;gap:10px">
       <div style="flex:1" id="editPriceWrap"><label for="editPrice">Prezzo in euro</label><input id="editPrice" inputmode="decimal" style="width:100%;box-sizing:border-box"></div>
-      <div style="flex:1"><label for="editBox">Scatola</label><input id="editBox" inputmode="numeric" placeholder="nr." style="width:100%;box-sizing:border-box"></div>
-      <div style="flex:1"><label for="editLot">Lotto</label><input id="editLot" inputmode="numeric" placeholder="nr." style="width:100%;box-sizing:border-box"></div>
+      <div style="flex:1"><label for="editBox">Scatola<small class="mag">in quale scatola metterai questo articolo?</small></label><input id="editBox" inputmode="numeric" placeholder="nr." style="width:100%;box-sizing:border-box"></div>
+      <div style="flex:1"><label for="editLot">Lotto<small class="mag">da vendere insieme</small></label><input id="editLot" inputmode="numeric" placeholder="nr." style="width:100%;box-sizing:border-box"></div>
     </div>
     </div>
     <!-- same buttons as the Vendite menu: «Salva» big and full, the others outlined on one row -->
@@ -718,7 +729,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
-<script src="categorie.js?v=66"></script>
+<script src="categorie.js?v=68"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -746,6 +757,8 @@ const catOf = () => session.cat || kindOf().cat;     // the category chosen abov
 // the photo shape that suits the category: clothes, instruments, fridges tall; bikes and sport wide; the rest square (still changeable)
 const catShape = () => (catOf() === 'dischi' && session.sub === 'Strumenti musicali') ? '0.75' : ({ abbigliamento: '0.75', strumenti: '0.75', sport: '1.333', elettrodomestici: '0.75' })[catOf()] || '1';
 const MAX_PHOTOS = 5;
+let defectNext = false;     // «Fai la foto al difetto»: the next photo is the defect one, a 6th beyond the 5
+const normalCount = () => fullPhotos.filter(p => !p.defect).length;
 // sharp photos stay on the phone (IndexedDB) until they are published
 let dbp = null;
 function db() {
@@ -830,8 +843,17 @@ function newBook() {
   marketPrice.ticket = (marketPrice.ticket || 0) + 1; $('marketPrice').classList.add('hidden'); $('marketPrice').innerHTML = '';
   current.bigs = [];
   show('screenCover');
+  if (session.askCat) {
+    // first the category (all of them open), then the camera
+    closeCamera(); fullPhotos = []; camStep = 'full'; $('coverCam').appendChild($('shoot'));
+    $('shoot').classList.remove('hidden'); $('shoot').classList.add('askcat'); kindOpen = true; drawKinds(); drawDiscFmt();
+    $('coverStep').textContent = 'Scegli la categoria: poi si apre la fotocamera';
+    $('objForm').classList.add('hidden');
+    return;
+  }
+  $('objForm').classList.remove('hidden');
   if (kindOf().barcode) { placeObjForm(false); $('coverStep').textContent = 'Foto 1 di 2'; openCamera('coverCam', 'cover'); }
-  else { fullPhotos = []; fullVision = null; $('coverStep').textContent = 'Foto';
+  else { fullPhotos = []; fullVision = null; defectNext = false; $('coverStep').textContent = 'Foto';
     try { localStorage.setItem('ribello.shotShape', catShape()); } catch (e) {}     // every new object starts with the shape of its category
     placeObjForm(true);     // single object or small pieces: the form right under the camera, all on one page
     openCamera('coverCam', 'full'); }
@@ -861,22 +883,24 @@ function placeObjForm(underCamera) {
 let fullPhotos = [], fullVision = null;
 // the frame says which photo this is: "Foto 1", "Foto 2"… up to 5 (single object); other kinds keep their names
 function fullLabel() {
-  if (session.mode === 'single') return 'Foto ' + Math.min(fullPhotos.length + 1, MAX_PHOTOS);
+  if (defectNext) return '6 · Difetto';
+  if (session.mode === 'single') return String(Math.min(normalCount() + 1, MAX_PHOTOS));     // just the number: 1 2 3 4 5
   // named photos first (Dritto, Rovescio…), then numbers: Foto 2, Foto 3… (never «Altra foto»)
-  const l = kindOf().labels || ['Foto'], n = Math.min(fullPhotos.length + 1, MAX_PHOTOS);
-  if (l.length === 1 && l[0] === 'Foto') return 'Foto ' + n;
-  return l[fullPhotos.length] || 'Foto ' + n;
+  const l = kindOf().labels || ['Foto'], n = Math.min(normalCount() + 1, MAX_PHOTOS);
+  if (l.length === 1 && l[0] === 'Foto') return String(n);
+  return l[normalCount()] || String(n);
 }
 function drawFullBar() {
   $('shootLabel').textContent = fullLabel();
   // single object: the label walks along the top, 1 at the far left … 5 at the far right, so each photo looks different
-  const n = Math.min(fullPhotos.length, MAX_PHOTOS - 1), lab = $('shootLabel');
+  const n = defectNext ? MAX_PHOTOS - 1 : Math.min(normalCount(), MAX_PHOTOS - 1), lab = $('shootLabel');
   Object.assign(lab.style, { left: (3 + n * 23.5) + '%', transform: 'translateX(-' + (n * 25) + '%)' });   // Foto 1 at the left edge, Foto 5 at the right edge   // every kind of object, not only the single one
-  $('shootCount').textContent = fullPhotos.length ? fullPhotos.length + ' di ' + MAX_PHOTOS + ' foto' : 'Fino a ' + MAX_PHOTOS + ' foto';
+  $('shootCount').textContent = (normalCount() ? normalCount() + ' di ' + MAX_PHOTOS + ' foto' : 'Fino a ' + MAX_PHOTOS + ' foto') + (fullPhotos.some(p => p.defect) ? ' + difetto' : '');
   $('shotDone').classList.add('hidden');   // no "Avanti": the form is right under the camera (big and small objects)
 }
 function fullTaken(image) {
-  fullPhotos.push({ thumb: resize(image, 240).toDataURL('image/jpeg', 0.8), big: sharp(image) });
+  fullPhotos.push({ thumb: resize(image, 240).toDataURL('image/jpeg', 0.8), big: sharp(image), defect: defectNext });
+  defectNext = false;
   if (fullPhotos.length === 1 && session.rec) fullVision = askVision(resize(image, 800).toDataURL('image/jpeg', 0.75));
   if (true) {         // all on one page (big and small objects): the photo goes under the camera, the guess fills the form
     objPhotos = fullPhotos; showObjPhotos();
@@ -886,7 +910,7 @@ function fullTaken(image) {
       fullVision.then(v => { if (objPhotos !== item) return;
         if (v && v.words.length) applyVision(v); else $('objGuess').textContent = (v && v.note ? v.note + ' ' : '') + ''; });
     }
-    if (fullPhotos.length >= MAX_PHOTOS) closeCamera();
+    if (normalCount() >= MAX_PHOTOS) closeCamera();
     drawFullBar();
     return;
   }
@@ -997,14 +1021,30 @@ function openAdd() {
   placeObjForm(false);
   drawUntil(); drawRec(); $('manyFields').style.display = 'none'; $('chooseMany').classList.remove('on'); show('screenAdd'); }
 $('addButton').addEventListener('click', () => { const open = $('addGroup').classList.toggle('hidden') === false; $('addButton').classList.toggle('open', open); $('startRow').classList.toggle('addopen', open); if (open) $('addGroup').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+// your category from the profile («Di cosa hai tanti pezzi?») written small in each box, pulsing a few times when the boxes open
+const TILE_SUB = { startSingle: 'elettrodomestici, biciclette…', startMany: 'soprammobili, giocattoli…' };
+function drawTileCats() {
+  [['startSingle', ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento']], ['startMany', ['elettrodomestici']]].forEach(([id, off]) => {
+    // all your categories that fit this box (one or more) pulse; the usual examples stay after them
+    let ks = []; try { ks = (loadSeller().stock || []).filter(k => RIBELLO_CAT[k] && k !== 'altro' && !off.includes(k)); } catch (e) {}
+    const sub = $(id).querySelector('.sub'); if (!sub) return;
+    sub.innerHTML = ks.map(k => '<b class="mycat">' + RIBELLO_CAT[k][2] + '</b>').join(', ') + (ks.length ? ', ' : '') + TILE_SUB[id];
+  });
+}
+$('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) drawTileCats(); });
 $('startSingle').addEventListener('click', () => { openAdd(); $('chooseSingle').click(); });
 $('startMany').addEventListener('click', () => { openAdd(); $('chooseMany').click(); });
 $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
   Object.assign(session, { mode: 'single', kind: '', box: '', basePrice: '', rec: readRec() });
   try { session.cat = localStorage.getItem('ribello.lastBigCat') || 'casa'; session.sub = ''; session.subFor = {}; } catch (e) { session.cat = 'casa'; }
+  session.askCat = true;     // the camera opens only once the category is chosen
+  const pc = profileCat(['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento']);
+  if (pc) { session.cat = pc; session.askCat = false; }     // «Di cosa hai tanti pezzi?» in the profile: that one, camera at once
   newBook();
 });
+// the first category of «Di cosa hai tanti pezzi?» (profile) that fits this kind of object
+function profileCat(off) { try { return (loadSeller().stock || []).find(k => window.RIBELLO_CAT && RIBELLO_CAT[k] && k !== 'altro' && !off.includes(k)) || ''; } catch (e) { return ''; } }
 $('chooseMany').addEventListener('click', () => {
   // straight to the camera: what it is (books, music...) is chosen there, box and price later, with each piece
   try { session.kind = localStorage.getItem('ribello.lastKind') || 'libri'; } catch (e) { session.kind = 'libri'; }
@@ -1014,6 +1054,9 @@ $('chooseMany').addEventListener('click', () => {
   if (session.cat && (SUB_KIND[session.cat + ':' + session.sub] || CAT_KIND[session.cat] || 'altro') !== session.kind) { session.cat = ''; session.sub = ''; session.subFor = {}; }
   let lastBox = ''; try { lastBox = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
   Object.assign(session, { mode: 'many', rec: readRec(), box: lastBox, basePrice: '' });
+  session.askCat = true;     // the camera opens only once the category is chosen
+  const pc = profileCat(['elettrodomestici']);
+  if (pc) { session.cat = pc; session.kind = CAT_KIND[pc] || 'altro'; session.sub = ''; session.subFor = {}; session.askCat = false; }
   newBook();
   return;
   $('manyFields').style.display = 'block'; $('chooseMany').classList.add('on');
@@ -1043,6 +1086,7 @@ let camStream = null, camStep = '', autoScanning = false;
 
 async function openCamera(placeId, step) {
   camStep = step;
+  $('shoot').classList.remove('askcat');
   $(placeId).appendChild($('shoot'));
   $('shootLabel').textContent = step === 'back' ? 'Retro' : step === 'full' ? fullLabel() : step === 'defect' ? 'Difetto' : 'Copertina';
   // cover on the left, back on the right, defect in the middle: each step looks different at a glance
@@ -1099,8 +1143,13 @@ document.querySelectorAll('select.condsel').forEach(sel => {
   hint.textContent = '📷 Fai la foto al difetto';
   hint.addEventListener('click', () => {
     // the camera is already open above (big and small objects): take the photo there; otherwise the phone camera
-    if (camStream && camStep === 'full' && $('objForm').closest('#screenCover')) { $('shootLabel').textContent = 'Difetto'; $('shoot').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-    else $('objPhotos').click();
+    // the defect photo is the 6th: also after the 5 normal ones (the camera comes back for it)
+    if ($('objForm').closest('#screenCover') && camStep === 'full') {
+      defectNext = true;
+      if (!camStream || $('shoot').classList.contains('hidden')) openCamera('coverCam', 'full'); else drawFullBar();
+      $('shoot').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    else { defectNext = true; $('objPhotos').click(); }
   });
   sel.after(box); box.after(hint);
   const d = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
@@ -1132,17 +1181,19 @@ function drawDiscFmt() {
   $('kindSubs').innerHTML = (subList.length ? '<div class="cl">' + (session.sub && subList.includes(session.sub) ? [session.sub] : subList).map(n => '<button type="button" data-kindsub="' + n.replace(/"/g, '&quot;') + '"' + (session.sub === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' : '') +
     (fsK.length ? '<div class="clrow">' + fsK.map(([l, v]) => '<div class="cl"><span class="cll">' + l + '</span>' + (session.subFor[l] ? [session.subFor[l]] : v).map(n => '<button type="button" data-kindfor="' + l + '|' + n + '"' + (session.subFor[l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>').join('') + '</div>' : '');
   $('kindBar').classList.toggle('hidden', !kindOn);
+  // ALTRO: no category fits, so it goes in words
+  if (kindOn && !kindOpen && catOf() === 'altro') { $('kindSubs').classList.remove('hidden'); $('kindSubs').innerHTML = '<p class="step" style="margin:4px 0;font-weight:700;color:#92400e">Aggiungi la categoria nel titolo o nella descrizione.</p>'; }
   // «Mobili e oggetti grandi»: no books, comics, records, films, video games (music stays only as Strumenti musicali)
   const BIG_OFF = ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'];     // Musica stays: only for musical instruments
   const SMALL_OFF = ['elettrodomestici'];     // «Libri, dischi e piccoli oggetti»: no appliances
   const off = session.mode === 'single' ? BIG_OFF : SMALL_OFF;
   const kindList = window.RIBELLO_COLUMNS.flat().filter(k => !off.includes(k));
   if (off.includes(catOf())) { session.cat = session.mode === 'single' ? 'casa' : 'libri'; session.sub = ''; }
-  $('kindBar').style.gridTemplateRows = 'repeat(' + Math.ceil(kindList.length / 3) + ', auto)';
+  $('kindBar').style.gridTemplateRows = 'repeat(7, auto)';
   // closed: only the chosen category («Libri ▾»); tap it and the 18 open, choose one and they close again
   $('kindBar').classList.toggle('closed', !kindOpen);
   $('kindBar').innerHTML = kindOpen
-    ? kindList.map(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('')
+    ? window.ribelloCatGrid(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', off)     // same places as in the Home
     : '<button type="button" class="on" data-kindopen="1">' + ((window.RIBELLO_CAT[catOf()] || [])[2] || 'Categoria') + ' ▾</button>';
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
@@ -1214,17 +1265,18 @@ $('kindSubs').addEventListener('click', e => {
   session.sub = session.sub === b.dataset.kindsub ? '' : b.dataset.kindsub;
   const kind = SUB_KIND[catOf() + ':' + session.sub] || CAT_KIND[catOf()] || 'altro';
   try { localStorage.setItem('ribello.lastSub', session.sub); } catch (err) {}
-  if (session.mode !== 'single' && kind !== session.kind) { session.kind = kind; newBook(); return; }
+  if (session.mode !== 'single' && kind !== session.kind) { session.kind = kind; if (!(camStep === 'full' && fullPhotos.length && !kindOf().barcode)) { newBook(); return; } }     // photos taken: they stay
   // big objects: the form under the camera takes the specialty at once
   if (session.mode === 'single') { subPick.objCategory = session.sub || ''; drawSubPick('objCategory'); }
   drawDiscFmt();
 });
 $('kindBar').addEventListener('click', e => {
   if (e.target.closest('[data-kindopen]')) { kindOpen = true; drawDiscFmt(); return; }
+  if (session.askCat && e.target.closest('[data-kindsel]') && e.target.closest('[data-kindsel]').dataset.kindsel === catOf()) { session.askCat = false; kindOpen = false; drawKinds(); newBook(); return; }
   if (e.target.closest('[data-kindsel]') && e.target.closest('[data-kindsel]').dataset.kindsel === catOf()) { kindOpen = false; drawDiscFmt(); return; }
   const b = e.target.closest('[data-kindsel]'); if (!b || b.dataset.kindsel === catOf()) return;
   // the category chosen; how the photos are taken comes from it: books and comics (code), music (code, formats), clothes, the rest free photos
-  session.cat = b.dataset.kindsel;
+  session.cat = b.dataset.kindsel; session.askCat = false;
   if (session.mode !== 'single') session.kind = CAT_KIND[session.cat] || 'altro';     // big objects: always free photos
   session.sub = ''; session.subFor = {};
   // the shape of the photo that suits the category (clothes and instruments tall, bikes and sport wide); still changeable
@@ -1234,6 +1286,13 @@ $('kindBar').addEventListener('click', e => {
   try { if (session.mode === 'single') localStorage.setItem('ribello.lastBigCat', session.cat); else { localStorage.setItem('ribello.lastKind', session.kind); localStorage.setItem('ribello.lastCat', session.cat); } } catch (err) {}
   drawKinds();
   drawSaveLabel();
+  // photos already taken or something already written: change only the category, keep photos and data
+  // (only books and records need the camera to start again, cover then back)
+  const started = camStep === 'full' && (fullPhotos.length || $('objTitle').value.trim() || $('objPrice').value.trim());
+  if (started && !kindOf().barcode) {
+    $('objCategory').value = catOf(); subPick.objCategory = ''; subFor.objCategory = {}; drawSubPick('objCategory'); drawDiscFmt();
+    $('objSuggest').innerHTML = ''; return;
+  }
   newBook();          // the camera starts again the right way (books and records: cover then back; others: free photos)
 });
 // single object: the shape of the photos (square, vertical, horizontal), kept for all the photos and the next objects
@@ -2937,7 +2996,7 @@ document.querySelectorAll('.salerow').forEach(box => {
     if (f) {     // the whole box: what was already chosen for this box comes back
       saleFor[k] = f.dataset.salefor;
       const was = (saleFor[k] === 'scatola' || saleFor[k] === 'lotto') && boxSales()[groupOf(k)];
-      if (was) { saleState[k] = { t: was.t, u: was.u || '' }; $(PRICE_OF[k]).value = was.price || ''; }
+      if (was && was.price) { saleState[k] = { t: was.t, u: was.u || '' }; $(PRICE_OF[k]).value = was.price; }     // an old box with no price never wipes what you wrote
       drawSale(k); return;
     }
     const b = e.target.closest('[data-salet]'); if (!b) return; saleState[k].t = b.dataset.salet; drawSale(k); });
@@ -2970,14 +3029,14 @@ function boxSaleNote(k) {
   const k = { objBox: 'obj', detBox: 'det', editBox: 'edit', objLot: 'obj', detLot: 'det', editLot: 'edit' }[id];
   // «Scatola» or «Lotto» chosen and this box already has a price: it comes back, the same for every piece
   const was = k !== 'edit' && (saleFor[k] === 'scatola' || saleFor[k] === 'lotto') && boxSales()[groupOf(k)];
-  if (was) { saleState[k] = { t: was.t, u: was.u || '' }; $(PRICE_OF[k]).value = was.price || ''; }
+  if (was && was.price) { saleState[k] = { t: was.t, u: was.u || '' }; $(PRICE_OF[k]).value = was.price; }     // an old box with no price never wipes what you wrote
   drawSale(k);
 }));
 function resetSale(k) {
   // next piece of a box priced «Della scatola»: the box's choice stays
   const was = k !== 'edit' && (session.mode === 'many' || session.mode === 'single') && (saleFor[k] === 'scatola' || saleFor[k] === 'lotto') && boxSales()[groupOf(k)];
   saleState[k] = was ? { t: was.t, u: was.u || '' } : { t: 'fisso', u: '' };
-  if (was) $(PRICE_OF[k]).value = was.price || '';
+  if (was && was.price) $(PRICE_OF[k]).value = was.price;
   drawSale(k);
 }
 const subPick = { objCategory: '', editCategory: '' };
@@ -2991,7 +3050,7 @@ $('objCatBox').addEventListener('click', () => { const open = $('objCategoryGrid
 function drawCatGrid(selId) {
   const v = $(selId).value;
   if (selId === 'objCategory') $('objCatBox').textContent = (window.RIBELLO_CAT[v] ? window.RIBELLO_CAT[v][1] : 'Tocca per scegliere') + (subFull('objCategory') ? ' › ' + subFull('objCategory') : '');
-  $(selId + 'Grid').innerHTML = window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" data-catpick="' + k + '"' + (v === k ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>').join('');
+  $(selId + 'Grid').innerHTML = window.ribelloCatGrid(k => '<button type="button" data-catpick="' + k + '"' + (v === k ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>');     // same places as in the Home
 }
 // the size of a piece of clothing: shown when the category is Abbigliamento
 let objSize = '';
@@ -3695,7 +3754,7 @@ $('dictate').addEventListener('click', () => {
   ask(); wait();
 });
 $('objPhotos').addEventListener('change', async e => {
-  const files = [...e.target.files].slice(0, MAX_PHOTOS - objPhotos.length);
+  const files = [...e.target.files].slice(0, MAX_PHOTOS + (defectNext ? 1 : 0) - objPhotos.length); defectNext = false;
   for (const f of files) {
     const bmp = await createImageBitmap(f);
     objPhotos.push({ thumb: resize(bmp, 240).toDataURL('image/jpeg', 0.8), big: sharp(bmp) });

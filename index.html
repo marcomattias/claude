@@ -127,7 +127,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v73)</p>
+<p class="step">Home (v74)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -186,7 +186,7 @@
   <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
-<script src="categorie.js?v=66"></script>
+<script src="categorie.js?v=68"></script>
 <script>document.getElementById('saldiChip').addEventListener('click', e => { e.preventDefault(); const m = document.getElementById('saldiMsg'); m.style.display = m.style.display === 'none' ? 'block' : 'none'; });</script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
@@ -393,7 +393,7 @@ try { if (localStorage.getItem('ribello.adminKey')) {
 } } catch (e) {}
 $('shareBtn').addEventListener('click', async () => {
   let me = '', code = ''; try { const x = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); me = (x.name || '').trim(); code = x.code || ''; } catch (e) {}
-  const data = { title: 'Ribello', text: 'Scarica e registrati a Ribello e resta aggiornato con le ultime novità dal mondo dell\'usato.', url: 'https://marcomattias.github.io/claude/' + (code ? '?da=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(me) : '') };
+  const data = { title: 'Ribello', text: 'Apri il link, tocca «Il mio Ribello», inserisci la tua email e poi il codice che riceverai via email. Così resti aggiornato con le ultime novità dal mondo dell\'usato.', url: 'https://marcomattias.github.io/claude/' + (code ? '?da=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(me) : '') };
   if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
   else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank');
 });
