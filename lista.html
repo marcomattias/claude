@@ -32,13 +32,16 @@
   .ok { color: #1f9d55; font-weight: 700; }
   .empty { text-align: center; color: #555; margin: 40px 0; line-height: 1.5; }
   .hidden { display: none; }
+  /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
 </style>
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="acquisti.html" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>❤️ La mia lista</h1>
-<p class="step">La mia lista (v5) · le cose che vuoi prendere, con dove e quando trovarle</p>
+<p class="step">La mia lista (v6) · le cose che vuoi prendere, con dove e quando trovarle</p>
 <div id="list"></div>
 
 <script>

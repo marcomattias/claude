@@ -62,12 +62,15 @@
   .subrow .like { border-color: #c4b5fd; color: #5b21b6; background: #fff; }
   .subrow .like.on { border-color: #7c3aed; background: #ede9fe; color: #5b21b6; font-weight: 700; }
   .banco { display: block; box-sizing: border-box; text-align: center; padding: 8px 22px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; cursor: pointer; font-family: inherit; }
+  /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
 </style>
 </head>
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v32)</p>
+<p class="step">Il mio Ribello (v40)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -91,14 +94,15 @@
 
 <!-- Registration, screen 1: your real details (kept by Ribello, not shown to the others) -->
 <div class="setup" id="step1">
-  <h3 style="margin:0 0 8px">I tuoi dati</h3>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 8px"><h3 style="margin:0">I tuoi dati</h3>
+    <button type="button" class="banco hidden" id="step1Edit" style="padding:5px 16px;font-size:14px">Modifica</button></div>
   <div style="display:flex;align-items:flex-start;gap:14px">     <!-- profile photo left, stall photo right -->
     <label for="avatarInput" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none">
       <div id="avatarBox"></div><span class="step" style="margin:0;font-size:13px">Foto profilo</span></label>
     <input type="file" id="avatarInput" accept="image/*" style="display:none">
     <div id="stallTop" style="flex:1;min-width:0">
       <div id="stallShots" style="display:flex;gap:6px;align-items:center;overflow-x:auto"></div>
-      <span class="step" style="margin:4px 0 0;font-size:13px;display:block">Foto del banco o del negozio</span>
+      <span class="step" id="stallLabel" style="margin:4px 0 0;font-size:13px;display:block;text-align:center">Foto del banco</span>
       <input type="file" id="stallInput" accept="image/*" multiple style="display:none">
     </div>
   </div>
@@ -154,10 +158,13 @@
   <div id="mkResults"></div>
   <strong style="display:block;margin-top:14px">Segui i tuoi venditori di fiducia</strong>
   <div class="likes" id="followChosen"></div>
-  <input class="finput" id="followInput" maxlength="60" placeholder="Nome e cognome, poi Invio" autocomplete="off" enterkeyhint="done" style="margin-top:6px">
-  <div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="step" style="margin:0;flex:none">Le loro novità via</span>
-    <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button></div></div>
-  <strong style="display:block;margin-top:14px">In cosa sei esperto?</strong>
+  <input class="finput" id="followInput" maxlength="60" placeholder="Nome e cognome" autocomplete="off" style="margin-top:6px">
+  <div id="followFound"></div>
+  <div id="followViaRow" style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="step" style="margin:0;flex:none">Preferisci</span>
+    <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button></div><span class="step" style="margin:0;flex:none">?</span></div>
+  <label class="flabel sw" for="pExpert" style="margin-top:14px">Hai una passione o una competenza?
+    <input type="checkbox" id="pExpert" class="ios"></label>
+  <div id="expertBox">     <!-- open only with «sì»: the categories, then whether you'd give opinions -->
   <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
   <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
   <div id="subs" class="hidden"></div>     <!-- the sub-categories of the chosen categories (monete, francobolli…) -->
@@ -165,6 +172,8 @@
   <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
   <label class="flabel sw" for="pAppraise" id="appraiseRow">Daresti pareri su questi argomenti?
     <input type="checkbox" id="pAppraise" class="ios"></label>
+  </div>
+  <div class="hidden">     <!-- not asked any more: distance and place come from your town (searches go further in Acquisti); new markets: on by default, switch in Acquisti -->
   <strong style="display:block;margin-top:14px">Quanto lontano?</strong>
   <div class="likes" id="kms" style="display:flex;flex-wrap:nowrap;gap:6px">     <!-- all on one line -->
     <button type="button" class="like" data-km="20" style="flex:1;padding:6px 2px">20 km</button><button type="button" class="like" data-km="50" style="flex:1;padding:6px 2px">50 km</button>
@@ -180,12 +189,13 @@
   </div>
   <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini
     <input type="checkbox" id="notifyNew" class="ios"></label>
+  </div>
   <div id="stallBox" class="hidden">
     <label class="flabel sw" for="pShips">Spedisci?
       <input type="checkbox" id="pShips" class="ios"></label>
     <!-- sellers: what they have many pieces of (quadri, mobili, libri…) -->
     <label class="flabel">Di cosa hai tanti pezzi?</label>
-    <!-- same as «In cosa sei esperto?»: a box; tap it and the categories open, then their sub-categories -->
+    <!-- same as «Hai una passione o una competenza?»: a box; tap it and the categories open, then their sub-categories -->
     <button type="button" class="finput" id="stockBox" style="text-align:left;margin-top:2px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
     <div id="stockGrid" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
     <div id="stockSubs" class="hidden"></div>
@@ -352,29 +362,50 @@ $('mkChosen').addEventListener('click', e => {
   myMarkets = myMarkets.filter(x => x !== b.dataset.rm); drawChosen();
 });
 drawChosen();
-// sellers you trust: free names for now (who invited you comes first)
-function getFollow() { try { return JSON.parse(localStorage.getItem('ribello.follow') || '[]'); } catch (e) { return []; } }
+// sellers you trust: only sellers registered on Ribello. Type name or surname: Ribello shows who it finds,
+// with their town when there are more people with that name. Who invited you is already there.
+function getFollow() {
+  try { return JSON.parse(localStorage.getItem('ribello.follow') || '[]').map(x => typeof x === 'string' ? { name: x } : x); } catch (e) { return []; }
+}
+const followKey = x => x.seller || x.name;
 function drawFollow() {
   const f = getFollow(), by = localStorage.getItem('ribello.invitedBy') || '';
-  $('followChosen').innerHTML = f.map(n => '<button type="button" class="like on" data-unf="' + esc(n) + '">' + esc(n) + (n === by ? ' · ti ha invitato' : '') + ' ✕</button>').join('') ||
+  $('followChosen').innerHTML = f.map(x => '<button type="button" class="like on" data-unf="' + esc(followKey(x)) + '">' + esc(x.name) +
+    (x.town ? ' · ' + esc(x.town) : '') + (by && (by === x.seller || by === x.name) ? ' · ti ha invitato' : '') + ' ✕</button>').join('') ||
     '<span class="step" style="margin:0">Nessuno per ora.</span>';
+  $('followViaRow').classList.toggle('hidden', !f.length);     // email or WhatsApp: asked once you follow somebody
 }
-function addFollow() {
-  const v = $('followInput').value.trim().replace(/\s+/g, ' ').replace(/(^|\s)\S/g, c => c.toUpperCase());
-  if (v.length < 2) return;
-  const f = getFollow(); if (!f.some(x => x.toLowerCase() === v.toLowerCase())) f.push(v);
-  setPref('ribello.follow', f); $('followInput').value = ''; drawFollow();
+let followTimer, followHits = [];
+async function findSellers() {
+  const q = $('followInput').value.trim();
+  if (q.length < 2) { $('followFound').innerHTML = ''; return; }
+  let list = [];
+  try { list = (await (await fetch(API + '/sellers?q=' + encodeURIComponent(q))).json()).sellers || []; } catch (e) {}
+  if ($('followInput').value.trim() !== q) return;          // typed more in the meantime
+  const mine = getFollow().map(followKey);
+  followHits = list.filter(x => !mine.includes(x.seller));
+  // same name twice: the town tells them apart
+  const twice = n => followHits.filter(y => y.name.toLowerCase() === n.toLowerCase()).length > 1;
+  const invite = 'https://wa.me/?text=' + encodeURIComponent('Scarica e registrati a Ribello e resta aggiornato con le ultime novità dal mondo dell\'usato. https://marcomattias.github.io/claude/');
+  $('followFound').innerHTML = followHits.map((x, i) => '<button type="button" class="mkres" data-fol="' + i + '">＋ ' + esc(x.name) +
+      (x.town && (twice(x.name) || followHits.length > 1) ? ' <span class="step" style="margin:0">· ' + esc(x.town) + '</span>' : '') + '</button>').join('') ||
+    '<div class="mknone">Non è ancora su Ribello. <a href="' + invite + '" target="_blank" rel="noopener">📲 Invitalo su WhatsApp</a></div>';
+}
+$('followInput').addEventListener('input', () => { clearTimeout(followTimer); followTimer = setTimeout(findSellers, 300); });
+$('followFound').addEventListener('click', e => {
+  const b = e.target.closest('[data-fol]'); if (!b) return;
+  const x = followHits[+b.dataset.fol]; if (!x) return;
+  setPref('ribello.follow', [...getFollow(), { seller: x.seller, name: x.name, town: x.town || '' }]);
+  $('followInput').value = ''; $('followFound').innerHTML = ''; drawFollow();
+});
+$('followChosen').addEventListener('click', e => {
+  const b = e.target.closest('[data-unf]'); if (!b) return;
+  setPref('ribello.follow', getFollow().filter(x => followKey(x) !== b.dataset.unf)); drawFollow();
+});
+drawFollow();
 function drawVia() { const v = localStorage.getItem('ribello.followVia') || 'whatsapp'; document.querySelectorAll('#followVia [data-via]').forEach(b => b.classList.toggle('on', b.dataset.via === v)); }
 $('followVia').addEventListener('click', e => { const b = e.target.closest('[data-via]'); if (!b) return; setPref('ribello.followVia', b.dataset.via); drawVia(); });
 drawVia();
-}
-$('followInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addFollow(); } });
-$('followInput').addEventListener('blur', addFollow);
-$('followChosen').addEventListener('click', e => {
-  const b = e.target.closest('[data-unf]'); if (!b) return;
-  setPref('ribello.follow', getFollow().filter(x => x !== b.dataset.unf)); drawFollow();
-});
-drawFollow();
 // first and last name: older profiles had one "name" only
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
 $('pFirst').value = me.first || ''; $('pLast').value = me.last || ''; $('pNick').value = me.nick || '';
@@ -408,11 +439,11 @@ function drawSellerBits() {
   $('vatBox').classList.toggle('hidden', !seller || k === 'privato');
   $('vatOpt').textContent = k === 'assoc' ? '(se ce l\'ha)' : '';
   $('cfBox').classList.toggle('hidden', !seller || k !== 'assoc');
-  $('stallBox').classList.toggle('hidden', !seller); $('stallTop').classList.toggle('hidden', !seller);
+  $('stallBox').classList.toggle('hidden', !seller); $('stallTop').classList.toggle('hidden', !seller); $('stallLabel').textContent = k === 'piva' ? 'Foto del negozio' : 'Foto del banco';
 }
 function drawAppraise() {}
-// what you are expert in = the categories chosen in «In cosa sei esperto?» (used by «Esperti in» in the exhibitors search)
-const interestNames = () => liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat(mySubs().filter(x => liked().includes(x.split(':')[0])).map(x => x.split(':')[1])).concat(Object.entries(mySubOther()).filter(([k, v]) => liked().includes(k) && v.trim()).map(([k, v]) => v.trim())).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
+// what you are expert in = the categories chosen in «Hai una passione o una competenza?» (used by «Esperti in» in the exhibitors search)
+const interestNames = () => !$('pExpert').checked ? '' : liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat(mySubs().filter(x => liked().includes(x.split(':')[0])).map(x => x.split(':')[1])).concat(Object.entries(mySubOther()).filter(([k, v]) => liked().includes(k) && v.trim()).map(([k, v]) => v.trim())).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
 $('pSeller').addEventListener('change', drawSellerBits); $('pKind').addEventListener('change', drawSellerBits);
 $('pPassion').addEventListener('input', drawAppraise);
 drawSellerBits(); drawAppraise();
@@ -573,19 +604,17 @@ function drawSum() {
   const v = id => $(id).value.trim(), row = (k, t) => t ? '<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #f1e4da"><span class="step" style="margin:0;width:92px;flex:none">' + k + '</span><b style="font-weight:600">' + esc(t) + '</b></div>' : '';
   const kind = { privato: 'Privato', piva: 'Partita IVA', assoc: 'Associazione' }[$('pKind').value] || '';
   $('step1Sum').innerHTML = row('Nome', (v('pFirst') + ' ' + v('pLast')).trim()) + row('Soprannome', v('pNick')) +
-    row('Venditore', $('pSeller').checked ? 'Sì · ' + kind : 'No') + row('Indirizzo', v('pStreet')) +
-    row('Comune', [v('pZip'), v('pTown'), v('pProv') ? '(' + v('pProv').toUpperCase() + ')' : ''].filter(Boolean).join(' ')) +
-    row('WhatsApp', v('pWhatsapp')) + row('Telegram', v('pTelegram')) +
-    '<button type="button" class="banco small" id="step1Edit" style="margin-top:10px">Modifica</button>';
+    row('Venditore', $('pSeller').checked ? 'Sì · ' + kind : 'No');     // address, town, phone: already given, not shown (Modifica opens them)
 }
 function drawStep1(edit) {
   const reg = registered();
   $('consentBox').classList.toggle('hidden', reg && !!$('pAdult').checked && !!$('pPrivacy').checked);
   $('step1Fields').classList.toggle('hidden', reg && !edit); $('step1Sum').classList.toggle('hidden', !reg || !!edit);
   $('step1Close').classList.toggle('hidden', !reg || !edit);
+  $('step1Edit').classList.toggle('hidden', !reg); $('step1Edit').textContent = edit ? 'Fatto' : 'Modifica';     // top right, on the title line
   if (reg && !edit) drawSum();
 }
-$('step1Sum').addEventListener('click', e => { if (e.target.id === 'step1Edit') drawStep1(true); });
+$('step1Edit').addEventListener('click', () => { if ($('step1Edit').textContent === 'Fatto') $('step1Close').click(); else drawStep1(true); });
 $('step1Close').addEventListener('click', () => { const m = check1(); $('step1Msg').textContent = m; if (!m) drawStep1(false); });
 function drawSteps() {
   drawStep1(false);
@@ -637,6 +666,11 @@ async function findCity() {
 $('cityGo').addEventListener('click', findCity);
 $('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); findCity(); } });
 // tapping the box opens/closes the categories; the «Altro» box closes with them (what you wrote stays, and shows in the box)
+// «Hai una passione o una competenza?»: yes opens the categories; no hides them (and nothing is shown to the others)
+$('pExpert').checked = (() => { try { const v = localStorage.getItem('ribello.expert'); return v ? v === '1' : liked().length > 0; } catch (e) { return false; } })();
+const drawExpert = () => { $('expertBox').classList.toggle('hidden', !$('pExpert').checked); if (!$('pExpert').checked) $('pAppraise').checked = false; };
+$('pExpert').addEventListener('change', () => { setPref('ribello.expert', $('pExpert').checked ? '1' : '0'); drawExpert(); });
+drawExpert();
 $('likeBox').addEventListener('click', () => {
   const open = $('likes').classList.toggle('hidden') === false;
   $('likeOther').classList.toggle('hidden', !open || !$('likeOther').value.trim());

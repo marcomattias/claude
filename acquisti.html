@@ -30,13 +30,16 @@
   input.ios::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
   input.ios:checked { background: #34c759; }
   input.ios:checked::after { left: 22px; }
+  /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
 </style>
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v13) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v15) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -62,6 +65,8 @@
   <!-- Ribello news: here with the searches, no longer in Il mio Ribello -->
   <label class="sw" for="newsSw" style="margin-top:14px;font-size:15px">Ricevi le novità di Ribello
     <input type="checkbox" id="newsSw" class="ios"></label>
+  <label class="sw" for="newMkSw" style="margin-top:10px;font-size:15px">Avvisami dei nuovi mercatini
+    <input type="checkbox" id="newMkSw" class="ios"></label>
 </div>
 
 <div class="box">
@@ -79,6 +84,12 @@
   sw.addEventListener('change', () => { try { const m = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); m.newsletter = sw.checked; localStorage.setItem('ribello.seller', JSON.stringify(m)); } catch (e) {} });
 })();
 
+// «Avvisami dei nuovi mercatini»: on unless you switch it off (moved here from Il mio Ribello)
+(() => {
+  const sw = document.getElementById('newMkSw');
+  try { sw.checked = localStorage.getItem('ribello.notifyNew') !== '0'; } catch (e) { sw.checked = true; }
+  sw.addEventListener('change', () => { try { localStorage.setItem('ribello.notifyNew', sw.checked ? '1' : '0'); } catch (e) {} });
+})();
 const $ = id => document.getElementById(id);
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'ribello.savedSearches';
