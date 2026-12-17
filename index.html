@@ -90,6 +90,15 @@
   .suggest button { padding: 5px 10px; border-radius: 999px; border: 1px dashed #7c3aed; background: #f5f3ff; color: #5b21b6; font-size: 13px; font-family: inherit; cursor: pointer; }
   #homeCats.collapse .like:not(.on) { display: none; }     /* only the chosen category stays */
   #homeCats.collapse { grid-template-rows: none !important; grid-auto-flow: row !important; }
+  .wherebox { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 4px 10px 10px; margin-top: 10px; }
+  .wherebox.hidden { display: none; }
+  .wherebox #whereLabel { color: #15803d !important; }
+  .wherebox .like { border-color: #bbf7d0; color: #166534; background: #fff; }
+  .wherebox .like.on { border-color: #15803d; background: #dcfce7; color: #15803d; font-weight: 700; }
+  /* the categories in a pink box, like the specialties (violet) and the zones (green) */
+  #homeCats { background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 8px; }
+  #homeCats .like { background: #fff; border-color: #fed7aa; }
+  #homeCats .like.on { background: #ffedd5; border-color: #c2410c; }
 </style>
 </head>
 <body>
@@ -107,7 +116,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v58)</p>
+<p class="step">Home (v61)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -127,12 +136,14 @@
       <div id="homeSubs"></div>     <!-- the sub-categories of the chosen categories, like in the profile -->
     </div>
     <!-- where and when: for articles too (the sellers who go to the markets of that zone, in those days) -->
-    <p id="whereLabel" class="step" style="margin:12px 0 0;font-weight:700">Dove e quando:</p>
+    <div id="whereBox" class="wherebox">     <!-- where (and when, for the markets): green like the Mercatini awning -->
+    <p id="whereLabel" class="step" style="margin:12px 0 0;font-weight:700">Dove:</p>
     <div id="zoneRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
-      <button type="button" class="like on" data-prov="">Tutte le zone</button><button type="button" class="like" data-prov="PG">Perugia</button><button type="button" class="like" data-prov="TR">Terni</button><button type="button" class="like" data-prov="AR">Arezzo</button>
+      <!-- filled from where you are: your province, the ones near, the whole region, everywhere -->
     </div>
     <div id="whenRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0">
       <button type="button" class="like on" data-quando="">Sempre</button><button type="button" class="like" data-quando="weekend">Questo weekend</button><button type="button" class="like" data-quando="30">Prossimi 30 giorni</button>
+    </div>
     </div>
     <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
     <div id="homeFoot" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 12px"><button type="button" class="like" id="homeAll" data-cat="tutto" style="padding:6px 22px">Tutto</button><button type="submit" class="donebtn">Cerca</button></div>
@@ -160,7 +171,7 @@
   <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
-<script src="categorie.js?v=58"></script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
+<script src="categorie.js?v=64"></script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
@@ -200,7 +211,8 @@ function drawWhere() {
   const art = homeTipo === 'articoli', show = !art || ready;
   $('whereLabel').classList.toggle('hidden', !art || !ready);
   $('zoneRow').classList.toggle('hidden', !show);
-  $('whenRow').classList.toggle('hidden', homeTipo === 'espositori' || !show);
+  $('whenRow').classList.toggle('hidden', homeTipo !== 'mercatini');     // «quando» only for the markets; articles: only the zone
+  $('whereBox').classList.toggle('hidden', !show);
   document.querySelector('#homeTabs [data-tipo=mercatini]').classList.toggle('also', art && ready);
   // a category chosen: the grid shrinks to it (its specialties under it); «Tutte le categorie ▾» opens it again
   const shrink = art && cats.length > 0 && !allCatsOpen;
@@ -253,6 +265,38 @@ $('expAll').addEventListener('click', () => { homeCat = null; document.querySele
 ['homeCatsBox', 'homeAll'].forEach(id => { $(id).addEventListener('mousedown', e => e.preventDefault()); $(id).addEventListener('click', pickCat); });
 // the tab: what you look for
 let homeTipo = 'articoli', homeProv = '', homeWhen = '', homeGenre = '';
+// zones from where you are (Il mio Ribello: province, or the town of «Da dove»); without it Perugia, Terni, Arezzo
+const PROVS = { PG: ['Perugia', 'Umbria', ['TR', 'AR', 'SI']], TR: ['Terni', 'Umbria', ['PG', 'VT', 'RI']], AR: ['Arezzo', 'Toscana', ['PG', 'SI', 'FI']],
+  SI: ['Siena', 'Toscana', ['AR', 'GR', 'PG']], FI: ['Firenze', 'Toscana', ['AR', 'PO', 'SI']], VT: ['Viterbo', 'Lazio', ['TR', 'RM', 'GR']], RI: ['Rieti', 'Lazio', ['TR', 'RM', 'AQ']],
+  AN: ['Ancona', 'Marche', ['MC', 'PU']], MC: ['Macerata', 'Marche', ['AN', 'PG', 'FM']], PU: ['Pesaro e Urbino', 'Marche', ['AN', 'PG', 'AR']] };
+const REGIONS = { Umbria: ['PG', 'TR'], Toscana: ['AR', 'SI', 'FI', 'GR', 'PO'], Lazio: ['VT', 'RI', 'RM'], Marche: ['AN', 'MC', 'PU', 'FM'] };
+function myProv() {
+  try { const me = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); const p = String(me.prov || '').toUpperCase();
+    if (PROVS[p]) return p;
+    const pos = JSON.parse(localStorage.getItem('ribello.homePos') || 'null'), m = pos && String(pos.name || '').match(/\(([A-Z]{2})\)/);
+    if (m && PROVS[m[1]]) return m[1];
+  } catch (e) {}
+  return '';
+}
+let homeTown = '';     // a town (your comune, or one written in «Altra località»)
+function myTown() {
+  try { const me = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); if (me.town) return String(me.town).trim();
+    const pos = JSON.parse(localStorage.getItem('ribello.homePos') || 'null'); if (pos && pos.name) return String(pos.name).replace(/\s*\(.*\)\s*$/, '').trim();
+  } catch (e) {}
+  return '';
+}
+// where: your comune, your province, your region, everywhere, or another place you write
+function drawZones() {
+  const t = myTown(), p = myProv(), other = homeTown && homeTown !== t;
+  const chip = (attr, v, label, on) => '<button type="button" class="like' + (on ? ' on' : '') + '" ' + attr + '="' + v.replace(/"/g, '&quot;') + '">' + label + '</button>';
+  $('zoneRow').innerHTML =
+    (t ? chip('data-town', t, 'Il mio comune: ' + t, homeTown === t) : '') +
+    (p ? chip('data-prov', p, 'La mia provincia: ' + PROVS[p][0], !homeTown && homeProv === p) : '') +
+    (p ? chip('data-prov', REGIONS[PROVS[p][1]].join(','), 'La mia regione: ' + PROVS[p][1], !homeTown && homeProv === REGIONS[PROVS[p][1]].join(',')) : '') +
+    chip('data-prov', '', 'Ovunque', !homeTown && !homeProv) +
+    chip('data-other', '1', other ? 'Altra località: ' + homeTown : 'Altra località…', other) +
+    '<input id="otherPlace" class="hidden" placeholder="Scrivi il comune o la provincia" style="width:100%;font-size:16px;padding:8px 10px;border:1px solid #bbf7d0;border-radius:10px;font-family:inherit">';
+}
 function drawTipo() {
   document.querySelectorAll('#homeTabs button').forEach(b => b.classList.toggle('on', b.dataset.tipo === homeTipo));
   $('searchForm').dataset.tipo = homeTipo;
@@ -277,21 +321,34 @@ $('homeTabs').addEventListener('click', e => {
   homeTipo = b.dataset.tipo; $('searchMore').classList.remove('hidden'); drawTipo(); $('q').focus();
 });
 ['zoneRow', 'whenRow', 'genreRow'].forEach(id => {
-  $(id).addEventListener('mousedown', e => e.preventDefault());
+  $(id).addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (id === 'zoneRow') {
+      if (b.dataset.other) { const inp = $('otherPlace'); inp.classList.remove('hidden'); inp.value = homeTown && homeTown !== myTown() ? homeTown : ''; inp.focus(); return; }
+      if (b.dataset.town !== undefined) { homeTown = b.dataset.town; homeProv = ''; } else { homeTown = ''; homeProv = b.dataset.prov; }
+      drawZones(); return;
+    }
     $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     if (id === 'zoneRow') homeProv = b.dataset.prov; else if (id === 'genreRow') homeGenre = b.dataset.genere; else homeWhen = b.dataset.quando;
   });
+});
+$('zoneRow').addEventListener('keydown', e => { if (e.target.id === 'otherPlace' && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+$('zoneRow').addEventListener('focusout', e => {
+  if (e.target.id !== 'otherPlace') return;
+  const v = e.target.value.trim(); if (!v) { e.target.classList.add('hidden'); return; }
+  const code = Object.keys(PROVS).find(k => k === v.toUpperCase() || PROVS[k][0].toLowerCase() === v.toLowerCase());
+  if (code) { homeProv = code; homeTown = ''; } else { homeTown = v; homeProv = ''; }
+  drawZones();
 });
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();
   $('searchMore').classList.remove('hidden');
   const q = encodeURIComponent($('q').value.trim());
-  if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
-  if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : ''); return; }
+  if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
+  if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : ''); return; }
   if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // articles: first the category
-  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '') + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : '');
+  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '') + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '');
 });
 // the Organizzatore button only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}
@@ -451,6 +508,7 @@ $('fbSend').addEventListener('click', async () => {
 });
 // the awning of the chosen tab rolls up only while the options are open (on arrival all are closed)
 new MutationObserver(() => $('searchForm').classList.toggle('open', !$('searchMore').classList.contains('hidden'))).observe($('searchMore'), { attributes: true, attributeFilter: ['class'] });
+drawZones();
 drawWhere();     // on arrival: articles without a category, so «Dove e quando» waits
 </script>
 </body>

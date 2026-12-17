@@ -54,7 +54,7 @@
   .shoot-view video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 8px; background: #000; display: block; }
   .condsel { display: none; }
   .condchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
-  .condchips button { margin: 0; width: auto; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
+  .condchips button { margin: 0; width: auto; flex: 1; padding: 8px 6px; font-size: 15px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }     /* stile Banco */
   .condchips button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   .discfmt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 8px; }   /* above the camera: the shutter button does not cover it */
   .discfmt button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; width: auto; }
@@ -102,6 +102,8 @@
   .dims input { margin-top: 2px; }
   .measures { border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; margin: 12px 0 4px; }
   .measures.big { border-color: #c2410c; background: #fff7ed; }
+  .measures > label { color: #333 !important; margin: 0 0 2px; display: block; font-weight: 700; }
+  .measures { padding: 8px 10px; margin: 10px 0 4px; }
   .invlink { display: block; width: 100%; text-align: left; margin: 12px 0 4px; font-size: 17px; }
   .rowtitle .catopen { font-size: 14px; margin-left: 6px; }
   .boxes2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 2px; }
@@ -242,11 +244,18 @@
   .clrow .cl { flex: 1; justify-content: flex-start; }
   .cll { font-size: 12px; font-weight: 700; color: #6d28d9; margin-right: 2px; }
   .cl button { margin: 0; }
+  /* how it is sold: fixed price (default), free offer by a date, auction, gift */
+  .salerow { margin: 8px 0 4px; }
+  .salerow .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .salerow button { width: auto; margin: 0; padding: 6px 11px; font-size: 14px; font-weight: 400; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
+  .salerow button.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
+  .salerow .until { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .salerow .until input { width: auto; margin: 0; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v160) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v164) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -310,8 +319,9 @@
     <label for="blPrice">Prezzo di tutta la scatola, in euro</label>
     <input id="blPrice" inputmode="decimal" placeholder="es. 30">
     <p class="step" style="margin:6px 0">I pezzi restano in vendita anche uno per uno. Se qualcuno compra la scatola intera, escono tutti dall'inventario insieme.</p>
-    <button id="blYes">📦 Metti in vendita la scatola intera</button>
-    <button class="secondary" id="blNo">No, solo i pezzi singoli</button>
+    <!-- «stile Banco» buttons: the full one to say yes, the outlined one to say no -->
+    <button id="blYes" class="addbtn" style="margin-top:14px">Metti in vendita la scatola intera</button>
+    <button type="button" class="banco" id="blNo" style="color:#555;border-color:#9ca3af">No, solo i pezzi singoli</button>
   </section>
 
   <section id="screenAdd" class="screen">
@@ -367,6 +377,7 @@
     <div id="objSuggest" class="suggest"></div>     <!-- «orologio» → Gioielli › Orologi: tap and category + specialty are set -->
     <div class="frow"><label for="objDetails">Descrizione</label>
     <input id="objDetails" placeholder="facoltativa: marca, epoca…"></div>
+    <div id="objCatSection" class="hidden">     <!-- the category is chosen above the camera: this part stays hidden -->
     <label for="objCategory">Categoria</label>
     <!-- a drop-down like the Home: the box shows the choice, tap it and the 18 categories open -->
     <button type="button" id="objCatBox" class="catbox">Tocca per scegliere</button>
@@ -385,12 +396,18 @@
       <option value="altro">Altro</option>
     </select>
     <div id="objCategorySubs" class="subpick"></div>     <!-- the sub-categories of the chosen category (optional, one) -->
+    </div>
     <!-- clothes: the size instead of the measures (shoes: the number; children: the age) -->
     <div id="sizeBox" class="hidden"><label id="sizeLabel">Taglia</label><div id="sizeChips" class="subpick" style="margin-top:4px"></div></div>
     <div class="measures" id="measures">
-      <button type="button" class="secondary" id="dictate">🎤 Chiedimi le misure</button>
+      <!-- measures on request: «Chiedimi le misure» opens width, depth, height (and asks them by voice); «Nessuna misura» closes -->
+      <label>Misure</label>
+      <div class="btnrow" style="gap:8px;margin-top:4px">
+        <button type="button" class="banco small" id="dictate" style="flex:1;margin:0">🎤 Chiedimi le misure</button>
+        <button type="button" class="banco small" id="noDims" style="flex:1;margin:0;color:#555;border-color:#9ca3af">Nessuna misura</button>
+      </div>
       <p class="step" id="dictateMsg" style="margin:4px 0"></p>
-      <div class="dims">
+      <div class="dims hidden" id="dimsBox">
         <label>Larghezza<input id="objW" inputmode="decimal" placeholder="cm"></label>
         <label>Profondità<input id="objD" inputmode="decimal" placeholder="cm"></label>
         <label>Altezza<input id="objH" inputmode="decimal" placeholder="cm"></label>
@@ -398,13 +415,14 @@
     </div>
     <label for="objCondition">Condizioni</label>
     <select id="objCondition" class="condsel"><option>Nuovo</option><option>Ottimo</option><option selected>Buono</option><option>Con difetti</option></select>
-    <label for="objPrice">Prezzo in euro</label>
-    <input id="objPrice" inputmode="decimal">
-    <label for="objBox">Scatola (facoltativo)</label>
-    <input id="objBox" inputmode="numeric">
-    <button id="objSave">Salva e passa al prossimo</button>
-    <!-- a draft stays in your inventory, not for sale, until you finish it -->
-    <div style="display:flex;justify-content:space-between;align-items:center"><button class="link" id="objDraft">💾 Salva bozza</button><button class="link" id="objDone">Ho finito</button></div>
+    <div class="frow"><label for="objPrice">Prezzo €</label>
+    <input id="objPrice" inputmode="decimal"></div>
+    <div class="salerow" data-sale="obj"></div>
+    <div class="frow"><label for="objBox">Scatola</label>
+    <input id="objBox" inputmode="numeric" placeholder="facoltativa"></div>
+    <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
+    <!-- a draft stays in your inventory, not for sale, until you finish it. «stile Banco» buttons -->
+    <div class="btnrow" style="gap:8px"><button type="button" class="banco" id="objDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="objDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div>
     </div>
   </section>
 
@@ -538,6 +556,7 @@
     </div>
     <label for="price" id="priceLabel">Prezzo in euro</label>
     <input id="price" inputmode="decimal">
+    <div class="salerow" data-sale="det"></div>
     <div id="marketPrice" class="mprice hidden"></div>
     <label class="recog" for="sameNext" style="margin-top:8px">Stesso prezzo anche per i prossimi
       <input type="checkbox" id="sameNext" class="ios"></label>
@@ -627,6 +646,7 @@
       <div style="flex:1"><label for="editPrice">Prezzo in euro</label><input id="editPrice" inputmode="decimal" style="width:100%;box-sizing:border-box"></div>
       <div style="flex:1"><label for="editBox">Scatola</label><input id="editBox" inputmode="numeric" style="width:100%;box-sizing:border-box"></div>
     </div>
+    <div class="salerow" data-sale="edit"></div>
     <!-- same buttons as the Vendite menu: «Salva» big and full, the others outlined on one row -->
     <button id="editPublish" class="addbtn hidden" style="margin-top:16px;background:#15803d">Metti in vendita</button>     <!-- only for drafts -->
     <button id="editSaveButton" class="addbtn" style="margin-top:16px">Salva le modifiche</button>
@@ -661,7 +681,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
-<script src="categorie.js?v=58"></script>
+<script src="categorie.js?v=64"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -784,7 +804,7 @@ function placeObjForm(underCamera) {
   if (underCamera) {
     $('screenCover').appendChild(f);
     objPhotos = fullPhotos;
-    ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = '');
+    ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = ''); $('dimsBox').classList.add('hidden');
     $('objPrice').value = session.basePrice || ''; $('objBox').value = session.box || '';
     $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = session.sub || ''; subFor.objCategory = Object.assign({}, session.subFor || {}); subsClosed = !!subPick.objCategory; drawSubPick('objCategory');
     $('measures').classList.add('big');
@@ -853,11 +873,15 @@ $('startButton').addEventListener('click', () => {
   newBook();
 });
 $('openListButton').addEventListener('click', () => { $('searchBox').value = ''; openList(); });
-$('endButton1').addEventListener('click', () => { closeCamera(); refreshCount(); if (!offerBoxLot()) goHome(); });   // back to the Vendite menu
+$('endButton1').addEventListener('click', () => {
+  // photos of this piece already taken: finish it first (title, price), then «Ho finito» leaves
+  if (camStep === 'full' && fullPhotos.length && session.mode === 'many') { finishFull(); showMessage('Metti il prezzo di questo pezzo, poi «Salva e chiudi».'); return; }
+  closeCamera(); refreshCount(); if (!offerBoxLot()) goHome();
+});   // back to the Vendite menu
 // "Ho finito" with a box of several pieces: offer the whole box as one lot
 function offerBoxLot() {
   if (session.mode !== 'many' || !session.box) return false;
-  const inBox = loadList().filter(x => String(x.box) === String(session.box) && !x.lotOf);
+  const inBox = loadList().filter(x => String(x.box) === String(session.box) && !x.lotOf && !x.draft);
   if (inBox.length < 2 || loadList().some(x => x.lotOf && String(x.box) === String(session.box))) return false;
   const kind = { libri: 'libri', dischi: 'dischi' }[session.kind] || 'oggetti';
   const sum = inBox.reduce((a, x) => a + (Number(x.price) || 0), 0);
@@ -867,7 +891,7 @@ function offerBoxLot() {
   show('screenBoxLot');
   return true;
 }
-$('blNo').addEventListener('click', openAdd);
+$('blNo').addEventListener('click', () => goHome());     // back to the Vendite menu
 $('blYes').addEventListener('click', () => {
   const price = $('blPrice').value.trim().replace(',', '.');
   if (price === '' || isNaN(Number(price))) { $('blPrice').focus(); return showMessage('Scrivi il prezzo della scatola intera.', true); }
@@ -1927,7 +1951,7 @@ $('saveButton').addEventListener('click', () => {
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
     category: $('category').value || 'libri', format: session.kind === 'dischi' ? DISC_FMT[discFmt()][0] : '', sub: session.kind === 'libri' ? bookSub() : '',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
-    cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length, until: untilDate()
+    cover: current.cover, back: current.back, defect: current.defect, pics: (current.bigs || []).filter(Boolean).length, until: untilDate(), ...saleOf('det')
   };
   // collana / serie: the other numbers, one by one or as one lot
   const sOn = $('seriesOn').checked, sName = sOn ? ($('seriesName').value.trim() || (current.periodical ? title.replace(/\s+n\.?\s*\d+\s*$/i, '') : '')) : '';
@@ -2244,10 +2268,12 @@ function openEdit(id) {
   $('editCondition').value = item.condition || 'Buono';
   $('editCategory').value = item.category || 'libri';
   { const parts = String(item.sub || '').split(' · '), fs = facetsOf(item.category);
-    subFor.editCategory = Object.fromEntries(fs.map(([l, v]) => [l, parts.find(x => v.includes(x)) || ''])); subPick.editCategory = parts.find(x => !fs.some(f => f[1].includes(x))) || ''; }
+    subFor.editCategory = Object.fromEntries(fs.map(([l, v]) => [l, parts.find(x => v.includes(x)) || ''])); subPick.editCategory = parts.find(x => !fs.some(f => f[1].includes(x))) || '';
+    subCustom.editCategory = !!subPick.editCategory && !((window.RIBELLO_SUBS || {})[item.category] || []).includes(subPick.editCategory); }
   drawSubPick('editCategory');
   $('editPrice').value = (item.price || '').replace('.', ',');
   drawEditPhotos(item); $('editPhotos').classList.add('hidden');
+  saleState.edit = { t: item.saleType || 'fisso', u: item.saleUntil || '' }; drawSale('edit');
   $('editPublish').classList.toggle('hidden', !item.draft);
   $('megaBox').classList.add('hidden'); $('megaMsg').textContent = item.megaphone ? '📣 Megafono chiesto il ' + item.megaphone.split('-').reverse().join('/') + '.' : '';
   $('megaCatName').textContent = (window.RIBELLO_CAT[item.category] || [])[1] || 'questa categoria';
@@ -2291,7 +2317,7 @@ $('editSaveButton').addEventListener('click', () => {
   const item = list.find(x => x.id === editingId);
   if (!item) return backFromEdit();
   Object.assign(item, { title: title, author: $('editAuthor').value.trim(), box: $('editBox').value.trim() || item.box,
-                        category: $('editCategory').value, sub: subFull('editCategory'), condition: $('editCondition').value, price: price });
+                        category: $('editCategory').value, sub: subFull('editCategory'), condition: $('editCondition').value, price: price, saleType: saleOf('edit').saleType || '', saleUntil: saleOf('edit').saleUntil || '' });
   saveList(list);
   backFromEdit();
   showMessage('Modifiche salvate: ' + title);
@@ -2374,7 +2400,7 @@ async function syncNow() {
   try {
     const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', saleType: x.saleType || '', saleUntil: x.saleUntil || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + s.code, { method: 'PUT',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s.secret },
       body: JSON.stringify({ name: s.name, markets: s.markets || [], whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
@@ -2611,7 +2637,7 @@ async function goOnline(auto) {
   try {
     const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
       isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+      dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', saleType: x.saleType || '', saleUntil: x.saleUntil || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
     const r = await fetch(API + '/catalog/' + code, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + secret },
       body: JSON.stringify({ name: s.name, markets: s.markets, whatsapp: s.whatsapp || '', telegram: s.telegram || '', passion: s.passion || '', town: s.town || '', kind: s.kind || 'privato', ships: !!s.ships, appraise: !!s.appraise,
         stallPhotos: s.stallPhotos || [], avatar: s.avatar || '', clears: !!s.clears, clearArea: s.clearArea || '', clearFir: !!s.clearFir, items }) });
@@ -2709,7 +2735,7 @@ $('publishButton').addEventListener('click', async () => {
   const secret = s.secret || newSecret();
   const items = loadList().filter(x => !x.draft).map(x => ({ id: x.id, title: x.title, author: x.author, genre: x.genre, publisher: x.publisher,
     isbn: x.isbn, year: x.year, category: x.category || 'libri', condition: x.condition, price: x.price, cover: x.cover, back: x.back, defect: x.defect,
-    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
+    dims: x.dims || null, pics: x.pics || 0, until: x.until || '', format: x.format || '', sub: x.sub || '', saleType: x.saleType || '', saleUntil: x.saleUntil || '', series: x.series || '', lot: x.lot || [], lotOf: x.lotOf || [] }));
   $('publishButton').disabled = true;
   $('publishResult').textContent = 'Pubblico ' + items.length + (items.length === 1 ? ' articolo…' : ' articoli…');
   try {
@@ -2753,7 +2779,40 @@ function clean(t) {
 // the category menus (upload and edit) come from the same list
 document.querySelectorAll('#category, #editCategory, #objCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
 // sub-categories under the category (Monete, Quadri, Vinili…): one, optional; tap again to remove
+// «Come lo vendi»: under each price. Fixed price (default), Offerta libera or Asta until a date, Regalo (price 0)
+const SALE = [['fisso', 'Prezzo fisso'], ['offerta', 'Offerta libera'], ['asta', 'Asta'], ['regalo', 'Regalo']];
+const PRICE_OF = { obj: 'objPrice', det: 'price', edit: 'editPrice' };
+const saleState = { obj: { t: 'fisso', u: '' }, det: { t: 'fisso', u: '' }, edit: { t: 'fisso', u: '' } };
+const inDays = n => { const d = new Date(Date.now() + n * 86400000); return d.toISOString().slice(0, 10); };
+// on the item sheet: «12 €», «Regalo», «Offerta libera · fino al 24/12», «Asta da 10 € · chiude il 24/12»
+function saleText(b) {
+  const pr = b.price != null && b.price !== '' && Number(b.price) > 0 ? esc(String(b.price).replace('.', ',')) + ' €' : '';
+  const till = b.saleUntil ? esc(b.saleUntil.split('-').reverse().slice(0, 2).join('/')) : '';
+  if (b.saleType === 'regalo') return 'Regalo';
+  if (b.saleType === 'offerta') return 'Offerta libera' + (pr ? ' da ' + pr : '') + (till ? '<br><span style="font-size:13px;font-weight:400">fino al ' + till + '</span>' : '');
+  if (b.saleType === 'asta') return 'Asta' + (pr ? ' da ' + pr : '') + (till ? '<br><span style="font-size:13px;font-weight:400">chiude il ' + till + '</span>' : '');
+  return pr;
+}
+function drawSale(k) {
+  const box = document.querySelector('.salerow[data-sale="' + k + '"]'); if (!box) return;
+  const st = saleState[k], dated = st.t === 'offerta' || st.t === 'asta';
+  if (dated && !st.u) st.u = inDays(7);
+  box.innerHTML = '<label style="margin:0 0 4px">Come lo vendi</label><div class="chips">' + SALE.map(([v, n]) => '<button type="button" data-salet="' + v + '"' + (st.t === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+    (dated ? '<div class="until"><span>' + (st.t === 'asta' ? 'L\'asta chiude il' : 'Offerte fino al') + '</span><input type="date" data-saleu value="' + st.u + '" min="' + inDays(1) + '"></div>' +
+      '<p class="step" style="margin:4px 0 0">' + (st.t === 'asta' ? 'Il prezzo scritto sopra è la base d\'asta: vince l\'offerta più alta.' : 'Il prezzo è facoltativo: chi compra propone, tu scegli alla data.') + '</p>' : '');
+  const pr = $(PRICE_OF[k]);
+  if (st.t === 'regalo') { pr.value = '0'; pr.disabled = true; } else if (pr.disabled) { pr.disabled = false; if (pr.value === '0') pr.value = ''; }
+}
+document.querySelectorAll('.salerow').forEach(box => {
+  const k = box.dataset.sale;
+  box.addEventListener('click', e => { const b = e.target.closest('[data-salet]'); if (!b) return; saleState[k].t = b.dataset.salet; drawSale(k); });
+  box.addEventListener('change', e => { if (e.target.matches('[data-saleu]')) saleState[k].u = e.target.value; });
+  drawSale(k);
+});
+const saleOf = k => saleState[k].t === 'fisso' ? {} : { saleType: saleState[k].t, saleUntil: saleState[k].t === 'regalo' ? '' : saleState[k].u };
+function resetSale(k) { saleState[k] = { t: 'fisso', u: '' }; drawSale(k); }
 const subPick = { objCategory: '', editCategory: '' };
+const subCustom = { objCategory: false, editCategory: false };     // the specialty was written by hand
 // clothes: also for whom (Uomo, Donna, Bambino) → «Scarpe · Donna»
 const subFor = { objCategory: {}, editCategory: {} };     // one value per extra row: { per: 'Uomo', stile: 'Vintage' }
 const facetsOf = k => (window.RIBELLO_FACETS || {})[k] || [];
@@ -2781,12 +2840,16 @@ function drawSize() {
 }
 function drawSubPick(selId) {
   const k = $(selId).value, list = (window.RIBELLO_SUBS || {})[k] || [];
-  if (!list.includes(subPick[selId])) subPick[selId] = '';
+  if (!list.includes(subPick[selId]) && !subCustom[selId]) subPick[selId] = '';     // a specialty written by hand («Altro») stays
   const fs = facetsOf(k); subFor[selId] = Object.fromEntries(fs.map(([l, v]) => [l, v.includes((subFor[selId] || {})[l]) ? subFor[selId][l] : '']));
   // a row with a choice shows only that one (tap it again: the row opens again)
   const shownList = subPick[selId] ? [subPick[selId]] : list;
   // three boxes: what (Vestiti, Gonne…) on top; under it «per» on the left and «stile» on the right, each with its title at the left
   $(selId + 'Subs').innerHTML = (shownList.length ? '<div class="cl">' + shownList.map(n => '<button type="button" data-subpick="' + String(n).replace(/"/g, '&quot;') + '"' + (subPick[selId] === n ? ' class="on"' : '') + '>' + String(n).replace(/"/g, '&quot;') + '</button>').join('') + '</div>' : '') +
+    // «Altro»: a specialty not in the list, written by hand
+    (!subPick[selId] && list.length ? '<div class="cl" style="margin-top:6px">' + (subCustom[selId]
+      ? '<input data-subtext placeholder="Scrivi la specialità e premi Invio" style="flex:1;min-width:0;margin:0;padding:6px 10px;font-size:15px">'
+      : '<button type="button" data-subother="1" style="border-style:dashed">Altro…</button>') + '</div>' : '') +
     (fs.length ? '<div class="clrow">' + fs.map(([l, v]) => '<div class="cl"><span class="cll">' + l + '</span>' + (subFor[selId][l] ? [subFor[selId][l]] : v).map(n => '<button type="button" data-subfor="' + l + '|' + n + '"' + (subFor[selId][l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>').join('') + '</div>' : '');
   drawCatGrid(selId);
   if (selId === 'objCategory') drawSize();
@@ -2803,14 +2866,18 @@ $('sizeChips').addEventListener('click', e => { const b = e.target.closest('[dat
   $(box).addEventListener('click', e => {
     const b = e.target.closest('[data-sg]'); if (!b) return;
     const [k, n] = b.dataset.sg.split('|');
-    $(sel).value = k; subPick[sel] = n; if (sel === 'objCategory') { subsClosed = !!n; $('objCategoryGrid').classList.add('hidden'); } drawSubPick(sel); draw();
+    $(sel).value = k; subPick[sel] = n; if (sel === 'objCategory') { subsClosed = !!n; $('objCategoryGrid').classList.add('hidden'); session.cat = k; session.sub = n; try { drawDiscFmt(); } catch (err) {} } drawSubPick(sel); draw();
   });
 });
 ['objCategory', 'editCategory'].forEach(id => {
-  $(id + 'Grid').addEventListener('click', e => { const b = e.target.closest('[data-catpick]'); if (!b) return; $(id).value = b.dataset.catpick; subPick[id] = ''; subFor[id] = {}; if (id === 'objCategory') { $('objCategoryGrid').classList.add('hidden'); subsClosed = false; } drawSubPick(id); });
+  const keep = t => { const v = t.value.trim(); if (v) subPick[id] = v.charAt(0).toUpperCase() + v.slice(1); else subCustom[id] = false; drawSubPick(id); };
+  $(id + 'Subs').addEventListener('keydown', e => { if (e.target.matches('[data-subtext]') && e.key === 'Enter') { e.preventDefault(); keep(e.target); } });
+  $(id + 'Subs').addEventListener('focusout', e => { if (e.target.matches('[data-subtext]')) keep(e.target); });
+  $(id + 'Grid').addEventListener('click', e => { const b = e.target.closest('[data-catpick]'); if (!b) return; $(id).value = b.dataset.catpick; subPick[id] = ''; subFor[id] = {}; subCustom[id] = false; if (id === 'objCategory') { $('objCategoryGrid').classList.add('hidden'); subsClosed = false; } drawSubPick(id); });
   $(id).addEventListener('change', () => { subPick[id] = ''; drawSubPick(id); });
   $(id + 'Subs').addEventListener('click', e => { const f = e.target.closest('[data-subfor]'); if (f) { const [l, n] = f.dataset.subfor.split('|'); subFor[id][l] = subFor[id][l] === n ? '' : n; drawSubPick(id); return; }
-    const b = e.target.closest('[data-subpick]'); if (!b) return; subPick[id] = subPick[id] === b.dataset.subpick ? '' : b.dataset.subpick;
+    if (e.target.closest('[data-subother]')) { subCustom[id] = true; drawSubPick(id); const t = $(id + 'Subs').querySelector('[data-subtext]'); if (t) t.focus(); return; }
+    const b = e.target.closest('[data-subpick]'); if (!b) return; subPick[id] = subPick[id] === b.dataset.subpick ? '' : b.dataset.subpick; if (!subPick[id]) subCustom[id] = false;
     if (id === 'objCategory' && subPick[id]) $('objCategoryGrid').classList.add('hidden');     // specialty chosen: the menu closes, the box shows «Arredamento › Quadri»
     drawSubPick(id); });
   drawSubPick(id);
@@ -3048,7 +3115,7 @@ async function openPublicProfile(code) {
       '<p>' + [b.format, b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
       // price on the left, shipping on the right, same line
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0">' +
-        '<span style="font-size:20px;font-weight:700;color:#c2410c">' + (b.price != null && b.price !== '' ? esc(String(b.price).replace('.', ',')) + ' €' : '') + '</span>' +
+        '<span style="font-size:20px;font-weight:700;color:#c2410c">' + saleText(b) + '</span>' +
         '<span style="font-size:14px;text-align:right">' + (p.ships ? '<strong>Ok spedizione</strong><br><span class="step" style="font-size:11px;margin:0">spese a carico di chi compra</span>' : '<strong>No spedizione</strong>') + '</span></div>' +
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
@@ -3269,7 +3336,15 @@ $('objBack').addEventListener('click', () => { placeObjForm(false); goHome(); })
 $('coverBack').addEventListener('click', () => goHome());
 $('backTop').addEventListener('click', () => goHome());   // «Indietro» at the top: the Vendite menu («rifai la copertina» has its own button)
 // «Ho finito»: what you were doing is not lost, it is kept as a draft
-$('objDone').addEventListener('click', () => { const kept = saveObject(true); placeObjForm(false); goHome(); if (kept) showMessage('Ho tenuto l\'ultimo oggetto come bozza: lo trovi nell\'inventario.'); });
+// «Ho finito»: a complete piece (title, photo, price) is saved for sale; an incomplete one is kept as a draft. Then, for a box, the whole-box offer
+$('objDone').addEventListener('click', () => {
+  const complete = !!$('objTitle').value.trim() && objPhotos.length > 0 && ($('objPrice').value.trim() !== '' || saleState.obj.t !== 'fisso');
+  const hadSomething = !!$('objTitle').value.trim() || objPhotos.length > 0;
+  const kept = hadSomething && saveObject(!complete);
+  placeObjForm(false);
+  if (!(session.mode === 'many' && offerBoxLot())) goHome();
+  if (kept) showMessage(complete ? 'Salvato.' : 'L\'ultimo oggetto era senza prezzo: l\'ho tenuto come bozza, lo trovi nell\'inventario.');
+});
 // words in the recognition that tell the category
 const CAT_HINTS = [
   ['abbigliamento', /cloth|shirt|dress|jacket|coat|jeans|shoe|boot|bag|handbag|hat|scarf|sweater|t-shirt|abbigl|giacca|vestit|scarp|borsa/i],
@@ -3371,6 +3446,8 @@ function toCm(text) {
   return partNumber(t);
 }
 let dictating = false;
+$('noDims').addEventListener('click', () => { ['objW', 'objD', 'objH'].forEach(id => $(id).value = ''); $('dimsBox').classList.add('hidden'); $('dictateMsg').textContent = ''; });
+$('dictate').addEventListener('click', () => $('dimsBox').classList.remove('hidden'));     // the boxes open, then the voice asks
 $('dictate').addEventListener('click', async () => {
   if (dictating) return;
   if (!Rec) { $('dictateMsg').textContent = 'Questo telefono non ascolta la voce qui: scrivi le misure nelle caselle.'; return; }
@@ -3426,12 +3503,12 @@ function saveObject(draft) {
   list.push({ id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10),
     box, isbn: '', title: title || 'Bozza senza titolo', author: details, publisher: '', year: '', genre: '', dims: dims.some(Boolean) ? { w: dims[0], d: dims[1], h: dims[2] } : null,
     category: $('objCategory').value, sub: subFull('objCategory'), condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
-    cover: (objPhotos[0] || {}).thumb || '', back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate(),
+    cover: (objPhotos[0] || {}).thumb || '', back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate(), ...saleOf('obj'),
     ...(draft ? { draft: true } : {}) });
   if (objPhotos.length) savePhotos(list[list.length - 1].id, objPhotos.map(x => x.big));
   if (!saveList(list)) { showMessage('Memoria del telefono piena: scarica l\'elenco e svuota la lista prima di continuare.', true); return false; }
   refreshCount();
-  session.box = box; objSize = '';
+  session.box = box; objSize = ''; resetSale('obj');
   return true;
 }
 $('objSave').addEventListener('click', () => {

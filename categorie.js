@@ -39,7 +39,7 @@ window.RIBELLO_SUBS = {
   fumetti: ['Bonelli', 'Disney', 'Manga', 'Supereroi', 'Albi rari'],
   dischi: ['Vinili', 'CD', 'Musicassette', 'Rock', 'Jazz', 'Classica', 'Italiana'],
   film: ['DVD', 'Blu-ray', 'VHS', 'Locandine'],
-  videogiochi: ['Retro gaming', 'Console', 'Nintendo', 'PlayStation', 'Cartucce'],
+  videogiochi: ['Retro gaming', 'Console', 'Nintendo', 'PlayStation', 'Giochi su cartuccia'],
   giochi: ['Giochi da tavolo', 'Lego', 'Modellismo', 'Trenini', 'Bambole'],
   abbigliamento: ['Vestiti', 'Pantaloni', 'Gonne', 'Magliette', 'Camicie', 'Maglioni', 'Giacche e cappotti', 'Scarpe', 'Borse', 'Accessori'],
   bambini: ['Vestiti', 'Passeggini', 'Giochi', 'Libri per bambini'],

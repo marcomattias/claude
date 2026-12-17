@@ -210,7 +210,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v84)</p>
+  <p class="step">Mercatini (v86)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -384,7 +384,7 @@
   </section>
 
 <div id="sheet"><div class="card" id="sheetCard"></div></div>
-<script src="categorie.js?v=58"></script>
+<script src="categorie.js?v=64"></script>
 <script>
 // --- The markets -------------------------------------------------------------------
 // rule.type 'weekly': every week on rule.weekdays (0 = domenica ... 6 = sabato)
@@ -1503,6 +1503,7 @@ document.getElementById('searchCats').addEventListener('click', e => {
   setSearchCat(!k ? '' : on.includes(k) ? on.filter(x => x !== k).join(',') : on.concat(k).join(','));
   runSearch(document.getElementById('globalSearch').value); document.getElementById('globalSearch').focus();
 });
+let searchTown = '';     // a town from the Home («Il mio comune», «Altra località»)
 let searchSubs = [];     // sub-categories chosen in the Home (monete, vinili…): the article must match one
 // a sub-category matches on the start of its words (vinili ~ vinile, cartoline antiche ~ cartolina)
 const subMatch = (text, sub) => plain(sub).split(/\s+/).every(w => plain(text).includes(w.length > 5 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w));
@@ -1512,7 +1513,8 @@ async function runSearch(q) {
   const info = document.getElementById('searchInfo');
   ['searchMarkets', 'searchSellers', 'searchItems'].forEach(id => document.getElementById(id).innerHTML = '');
   const mname = id => (MARKETS.find(x => x.id === id) || { name: id }).name;
-  const inProv = city => !searchProv || String(city || '').includes('(' + searchProv + ')');
+  const inProv = city => (!searchProv || searchProv.split(',').some(p => String(city || '').includes('(' + p + ')'))) &&     // one province or a list (a region)
+    (!searchTown || plain(city).includes(plain(searchTown)));     // or a town
   // --- Mercatini: by zone and when; the words (if any) in name or town ---
   if (searchTipo === 'mercatini') {
     const now = new Date(), sat = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((6 - now.getDay() + 7) % 7));
@@ -1643,6 +1645,7 @@ function openSearch(q) {
   q = parts[0];
   searchProv = get('prov'); searchWhen = get('quando'); searchGenre = get('genere');
   searchSubs = decodeURIComponent(get('sub')).split(',').map(x => x.trim()).filter(Boolean);
+  searchTown = decodeURIComponent(get('comune'));
   document.querySelectorAll('#genreChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.genere === searchGenre));
   document.querySelectorAll('#provChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.prov === searchProv));
   document.querySelectorAll('#whenChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.quando === searchWhen));
