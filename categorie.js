@@ -1,5 +1,5 @@
 // Ribello: the ONE list of categories, used everywhere (search, uploads, interests in the profile).
-// 18 categories taken from the main ones of eBay, adapted to a flea market. "Altri oggetti" catches the rest.
+// 19 categories taken from the main ones of eBay, adapted to a flea market. "Altri oggetti" catches the rest.
 // [key, emoji, name, short name for the small buttons, words that point to it (for interests and guesses)]
 window.RIBELLO_CATS = [
   ['libri', '📚', 'Libri e riviste', 'Libri', /libr|romanz|letter|giall|poesi|saggi|rivist/],
@@ -18,18 +18,19 @@ window.RIBELLO_CATS = [
   ['antiquariato', '🏺', 'Antiquariato e arte', 'Antiquariato', /antic|antiquar|modernariato|quadr|dipint|stamp|arte\b/],
   ['collezionismo', '🪙', 'Collezionismo (monete, francobolli, figurine)', 'Collezionismo', /collez|monet|francob|figurin|cartolin|numismat/],
   ['gioielli', '💍', 'Gioielli e orologi', 'Gioielli', /gioiell|orolog|anell|collan|bracciale|orecchin/],
+  ['hobby', '🛠️', 'Hobby e fai da te', 'Fai da te', /hobby|fai da te|diy|attrezz|utensil|trapan|cacciavit|bricolage|cucit|uncinett|modellism|giardinagg/],
   ['sport', '🚲', 'Sport, bici e tempo libero', 'Sport', /sport|bici|cicl|\bsci\b|pesca|calcio|tennis|campegg|palestr/],
   ['altro', '📦', 'Altri oggetti', 'Altri oggetti', /$^/]
 ];
 // key -> [emoji, name]; old names of categories still found on older pieces
 window.RIBELLO_CAT = Object.fromEntries(window.RIBELLO_CATS.map(c => [c[0], [c[1], c[2], c[3]]]));
-// the categories in three columns of six (search boxes): reading down each column
+// the categories in three columns of seven (search boxes): reading down each column
 window.RIBELLO_COLUMNS = [
-  ['libri', 'fumetti', 'dischi', 'film', 'videogiochi', 'giochi'],
-  ['antiquariato', 'collezionismo', 'gioielli', 'elettrodomestici', 'elettronica', 'bambini'],
-  ['abbigliamento', 'casa', 'fotografia', 'sport', 'strumenti', 'altro']
+  ['libri', 'fumetti', 'dischi', 'film', 'videogiochi', 'giochi', 'bambini'],
+  ['antiquariato', 'collezionismo', 'gioielli', 'elettrodomestici', 'elettronica', 'fotografia', 'strumenti'],
+  ['abbigliamento', 'casa', 'hobby', 'sport', 'altro']
 ];
-// buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 6 rows)
+// buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 7 rows)
 window.ribelloCatButtons = cls => window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" class="' + cls + '" data-cat="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>').join('');
 
 // sub-categories: chosen under a category (profile «In cosa sei esperto?»; later also search and upload)
@@ -40,7 +41,7 @@ window.RIBELLO_SUBS = {
   film: ['DVD', 'Blu-ray', 'VHS', 'Locandine'],
   videogiochi: ['Retro gaming', 'Console', 'Nintendo', 'PlayStation', 'Cartucce'],
   giochi: ['Giochi da tavolo', 'Lego', 'Modellismo', 'Trenini', 'Bambole'],
-  abbigliamento: ['Vintage', 'Borse', 'Scarpe', 'Accessori', 'Uomo', 'Donna'],
+  abbigliamento: ['Vestiti', 'Pantaloni', 'Gonne', 'Magliette', 'Camicie', 'Maglioni', 'Giacche e cappotti', 'Scarpe', 'Borse', 'Accessori'],
   bambini: ['Vestiti', 'Passeggini', 'Giochi', 'Libri per bambini'],
   casa: ['Modernariato', 'Design', 'Sedie e tavoli', 'Mobili antichi', 'Lampade', 'Ceramiche', 'Quadri', 'Tappeti'],
   elettrodomestici: ['Cucina', 'Macchine da caffè', 'Macchine da cucire', 'Piccoli elettrodomestici'],
@@ -50,6 +51,7 @@ window.RIBELLO_SUBS = {
   antiquariato: ['Mobili antichi', 'Argenteria', 'Dipinti', 'Stampe', 'Orologi'],
   collezionismo: ['Monete', 'Francobolli', 'Figurine', 'Cartoline antiche', 'Banconote', 'Militaria'],
   gioielli: ['Orologi', 'Bigiotteria', 'Oro e argento', 'Vintage'],
+  hobby: ['Attrezzi', 'Utensili elettrici', 'Giardinaggio', 'Cucito e maglia', 'Modellismo', 'Bricolage'],
   sport: ['Bici', 'Calcio', 'Montagna', 'Pesca', 'Palestra']
 };
 
@@ -75,3 +77,10 @@ window.ribelloSuggest = text => {
   const exact = out.filter(x => Number.isInteger(x[2]) || x[2] % 1 === 0.5);
   return (exact.length ? exact : out).sort((a, b) => a[2] - b[2]).slice(0, 4).map(x => [x[0], x[1]]);
 };
+
+// more choices for some categories, each one its own row and all usable together: Scarpe + Uomo + Vintage
+// (in searches each row counts on its own: Scarpe AND Uomo AND Vintage)
+window.RIBELLO_FACETS = { abbigliamento: [['per', ['Uomo', 'Donna', 'Bambino']], ['stile', ['Vintage', 'Elegante', 'Sportivo', 'Casual']]] };
+window.RIBELLO_FOR = Object.fromEntries(Object.entries(window.RIBELLO_FACETS).map(([k, f]) => [k, f.flatMap(x => x[1])]));   // all the extra words of a category
+// the specialties of a category, then each extra row with its title: ['Vestiti', …, '|per', 'Uomo', …, '|stile', 'Vintage', …]
+window.ribelloSubList = k => ((window.RIBELLO_SUBS || {})[k] || []).concat(...((window.RIBELLO_FACETS || {})[k] || []).map(([l, v]) => ['|' + l].concat(v)));

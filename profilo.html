@@ -66,7 +66,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v28)</p>
+<p class="step">Il mio Ribello (v30)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -142,7 +142,7 @@
   <div id="mkResults"></div>
   <strong style="display:block;margin-top:14px">In cosa sei esperto?</strong>
   <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
-  <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
+  <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
   <div id="subs" class="hidden"></div>     <!-- the sub-categories of the chosen categories (monete, francobolli…) -->
   <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
   <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
@@ -173,7 +173,7 @@
     <label class="flabel">Di cosa hai tanti pezzi?</label>
     <!-- same as «In cosa sei esperto?»: a box; tap it and the categories open, then their sub-categories -->
     <button type="button" class="finput" id="stockBox" style="text-align:left;margin-top:2px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
-    <div id="stockGrid" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
+    <div id="stockGrid" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
     <div id="stockSubs" class="hidden"></div>
   </div>
   <label class="flabel sw" for="pClears" style="display:none">Fai sgomberi?
@@ -191,7 +191,7 @@
   <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
-<script src="categorie.js?v=53"></script>
+<script src="categorie.js?v=58"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
@@ -262,7 +262,7 @@ function drawLikes() {
   const subOther = mySubOther();
   $('subs').innerHTML = on.filter(k => (RIBELLO_SUBS || {})[k]).map(k =>
     '<div class="subrow">' + '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
-    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (subs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') +
+    ribelloSubList(k).map(n => n[0] === '|' ? '<span style="width:100%;font-size:12px;color:#6d28d9;margin-top:2px">' + n.slice(1) + '</span>' : ('<button type="button" class="like' + (subs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>')).join('') +
     // «Altro» for each category: a little box to write a specialty that is not in the list
     '<button type="button" class="like other' + (k in subOther ? ' on' : '') + '" data-subother="' + k + '" style="padding:5px 9px;font-size:13px">Altro</button></div>' +
     (k in subOther ? '<input class="finput" data-subtext="' + k + '" maxlength="60" placeholder="Scrivi la specialità" value="' + esc(subOther[k]) + '" style="margin-top:6px;padding:7px 10px">' : '') + '</div>').join('');
@@ -351,7 +351,7 @@ function drawStock() {
   $('stockGrid').innerHTML = RIBELLO_COLUMNS.flat().filter(k => k !== 'altro').map(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
   $('stockSubs').innerHTML = myStock.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
     '<div class="subrow"><p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
-    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (myStockSubs.includes(k + ':' + n) ? ' on' : '') + '" data-stocksub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') + '</div></div>').join('');
+    ribelloSubList(k).map(n => n[0] === '|' ? '<span style="width:100%;font-size:12px;color:#6d28d9;margin-top:2px">' + n.slice(1) + '</span>' : ('<button type="button" class="like' + (myStockSubs.includes(k + ':' + n) ? ' on' : '') + '" data-stocksub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>')).join('') + '</div></div>').join('');
   $('stockSubs').classList.toggle('hidden', $('stockGrid').classList.contains('hidden'));
   const names = myStock.flatMap(k => { const ss = myStockSubs.filter(x => x.startsWith(k + ':')).map(x => x.split(':')[1]); return ss.length ? ss : [RIBELLO_CAT[k][2]]; });
   $('stockBox').textContent = names.length ? names.join(', ') : 'Tocca per scegliere le categorie';

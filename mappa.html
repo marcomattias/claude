@@ -210,7 +210,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v81)</p>
+  <p class="step">Mercatini (v83)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -269,7 +269,7 @@
     <p id="catsLabel" class="step" style="display:none;margin:0 0 4px">Esperti in:</p>
     <div id="searchCats" style="margin:0 0 8px">
       <button type="button" class="fchip on" data-cat="" style="display:block;margin:0 auto 6px;padding:6px 22px">Tutto</button>
-      <div id="catGrid" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px"></div>
+      <div id="catGrid" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px"></div>
     </div>
     </div>
     <!-- furniture: the sizes you need (the sellers write them when they upload), in cm; empty = any -->
@@ -384,7 +384,7 @@
   </section>
 
 <div id="sheet"><div class="card" id="sheetCard"></div></div>
-<script src="categorie.js?v=53"></script>
+<script src="categorie.js?v=58"></script>
 <script>
 // --- The markets -------------------------------------------------------------------
 // rule.type 'weekly': every week on rule.weekdays (0 = domenica ... 6 = sabato)
@@ -1547,7 +1547,10 @@ async function runSearch(q) {
   const hits = [];
   sellers.filter(sellerNear).forEach(s => s.items.forEach(b => {
     const txt = [b.title, b.author, b.genre, b.isbn, b.format, b.sub, b.kind, b.notes, b.note, (CATS[b.category] || [])[1]].join(' ');
-    if (inCat(b) && (!words.length || matchesAll(txt, words)) && (!searchSubs.length || searchSubs.some(x => subMatch(txt, x)))) hits.push([s, b]);
+    // the chosen words split by row: specialties (Scarpe), for whom (Uomo), style (Vintage): one of each row must match
+    const rows = [searchSubs.filter(x => !Object.values(window.RIBELLO_FACETS || {}).flat().some(f => f[1].includes(x)))]
+      .concat(Object.values(window.RIBELLO_FACETS || {}).flat().map(f => searchSubs.filter(x => f[1].includes(x)))).filter(r => r.length);
+    if (inCat(b) && (!words.length || matchesAll(txt, words)) && rows.every(r => r.some(x => subMatch(txt, x)))) hits.push([s, b]);
   }));
   info.textContent = hits.length ? hits.length + (hits.length === 1 ? ' articolo trovato' : ' articoli trovati') : 'nessun articolo trovato';
   document.getElementById('searchItems').innerHTML = hits.slice(0, 100).map(([s, b]) =>

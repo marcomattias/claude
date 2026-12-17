@@ -36,7 +36,7 @@
 <!-- back one step (where you came from) and, apart, the Home -->
 <p style="margin:0 0 8px;display:flex;gap:18px"><a class="linkbtn" href="./" onclick="if (history.length > 1) { history.back(); return false; }">&larr; Indietro</a><a class="linkbtn" href="./">Home</a></p>
 <h1>Acquisti</h1>
-<p class="step">Acquisti (v11) · tutto quello che fai da compratore</p>
+<p class="step">Acquisti (v13) · tutto quello che fai da compratore</p>
 
 <div class="box">
   <h2>❤️ La mia lista</h2>
@@ -52,7 +52,7 @@
   <div id="saveMore" class="hidden">
     <div id="cats" style="margin-top:10px">
       <button type="button" class="cat" data-cat="tutto" style="display:block;margin:0 auto 6px;padding:6px 22px">Tutto</button>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px" id="catGrid"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px" id="catGrid"></div>
     </div>
     <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
   </div>
@@ -69,7 +69,7 @@
   <p>Qui troverai le offerte e gli ordini che fai ai venditori, con le loro risposte.</p>
 </div>
 
-<script src="categorie.js?v=53"></script>
+<script src="categorie.js?v=58"></script>
 <script>
 // «Ricevi le novità di Ribello»: kept with the seller details (sent to the server at the next save of the profile)
 (() => {
