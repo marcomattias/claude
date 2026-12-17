@@ -210,7 +210,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v83)</p>
+  <p class="step">Mercatini (v84)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -1544,8 +1544,13 @@ async function runSearch(q) {
   }
   // --- Articoli: the categories, the words in title, author, genre, code ---
   if (!words.length && !searchSubs.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere.'; return; }
+  // where and when (from the Home): the seller goes to a market of that zone, open in those days
+  const nowA = new Date(), satA = new Date(nowA.getFullYear(), nowA.getMonth(), nowA.getDate() + ((6 - nowA.getDay() + 7) % 7));
+  const untilA = searchWhen === 'weekend' ? new Date(satA.getFullYear(), satA.getMonth(), satA.getDate() + 1) : searchWhen === '30' ? new Date(nowA.getTime() + 30 * 86400000) : null;
+  const sellerWhere = s => (!searchProv && !untilA) || (s.markets || []).some(id => { const m = MARKETS.find(x => x.id === id); if (!m || !inProv(m.city)) return false;
+    if (!untilA) return true; const n = nextOpening(m); return !!(n && n.date <= untilA); });
   const hits = [];
-  sellers.filter(sellerNear).forEach(s => s.items.forEach(b => {
+  sellers.filter(sellerNear).filter(sellerWhere).forEach(s => s.items.forEach(b => {
     const txt = [b.title, b.author, b.genre, b.isbn, b.format, b.sub, b.kind, b.notes, b.note, (CATS[b.category] || [])[1]].join(' ');
     // the chosen words split by row: specialties (Scarpe), for whom (Uomo), style (Vintage): one of each row must match
     const rows = [searchSubs.filter(x => !Object.values(window.RIBELLO_FACETS || {}).flat().some(f => f[1].includes(x)))]

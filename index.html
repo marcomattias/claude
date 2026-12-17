@@ -66,6 +66,10 @@
   .counter.open .ftabs button.on::before { height: 16px; }
   .ftabs button span { position: relative; z-index: 1; display: inline-block; background: #fff; color: var(--c); font-size: 15px; font-weight: 800; padding: 3px 9px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: font-size .35s; }
   .counter.open .ftabs button.on span { font-size: 19px; box-shadow: none; background: transparent; }
+  /* articles with a category chosen: the Mercatini awning rolls up too (where and when), the two stay open together */
+  .counter.open .ftabs button.also { opacity: 1; z-index: 1; overflow: hidden; border-bottom-color: transparent; border-radius: 48px 48px 0 0; background: linear-gradient(#fff 30%, var(--t)); }
+  .counter.open .ftabs button.also::before { height: 16px; }
+  .counter.open .ftabs button.also span { font-size: 17px; box-shadow: none; background: transparent; }
   /* on arrival the awnings lift a little, one after the other: they can be opened */
   .counter:not(.open) .ftabs button::before { animation: awningPeek 1.1s ease-in-out backwards; }
   .counter:not(.open) .ftabs button:nth-child(2)::before { animation-delay: .25s; } .counter:not(.open) .ftabs button:nth-child(3)::before { animation-delay: .5s; }
@@ -84,6 +88,8 @@
   .suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
   .suggest:empty { display: none; }
   .suggest button { padding: 5px 10px; border-radius: 999px; border: 1px dashed #7c3aed; background: #f5f3ff; color: #5b21b6; font-size: 13px; font-family: inherit; cursor: pointer; }
+  #homeCats.collapse .like:not(.on) { display: none; }     /* only the chosen category stays */
+  #homeCats.collapse { grid-template-rows: none !important; grid-auto-flow: row !important; }
 </style>
 </head>
 <body>
@@ -101,7 +107,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v55)</p>
+<p class="step">Home (v58)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -113,18 +119,20 @@
     <div id="homeSuggest" class="suggest"></div>     <!-- while you type: «orologi» → Gioielli › Orologi -->
     <button type="button" id="showAllCats" class="hidden" style="margin:8px 0 0;background:none;border:0;color:#c2410c;text-decoration:underline;font-size:14px;padding:0;font-family:inherit">Tutte le categorie ▾</button>
     <div id="genreRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0"><button type="button" class="like on" data-genere="">Tutti i generi</button><button type="button" class="like" data-genere="usato">Usato</button><button type="button" class="like" data-genere="antiquariato">Antiquariato</button><button type="button" class="like" data-genere="collezionismo">Collezionismo</button><button type="button" class="like" data-genere="vintage">Vintage e modernariato</button><button type="button" class="like" data-genere="artigianato">Artigianato</button><button type="button" class="like" data-genere="hobbistica">Hobbistica</button></div>
-    <div id="zoneRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
-      <button type="button" class="like on" data-prov="">Tutte le zone</button><button type="button" class="like" data-prov="PG">Perugia</button><button type="button" class="like" data-prov="TR">Terni</button><button type="button" class="like" data-prov="AR">Arezzo</button>
-    </div>
-    <div id="whenRow" class="hidden" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0">
-      <button type="button" class="like on" data-quando="">Sempre</button><button type="button" class="like" data-quando="weekend">Questo weekend</button><button type="button" class="like" data-quando="30">Prossimi 30 giorni</button>
-    </div>
     <div id="expertLabel" class="hidden" style="margin:12px 0 0"><p class="step" style="margin:0 0 6px">Categoria:</p><button type="button" class="like on" id="expAll">Tutte le categorie</button></div>
     <div id="homeCatsBox">
       <div style="height:10px"></div>
       <!-- three columns of six -->
       <div id="homeCats" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px"></div>
       <div id="homeSubs"></div>     <!-- the sub-categories of the chosen categories, like in the profile -->
+    </div>
+    <!-- where and when: for articles too (the sellers who go to the markets of that zone, in those days) -->
+    <p id="whereLabel" class="step" style="margin:12px 0 0;font-weight:700">Dove e quando:</p>
+    <div id="zoneRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">
+      <button type="button" class="like on" data-prov="">Tutte le zone</button><button type="button" class="like" data-prov="PG">Perugia</button><button type="button" class="like" data-prov="TR">Terni</button><button type="button" class="like" data-prov="AR">Arezzo</button>
+    </div>
+    <div id="whenRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0">
+      <button type="button" class="like on" data-quando="">Sempre</button><button type="button" class="like" data-quando="weekend">Questo weekend</button><button type="button" class="like" data-quando="30">Prossimi 30 giorni</button>
     </div>
     <p id="catMsg" style="margin:14px 0 0;color:#b91c1c;font-weight:700;font-size:17px"></p>
     <div id="homeFoot" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0 12px"><button type="button" class="like" id="homeAll" data-cat="tutto" style="padding:6px 22px">Tutto</button><button type="submit" class="donebtn">Cerca</button></div>
@@ -178,12 +186,27 @@ const pickCat = e => {
   document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
   $('expAll').classList.toggle('on', !next.length);
   if (homeTipo === 'articoli') $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli';
-  homeSubs = homeSubs.filter(x => next.includes(x.split(':')[0])); drawHomeSubs();
+  homeSubs = homeSubs.filter(x => next.includes(x.split(':')[0])); allCatsOpen = false; drawHomeSubs(); drawWhere();
   // close the phone keyboard, so the categories and their sub-categories are not covered
   $('q').blur();
   if (k !== 'tutto' && next.includes(k) && $('homeSubs').lastElementChild) $('homeSubs').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 // suggestions while typing: tap «Gioielli › Orologi» and the category and its sub-category are chosen
+// «Dove e quando» for articles: it opens once a category is chosen, and the Mercatini awning rolls up with it
+function drawWhere() {
+  // articles: «Dove e quando» and the Mercatini awning come after the specialty (or at once for a category without specialties)
+  const cats = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
+  const ready = homeCat === 'tutto' || homeSubs.length > 0 || (cats.length > 0 && cats.every(k => !(window.RIBELLO_SUBS || {})[k]));
+  const art = homeTipo === 'articoli', show = !art || ready;
+  $('whereLabel').classList.toggle('hidden', !art || !ready);
+  $('zoneRow').classList.toggle('hidden', !show);
+  $('whenRow').classList.toggle('hidden', homeTipo === 'espositori' || !show);
+  document.querySelector('#homeTabs [data-tipo=mercatini]').classList.toggle('also', art && ready);
+  // a category chosen: the grid shrinks to it (its specialties under it); «Tutte le categorie ▾» opens it again
+  const shrink = art && cats.length > 0 && !allCatsOpen;
+  $('homeCats').classList.toggle('collapse', shrink);
+  if (shrink) $('showAllCats').classList.remove('hidden');
+}
 let allCatsOpen = false;     // «Tutte le categorie»: the grid opened by hand while suggestions are shown
 function drawHomeSuggest() {
   const sg = homeTipo === 'articoli' && window.ribelloSuggest ? ribelloSuggest($('q').value) : [];
@@ -196,7 +219,7 @@ function drawHomeSuggest() {
   $('showAllCats').classList.toggle('hidden', !shrink);
 }
 $('showAllCats').addEventListener('mousedown', e => e.preventDefault());
-$('showAllCats').addEventListener('click', () => { allCatsOpen = true; drawHomeSuggest(); });
+$('showAllCats').addEventListener('click', () => { allCatsOpen = true; drawHomeSuggest(); drawWhere(); $('showAllCats').classList.add('hidden'); });
 $('q').addEventListener('input', () => { if (!$('q').value.trim()) allCatsOpen = false; drawHomeSuggest(); });
 $('homeSuggest').addEventListener('mousedown', e => e.preventDefault());
 $('homeSuggest').addEventListener('click', e => {
@@ -207,7 +230,7 @@ $('homeSuggest').addEventListener('click', e => {
   homeCat = on.join(','); $('catMsg').textContent = '';
   document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', on.includes(x.dataset.cat)));
   if (n && !homeSubs.includes(k + ':' + n)) homeSubs.push(k + ':' + n);
-  drawHomeSubs(); drawHomeSuggest();
+  drawHomeSubs(); drawHomeSuggest(); drawWhere();
 });
 // sub-categories: one row under the grid for each chosen category (monete, francobolli…)
 let homeSubs = [];
@@ -221,7 +244,7 @@ $('homeSubs').addEventListener('mousedown', e => e.preventDefault());
 $('homeSubs').addEventListener('click', e => {
   const b = e.target.closest('[data-sub]'); if (!b) return;
   const v = b.dataset.sub; homeSubs = homeSubs.includes(v) ? homeSubs.filter(x => x !== v) : homeSubs.concat(v);
-  drawHomeSubs();
+  drawHomeSubs(); drawWhere();
 });
 // tapping a category (or «Tutto» next to Cerca) keeps the box open
 // exhibitors: «Tutte le categorie» until you pick some
@@ -233,8 +256,9 @@ let homeTipo = 'articoli', homeProv = '', homeWhen = '', homeGenre = '';
 function drawTipo() {
   document.querySelectorAll('#homeTabs button').forEach(b => b.classList.toggle('on', b.dataset.tipo === homeTipo));
   $('searchForm').dataset.tipo = homeTipo;
-  $('zoneRow').classList.toggle('hidden', homeTipo === 'articoli');
-  $('whenRow').classList.toggle('hidden', homeTipo !== 'mercatini');
+  $('zoneRow').classList.toggle('hidden', false);
+  $('whenRow').classList.toggle('hidden', homeTipo === 'espositori');
+  drawWhere();
   $('genreRow').classList.toggle('hidden', homeTipo !== 'mercatini');
   $('homeCatsBox').classList.toggle('hidden', homeTipo === 'mercatini');
   $('expertLabel').classList.toggle('hidden', homeTipo !== 'espositori');
@@ -267,7 +291,7 @@ $('searchForm').addEventListener('submit', e => {
   if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
   if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : ''); return; }
   if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // articles: first the category
-  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '');
+  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '') + (homeProv ? '&prov=' + homeProv : '') + (homeWhen ? '&quando=' + homeWhen : '');
 });
 // the Organizzatore button only on phones where the organizer key was entered once
 try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}
@@ -427,6 +451,7 @@ $('fbSend').addEventListener('click', async () => {
 });
 // the awning of the chosen tab rolls up only while the options are open (on arrival all are closed)
 new MutationObserver(() => $('searchForm').classList.toggle('open', !$('searchMore').classList.contains('hidden'))).observe($('searchMore'), { attributes: true, attributeFilter: ['class'] });
+drawWhere();     // on arrival: articles without a category, so «Dove e quando» waits
 </script>
 </body>
 </html>

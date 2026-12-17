@@ -233,11 +233,20 @@
   #kindSubs button.on { border-color: #7c3aed; background: #7c3aed; color: #fff; }
   .subfor { width: 100%; font-size: 12px; color: #6d28d9; margin: 4px 0 0; text-align: center; }
   .subpick .subfor { text-align: left; }
+  /* specialty boxes: «what» on top, «per» left and «stile» right under it */
+  .subpick, #kindSubs { display: block; }
+  .subpick:empty { display: none; }
+  #kindSubs.hidden { display: none; }
+  .cl { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: center; border: 1px solid #ddd6fe; border-radius: 12px; padding: 6px; background: #faf8ff; }
+  .clrow { display: flex; gap: 6px; margin-top: 6px; }
+  .clrow .cl { flex: 1; justify-content: flex-start; }
+  .cll { font-size: 12px; font-weight: 700; color: #6d28d9; margin-right: 2px; }
+  .cl button { margin: 0; }
 </style>
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v158) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v160) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -676,7 +685,9 @@ const KINDS = { libri: { barcode: true, cat: 'libri', hint: 'Per ogni libro: cop
 const kindOf = () => KINDS[session.mode === 'single' ? 'single' : session.kind] || KINDS.altro;
 // a box of pieces: the category chosen on the camera page (all 18), else the one of the kind
 const CAT_KIND = { libri: 'libri', fumetti: 'libri', dischi: 'dischi', abbigliamento: 'abbigliamento' };
-const catOf = () => (session.mode === 'many' && session.cat) || kindOf().cat;
+const catOf = () => session.cat || kindOf().cat;     // the category chosen above the camera (big objects too), else the one of the kind
+// the photo shape that suits the category: clothes, instruments, fridges tall; bikes and sport wide; the rest square (still changeable)
+const catShape = () => ({ abbigliamento: '0.75', strumenti: '0.75', sport: '1.333', elettrodomestici: '0.75' })[catOf()] || '1';
 const MAX_PHOTOS = 5;
 // sharp photos stay on the phone (IndexedDB) until they are published
 let dbp = null;
@@ -763,7 +774,7 @@ function newBook() {
   show('screenCover');
   if (kindOf().barcode) { placeObjForm(false); $('coverStep').textContent = 'Foto 1 di 2'; openCamera('coverCam', 'cover'); }
   else { fullPhotos = []; fullVision = null; $('coverStep').textContent = 'Foto';
-    try { localStorage.setItem('ribello.shotShape', '1'); } catch (e) {}     // every new object starts square
+    try { localStorage.setItem('ribello.shotShape', catShape()); } catch (e) {}     // every new object starts with the shape of its category
     placeObjForm(session.mode === 'single');
     openCamera('coverCam', 'full'); }
 }
@@ -775,7 +786,7 @@ function placeObjForm(underCamera) {
     objPhotos = fullPhotos;
     ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = '');
     $('objPrice').value = session.basePrice || ''; $('objBox').value = session.box || '';
-    $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = session.mode === 'many' ? (session.sub || '') : ''; subFor.objCategory = session.mode === 'many' ? Object.assign({}, session.subFor || {}) : {}; subsClosed = !!subPick.objCategory; drawSubPick('objCategory');
+    $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = session.sub || ''; subFor.objCategory = Object.assign({}, session.subFor || {}); subsClosed = !!subPick.objCategory; drawSubPick('objCategory');
     $('measures').classList.add('big');
     $('dictateMsg').textContent = '';
     $('objGuess').textContent = '';
@@ -911,6 +922,7 @@ $('startMany').addEventListener('click', () => { openAdd(); $('chooseMany').clic
 $('addBack').addEventListener('click', () => show('screenStart'));
 $('chooseSingle').addEventListener('click', () => {
   Object.assign(session, { mode: 'single', kind: '', box: '', basePrice: '', rec: readRec() });
+  try { session.cat = localStorage.getItem('ribello.lastBigCat') || 'casa'; session.sub = ''; session.subFor = {}; } catch (e) { session.cat = 'casa'; }
   newBook();
 });
 $('chooseMany').addEventListener('click', () => {
@@ -1020,13 +1032,14 @@ function discFmt() { try { const f = localStorage.getItem('ribello.discFmt'); re
 let kindOpen = false;     // the category bar on the camera page: closed (only the chosen one) or open (all 18)
 function drawDiscFmt() {
   // more pieces (a box): what they are is chosen right here, on the camera page, before the first photo of each piece
-  const kindOn = session.mode === 'many' && (camStep === 'cover' || (camStep === 'full' && !fullPhotos.length));
+  // the categories above the camera: boxes of pieces and big objects too (before the first photo of each piece)
+  const kindOn = (session.mode === 'many' || session.mode === 'single') && (camStep === 'cover' || (camStep === 'full' && !fullPhotos.length));
   // the specialties of the chosen category (not books and music: they keep their own rows)
   const subList = kindOn && !kindOpen && !['libri', 'fumetti', 'dischi'].includes(catOf()) ? ((window.RIBELLO_SUBS || {})[catOf()] || []) : [];
   $('kindSubs').classList.toggle('hidden', !subList.length);
   const fsK = subList.length ? facetsOf(catOf()) : []; session.subFor = session.subFor || {};
-  $('kindSubs').innerHTML = subList.map(n => '<button type="button" data-kindsub="' + n.replace(/"/g, '&quot;') + '"' + (session.sub === n ? ' class="on"' : '') + '>' + n + '</button>').join('') +
-    fsK.map(([l, v]) => '<span class="subfor">' + l + '</span>' + v.map(n => '<button type="button" data-kindfor="' + l + '|' + n + '"' + (session.subFor[l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('')).join('');
+  $('kindSubs').innerHTML = (subList.length ? '<div class="cl">' + (session.sub && subList.includes(session.sub) ? [session.sub] : subList).map(n => '<button type="button" data-kindsub="' + n.replace(/"/g, '&quot;') + '"' + (session.sub === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' : '') +
+    (fsK.length ? '<div class="clrow">' + fsK.map(([l, v]) => '<div class="cl"><span class="cll">' + l + '</span>' + (session.subFor[l] ? [session.subFor[l]] : v).map(n => '<button type="button" data-kindfor="' + l + '|' + n + '"' + (session.subFor[l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>').join('') + '</div>' : '');
   $('kindBar').classList.toggle('hidden', !kindOn);
   // closed: only the chosen category («Libri ▾»); tap it and the 18 open, choose one and they close again
   $('kindBar').classList.toggle('closed', !kindOpen);
@@ -1095,12 +1108,16 @@ function discCrop() {
 const SUB_KIND = { 'collezionismo:Monete': 'monete', 'collezionismo:Cartoline antiche': 'cartoline' };
 $('kindSubs').addEventListener('click', e => {
   const f = e.target.closest('[data-kindfor]');
-  if (f) { const [l, n] = f.dataset.kindfor.split('|'); session.subFor = session.subFor || {}; session.subFor[l] = session.subFor[l] === n ? '' : n; try { localStorage.setItem('ribello.lastFor', JSON.stringify(session.subFor)); } catch (err) {} drawDiscFmt(); return; }
+  if (f) { const [l, n] = f.dataset.kindfor.split('|'); session.subFor = session.subFor || {}; session.subFor[l] = session.subFor[l] === n ? '' : n; try { localStorage.setItem('ribello.lastFor', JSON.stringify(session.subFor)); } catch (err) {}
+    if (session.mode === 'single') { subFor.objCategory = Object.assign({}, session.subFor); drawSubPick('objCategory'); } drawDiscFmt(); return; }
   const b = e.target.closest('[data-kindsub]'); if (!b) return;
   session.sub = session.sub === b.dataset.kindsub ? '' : b.dataset.kindsub;
   const kind = SUB_KIND[catOf() + ':' + session.sub] || CAT_KIND[catOf()] || 'altro';
   try { localStorage.setItem('ribello.lastSub', session.sub); } catch (err) {}
-  if (kind !== session.kind) { session.kind = kind; newBook(); } else drawDiscFmt();
+  if (session.mode !== 'single' && kind !== session.kind) { session.kind = kind; newBook(); return; }
+  // big objects: the form under the camera takes the specialty at once
+  if (session.mode === 'single') { subPick.objCategory = session.sub || ''; drawSubPick('objCategory'); }
+  drawDiscFmt();
 });
 $('kindBar').addEventListener('click', e => {
   if (e.target.closest('[data-kindopen]')) { kindOpen = true; drawDiscFmt(); return; }
@@ -1108,14 +1125,13 @@ $('kindBar').addEventListener('click', e => {
   const b = e.target.closest('[data-kindsel]'); if (!b || b.dataset.kindsel === catOf()) return;
   // the category chosen; how the photos are taken comes from it: books and comics (code), music (code, formats), clothes, the rest free photos
   session.cat = b.dataset.kindsel;
-  session.kind = CAT_KIND[session.cat] || 'altro';
+  if (session.mode !== 'single') session.kind = CAT_KIND[session.cat] || 'altro';     // big objects: always free photos
   session.sub = ''; session.subFor = {};
   // the shape of the photo that suits the category (clothes and instruments tall, bikes and sport wide); still changeable
-  const shape = { abbigliamento: '0.75', strumenti: '0.75', sport: '1.333', elettrodomestici: '0.75' }[session.cat] || '1';
-  try { localStorage.setItem('ribello.shotShape', shape); } catch (err) {}
+  try { localStorage.setItem('ribello.shotShape', catShape()); } catch (err) {}
   try { localStorage.setItem('ribello.lastSub', ''); localStorage.setItem('ribello.lastFor', '{}'); } catch (err) {}
   kindOpen = false;
-  try { localStorage.setItem('ribello.lastKind', session.kind); localStorage.setItem('ribello.lastCat', session.cat); } catch (err) {}
+  try { if (session.mode === 'single') localStorage.setItem('ribello.lastBigCat', session.cat); else { localStorage.setItem('ribello.lastKind', session.kind); localStorage.setItem('ribello.lastCat', session.cat); } } catch (err) {}
   drawKinds();
   drawSaveLabel();
   newBook();          // the camera starts again the right way (books and records: cover then back; others: free photos)
@@ -2766,10 +2782,12 @@ function drawSize() {
 function drawSubPick(selId) {
   const k = $(selId).value, list = (window.RIBELLO_SUBS || {})[k] || [];
   if (!list.includes(subPick[selId])) subPick[selId] = '';
-  if (selId === 'objCategory') $('objCategorySubs').classList.toggle('hidden', subsClosed && !!subPick.objCategory);
   const fs = facetsOf(k); subFor[selId] = Object.fromEntries(fs.map(([l, v]) => [l, v.includes((subFor[selId] || {})[l]) ? subFor[selId][l] : '']));
-  $(selId + 'Subs').innerHTML = list.map(n => '<button type="button" data-subpick="' + String(n).replace(/"/g, '&quot;') + '"' + (subPick[selId] === n ? ' class="on"' : '') + '>' + String(n).replace(/"/g, '&quot;') + '</button>').join('') +
-    fs.map(([l, v]) => '<span class="subfor">' + l + '</span>' + v.map(n => '<button type="button" data-subfor="' + l + '|' + n + '"' + (subFor[selId][l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('')).join('');
+  // a row with a choice shows only that one (tap it again: the row opens again)
+  const shownList = subPick[selId] ? [subPick[selId]] : list;
+  // three boxes: what (Vestiti, Gonne…) on top; under it «per» on the left and «stile» on the right, each with its title at the left
+  $(selId + 'Subs').innerHTML = (shownList.length ? '<div class="cl">' + shownList.map(n => '<button type="button" data-subpick="' + String(n).replace(/"/g, '&quot;') + '"' + (subPick[selId] === n ? ' class="on"' : '') + '>' + String(n).replace(/"/g, '&quot;') + '</button>').join('') + '</div>' : '') +
+    (fs.length ? '<div class="clrow">' + fs.map(([l, v]) => '<div class="cl"><span class="cll">' + l + '</span>' + (subFor[selId][l] ? [subFor[selId][l]] : v).map(n => '<button type="button" data-subfor="' + l + '|' + n + '"' + (subFor[selId][l] === n ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>').join('') + '</div>' : '');
   drawCatGrid(selId);
   if (selId === 'objCategory') drawSize();
 }
@@ -2793,7 +2811,7 @@ $('sizeChips').addEventListener('click', e => { const b = e.target.closest('[dat
   $(id).addEventListener('change', () => { subPick[id] = ''; drawSubPick(id); });
   $(id + 'Subs').addEventListener('click', e => { const f = e.target.closest('[data-subfor]'); if (f) { const [l, n] = f.dataset.subfor.split('|'); subFor[id][l] = subFor[id][l] === n ? '' : n; drawSubPick(id); return; }
     const b = e.target.closest('[data-subpick]'); if (!b) return; subPick[id] = subPick[id] === b.dataset.subpick ? '' : b.dataset.subpick;
-    if (id === 'objCategory' && subPick[id]) { $('objCategoryGrid').classList.add('hidden'); subsClosed = true; }     // specialty chosen: the menu closes, the box shows «Arredamento › Quadri»
+    if (id === 'objCategory' && subPick[id]) $('objCategoryGrid').classList.add('hidden');     // specialty chosen: the menu closes, the box shows «Arredamento › Quadri»
     drawSubPick(id); });
   drawSubPick(id);
 });
@@ -3225,7 +3243,7 @@ function openObject(photos, vision) {
   ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = '');
   $('objPrice').value = session.basePrice || '';
   $('objBox').value = session.box || '';
-  $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = session.mode === 'many' ? (session.sub || '') : ''; subFor.objCategory = session.mode === 'many' ? Object.assign({}, session.subFor || {}) : {}; subsClosed = !!subPick.objCategory; drawSubPick('objCategory');
+  $('objCategory').value = catOf(); $('objCondition').value = 'Buono'; subPick.objCategory = session.sub || ''; subFor.objCategory = Object.assign({}, session.subFor || {}); subsClosed = !!subPick.objCategory; drawSubPick('objCategory');
   $('measures').classList.remove('big');
   $('dictateMsg').textContent = '';
   showObjPhotos();
