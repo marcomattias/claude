@@ -54,7 +54,10 @@
   #bTable .nc { width: 28px; text-align: center; padding-left: 2px; padding-right: 2px; }
   #bTable .who { width: 38%; }
   #bTable tfoot td { border-top: 2px solid #c9946f; font-weight: 700; }
-  #bTable .acts button { padding: 4px 8px; font-size: 12px; margin: 2px 2px 0 0; }
+  #bTable .acts { background: #fdf0e4; }
+  #bTable .acts button { padding: 5px 10px; font-size: 13px; margin: 2px 4px 2px 0; width: auto; }
+  #bTable .tapname { cursor: pointer; border-bottom: 1px dashed #c9946f; }
+  #bTable tr:has(+ .actrow:not([hidden])) td { border-bottom: 0; }
   #bTable .acts .wa { display: inline-block; margin-right: 4px; }
   .light { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.15); }
   .light.green { background: #22c55e; } .light.yellow { background: #facc15; } .light.red { background: #ef4444; } .light.grey { background: #d1d5db; }
@@ -74,7 +77,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v20) · solo per l'organizzatore · <a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Organizzatore (v25) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -87,7 +90,7 @@
   <section id="bookings">
     <h2 class="mkname">Car Boot Sale Umbria</h2>
     <h3 class="mksub">Gestione prenotazioni</h3>
-    <div class="row noprint limrow"><label for="bLimit">Posti massimi</label><input id="bLimit" inputmode="numeric" placeholder="es. 40"><span class="step">Quando sono pieni le prenotazioni si chiudono. Vuoto = senza limite.</span></div>
+    <div class="row noprint limrow"><label for="bLimit">Posti massimi</label><input id="bLimit" inputmode="numeric" placeholder="es. 40"><span class="step">Prenotazioni disponibili fino al raggiungimento dei posti massimi. Vuoto = senza limite.</span></div>
     <div class="daypick noprint">
       <button class="grey" id="dPrev" aria-label="Data prima">&larr;</button>
       <label class="calbadge" id="bBadge"><span class="d"></span><span class="n"></span><span class="mo"></span><input type="date" id="bDate"></label>     <!-- the calendar badge, like on the Mercatini map; tap it to pick any date -->
@@ -101,7 +104,7 @@
     </div>
     <h3 id="bHead"></h3>
     <p id="bTotals"></p>
-    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="noprint"></th><th class="printonly">Presente</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="printonly">Presente</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
     <div class="row noprint">
       <button id="bPrint">Stampa l'elenco</button>
       <button class="grey" id="bReload">Aggiorna</button>
@@ -117,12 +120,16 @@
   <h2 style="margin-top:28px">Segnalazioni da controllare (<span id="nPending">0</span>)</h2>
   <div id="pending"></div>
   </div>
+  <div hidden>     <!-- Ribello-wide, not the organiser's market: later in the owner's own page -->
   <h2 style="margin-top:28px">Già sulla mappa (<span id="nPlaces">0</span>)</h2>
   <div id="places"></div>
+  </div>
+  <div hidden>     <!-- Ribello-wide: in gestione.html, only for Marco -->
   <h2 style="margin-top:28px">Iscritti e periodo gratuito (<span id="nAccounts">0</span>)</h2>
   <div id="accounts"></div>
   <h2 style="margin-top:28px">Suggerimenti sull'app (<span id="nFeedback">0</span>)</h2>
   <div id="feedback"></div>
+    </div>
   <button class="grey" id="logout">Esci</button>
   </div>
 </div>
@@ -198,23 +205,27 @@ async function loadBookings() {
   $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) => {
     const phone = (b.phone || '').replace(/[^0-9]/g, '');
     const wa = phone ? '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/' + (phone.length <= 10 ? '39' + phone : phone) + '?text=' + msg + '">WhatsApp</a>' : '';
-    return '<tr class="' + b.status + '" data-id="' + b.id + '"><td>' + (i + 1) + '</td><td class="who"><strong>' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
+    return '<tr class="' + b.status + '" data-id="' + b.id + '"><td>' + (i + 1) + '</td><td class="who"><strong class="tapname">' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
       (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') + (b.by === 'organizer' ? '<br><small>a mano</small>' : '') + (b.cancelledBy === 'exhibitor' ? '<br><small>disdetto</small>' : '') + '</td>' +
       '<td class="nc">' + num(b, 'brandina') + '</td><td class="nc">' + num(b, 'rella') + '</td><td class="nc">' + num(b, 'ombrellone') + '</td>' +
       '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
-      '<td class="noprint acts">' + wa +
+      '<td class="printonly">☐</td></tr>' +
+      // the actions stay folded: tap the name to open them on a line of their own
+      '<tr class="actrow noprint" data-id="' + b.id + '" hidden><td></td><td colspan="5" class="acts">' + wa +
       (b.status === 'booked' ? '<button data-s="confirmed">Conferma</button>' : '') +
       (b.status !== 'present' && b.status !== 'cancelled' ? '<button data-s="present">Presente</button>' : '') +
       (b.status !== 'absent' && b.status !== 'cancelled' ? '<button class="grey" data-s="absent">Assente</button>' : '') +
       (b.status !== 'cancelled' ? '<button class="grey" data-s="cancelled">Cancella</button>' : '<button class="grey" data-s="booked">Ripristina</button>') +
-      '</td><td class="printonly">☐</td></tr>';
-  }).join('') : '<tr><td colspan="8">Nessuna prenotazione per questa data.</td></tr>';
+      '</td></tr>';
+  }).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
   // totals at the bottom: rentals of the active bookings, and how many are confirmed
   const conf = active.filter(b => b.status === 'confirmed' || b.status === 'present').length;
-  $('bTable').querySelector('tfoot').innerHTML = list.length ? '<tr><td></td><td><strong>Totale</strong></td><td class="nc">' + (sum.brandina || 0) + '</td><td class="nc">' + (sum.rella || 0) + '</td><td class="nc">' + (sum.ombrellone || 0) + '</td><td></td><td class="noprint"></td><td class="printonly"></td></tr>' +
-    '<tr><td></td><td colspan="5"><span class="light green"></span> Confermati: <strong>' + conf + '</strong> di ' + active.length + (active.length - conf ? ' · <span class="light yellow"></span> in attesa: ' + (active.length - conf) : '') + '</td><td class="noprint"></td><td class="printonly"></td></tr>' : '';
+  $('bTable').querySelector('tfoot').innerHTML = list.length ? '<tr><td></td><td><strong>Totale</strong></td><td class="nc">' + (sum.brandina || 0) + '</td><td class="nc">' + (sum.rella || 0) + '</td><td class="nc">' + (sum.ombrellone || 0) + '</td><td></td><td class="printonly"></td></tr>' +
+    '<tr><td></td><td colspan="5"><span class="light green"></span> Confermati: <strong>' + conf + '</strong> di ' + active.length + (active.length - conf ? ' · <span class="light yellow"></span> in attesa: ' + (active.length - conf) : '') + '</td><td class="printonly"></td></tr>' : '';
 }
 $('bTable').addEventListener('click', async e => {
+  const nm = e.target.closest('td.who');
+  if (nm) { const r = nm.closest('tr').nextElementSibling; if (r && r.classList.contains('actrow')) r.hidden = !r.hidden; return; }
   const b = e.target.closest('button[data-s]');
   if (!b) return;
   const id = b.closest('tr').dataset.id;

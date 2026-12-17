@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ribello – Gestione</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  body { font-family: -apple-system, system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 16px; color: #222; }
+  h1 { color: #c2410c; margin: 0; }
+  .step { color: #555; font-size: 14px; }
+  input, textarea, select { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px; font-family: inherit; margin-top: 4px; }
+  label { display: block; font-weight: 600; margin-top: 10px; font-size: 14px; }
+  button { padding: 10px 14px; font-size: 16px; border-radius: 6px; border: 0; background: #c2410c; color: #fff; cursor: pointer; margin: 10px 6px 0 0; }
+  button.grey { background: #eee; color: #222; }
+  .card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-top: 14px; }
+  .mini { height: 220px; border-radius: 6px; margin-top: 6px; }
+  .photo { max-width: 100%; max-height: 320px; border-radius: 6px; margin-top: 6px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .row button { margin: 0; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+  th, td { border-bottom: 1px solid #ddd; padding: 6px 4px; text-align: left; vertical-align: top; }
+  td .st { font-size: 13px; padding: 2px 8px; border-radius: 10px; background: #eee; white-space: nowrap; }
+  .st.confirmed { background: #dbeafe; } .st.present { background: #dcfce7; } .st.absent { background: #fee2e2; } .st.cancelled { background: #eee; text-decoration: line-through; }
+  td button { padding: 6px 8px; font-size: 13px; margin: 2px; }
+  tr.cancelled td { color: #999; }
+  .wa { color: #1f9d55; font-size: 13px; }
+  .printonly { display: none; }
+  @media print {
+    .light { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .noprint, #login, h1, h1 + p, button { display: none !important; }
+    .printonly { display: table-cell; }
+    .wa, tr.cancelled, td small { display: none !important; }
+    body { max-width: none; padding: 0; }
+    td, th { font-size: 13px; }
+  }
+  .mkname { margin: 8px 0 0; font-size: 24px; }
+  .mksub { margin: 2px 0 10px; color: #555; font-weight: 600; }
+  .daypick { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+  .daypick > button { flex: none; width: 40px; height: 48px; margin: 0; padding: 0; font-size: 22px; border-radius: 12px; }
+  .daypick .calbadge { flex: none; }
+  .calbadge { position: relative; width: 72px; border: 2px solid #dc2626; border-radius: 10px; text-align: center; background: #fff; overflow: hidden; cursor: pointer; margin: 0; }
+  .calbadge span { display: block; line-height: 1.15; }
+  .calbadge .d { background: #dc2626; color: #fff; font-size: 12px; font-weight: 700; padding: 3px 0; }
+  .calbadge .n { font-size: 30px; font-weight: 800; color: #222; padding-top: 2px; }
+  .calbadge .mo { font-size: 13px; color: #555; padding-bottom: 4px; }
+  .calbadge input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; cursor: pointer; }
+  .limrow { margin: 4px 0 12px; padding: 12px 14px; background: #fdf0e4; border: 2px solid #c9946f; border-radius: 16px; gap: 10px; }     /* stile Banco: cream box, warm border */
+  .limrow label { margin: 0; font-weight: 800; font-size: 17px; color: #1f2937; }
+  .limrow input { width: 90px; margin: 0; padding: 8px 10px; font-size: 20px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  .limrow .step { flex-basis: 100%; margin: 0; font-size: 13px; color: #7c5a43; }
+  #bTable .nc { width: 28px; text-align: center; padding-left: 2px; padding-right: 2px; }
+  #bTable .who { width: 38%; }
+  #bTable tfoot td { border-top: 2px solid #c9946f; font-weight: 700; }
+  #bTable .acts { background: #fdf0e4; }
+  #bTable .acts button { padding: 5px 10px; font-size: 13px; margin: 2px 4px 2px 0; width: auto; }
+  #bTable .tapname { cursor: pointer; border-bottom: 1px dashed #c9946f; }
+  #bTable tr:has(+ .actrow:not([hidden])) td { border-bottom: 0; }
+  #bTable .acts .wa { display: inline-block; margin-right: 4px; }
+  .light { display: inline-block; width: 16px; height: 16px; border-radius: 50%; vertical-align: middle; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.15); }
+  .light.green { background: #22c55e; } .light.yellow { background: #facc15; } .light.red { background: #ef4444; } .light.grey { background: #d1d5db; }
+  details.acc { border-bottom: 1px solid #eee; padding: 8px 2px; }     /* one line each; tap to open */
+  details.acc summary { cursor: pointer; display: flex; align-items: center; gap: 8px; list-style: none; }
+  details.acc summary::-webkit-details-marker { display: none; }
+  details.acc .accname { flex: 1; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  details.acc[open] { background: #fdf0e4; border-radius: 12px; padding: 8px 10px; }
+  details.acc[open] summary { margin-bottom: 6px; }
+  .left { flex: none; font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #eef2f7; color: #374151; }
+  .left.soon { background: #fed7aa; color: #9a3412; } .left.over { background: #fecaca; color: #991b1b; }
+  .confpick { display: flex; flex-direction: column; gap: 6px; flex: 1; margin-left: 4px; }
+  .confpick button { padding: 7px 8px !important; font-size: 14px; line-height: 1.2; }
+  .confpick button { width: auto; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; font-weight: 700; }
+  .confpick button.on { background: #c2410c; color: #fff; }
+</style>
+</head>
+<body>
+<h1>Ribello · Gestione</h1>
+<p class="step noprint">Gestione Ribello (v1) · solo per Marco<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="admin.html" style="color:#c2410c">Organizzatore</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+
+<div id="login">
+  <label for="key">Chiave di amministrazione</label>
+  <input id="key" type="password" autocomplete="current-password">
+  <button id="enter">Entra</button>
+  <p id="loginMsg" class="step"></p>
+</div>
+
+<div id="panel" style="display:none">
+  <section id="bookings" hidden>     <!-- the market part lives in admin.html -->
+    <h2 class="mkname">Car Boot Sale Umbria</h2>
+    <h3 class="mksub">Gestione prenotazioni</h3>
+    <div class="row noprint limrow"><label for="bLimit">Posti massimi</label><input id="bLimit" inputmode="numeric" placeholder="es. 40"><span class="step">Prenotazioni disponibili fino al raggiungimento dei posti massimi. Vuoto = senza limite.</span></div>
+    <div class="daypick noprint">
+      <button class="grey" id="dPrev" aria-label="Data prima">&larr;</button>
+      <label class="calbadge" id="bBadge"><span class="d"></span><span class="n"></span><span class="mo"></span><input type="date" id="bDate"></label>     <!-- the calendar badge, like on the Mercatini map; tap it to pick any date -->
+      <button class="grey" id="dNext" aria-label="Data dopo">&rarr;</button>
+      <div class="confpick" id="bConfPick"><button type="button" data-auto="1">Conferma automatica</button><button type="button" data-auto="0">Conferma manuale</button></div>     <!-- beside the calendar: one above the other -->
+    </div>
+    <div class="row noprint">
+      <input type="checkbox" id="bOpen" checked hidden>     <!-- always open: bookings stop by themselves when the places are full -->
+      <input type="checkbox" id="bAuto" checked hidden>
+      <button class="grey" id="bSaveCfg">Salva</button>
+    </div>
+    <h3 id="bHead"></h3>
+    <p id="bTotals"></p>
+    <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc" title="Brandine">B</th><th class="nc" title="Relle">R</th><th class="nc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="printonly">Presente</th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+    <div class="row noprint">
+      <button id="bPrint">Stampa l'elenco</button>
+      <button class="grey" id="bReload">Aggiorna</button>
+    </div>
+    <details class="noprint" style="margin-top:12px"><summary style="cursor:pointer;color:#c2410c">Aggiungi a mano (chi ha telefonato)</summary>
+      <label>Cognome</label><input id="mSurname"><label>Nome</label><input id="mName"><label>Cellulare</label><input id="mPhone" inputmode="tel">
+      <label>Brandine</label><input id="mBrandina" inputmode="numeric" value="0"><label>Relle</label><input id="mRella" inputmode="numeric" value="0"><label>Ombrelloni</label><input id="mOmbrellone" inputmode="numeric" value="0">
+      <button id="mAdd">Aggiungi</button>
+    </details>
+  </section>
+  <div class="noprint">
+  <div hidden>     <!-- no checking by hand: with 3 confirmations from local people a place goes on the map by itself -->
+  <h2 style="margin-top:28px">Segnalazioni da controllare (<span id="nPending">0</span>)</h2>
+  <div id="pending"></div>
+  </div>
+  <div>
+  <h2 style="margin-top:28px">Già sulla mappa (<span id="nPlaces">0</span>)</h2>
+  <div id="places"></div>
+  </div>
+  <h2 style="margin-top:28px">Iscritti e periodo gratuito (<span id="nAccounts">0</span>)</h2>
+  <div id="accounts"></div>
+  <h2 style="margin-top:28px">Suggerimenti sull'app (<span id="nFeedback">0</span>)</h2>
+  <div id="feedback"></div>
+  <button class="grey" id="logout">Esci</button>
+  </div>
+</div>
+
+<script>
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const KEY = 'ribello.adminKey';
+const TYPES = { mercatino: "Mercatino dell'usato", riuso: 'Centro del riuso', negozio: "Negozio dell'usato" };
+const $ = id => document.getElementById(id);
+const clean = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const safeImg = u => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u || '');
+let key = '';
+try { key = localStorage.getItem(KEY) || ''; } catch (e) {}
+
+async function api(path, method, body) {
+  const r = await fetch(API + path, { method: method || 'GET',
+    headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined });
+  const d = await r.json().catch(() => ({}));
+  return { status: r.status, d };
+}
+
+// --- Bookings -----------------------------------------------------------------------------
+const MARKET = 'bastia';
+const RENT = { brandina: ['Brandina', 'brandine', 5], rella: ['Rella', 'relle', 5], ombrellone: ['Ombrellone', 'ombrelloni', 5] };
+const STAND = 10;
+const ST = { booked: 'Prenotato', confirmed: 'Confermato', present: 'Presente', absent: 'Assente', cancelled: 'Cancellato' };
+const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
+const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function nextSaturday() {
+  const d = new Date(); d.setHours(12);
+  if (d.getDay() === 6 && new Date().getHours() >= 13) d.setDate(d.getDate() + 1);
+  while (d.getDay() !== 6) d.setDate(d.getDate() + 1);
+  return iso(d);
+}
+$('bDate').value = nextSaturday();
+function shiftDate(days) { const d = new Date($('bDate').value + 'T12:00'); d.setDate(d.getDate() + days); $('bDate').value = iso(d); loadBookings(); }
+$('dPrev').addEventListener('click', () => shiftDate(-7));
+$('dNext').addEventListener('click', () => shiftDate(7));
+$('bDate').addEventListener('change', loadBookings);
+$('bReload').addEventListener('click', loadBookings);
+$('bPrint').addEventListener('click', () => window.print());
+
+const rentText = r => Object.entries(r || {}).map(([k, n]) => n + ' ' + (n === 1 ? RENT[k][0].toLowerCase() : RENT[k][1])).join(', ');
+const total = b => STAND + Object.entries(b.rentals || {}).reduce((s, [k, n]) => s + RENT[k][2] * n, 0);
+
+function drawBadge(dt) {
+  const b = $('bBadge').children; b[0].textContent = DAYS[dt.getDay()].slice(0, 3).toUpperCase(); b[1].textContent = dt.getDate(); b[2].textContent = MONTHS[dt.getMonth()].slice(0, 3) + ' ' + dt.getFullYear();
+}
+async function loadBookings() {
+  const date = $('bDate').value;
+  const { status, d } = await api('/admin/bookings/' + MARKET + '/' + date);
+  if (status !== 200) { $('bHead').textContent = 'Non riesco a leggere le prenotazioni (' + status + ').'; return; }
+  $('bOpen').checked = true; $('bLimit').value = d.limit || ''; $('bAuto').checked = d.autoConfirm !== false; drawConfPick();
+  const dt = new Date(date + 'T12:00');
+  drawBadge(dt);
+  const active = d.bookings.filter(b => b.status !== 'cancelled');
+  $('bHead').className = 'printonly'; $('bHead').textContent = 'Car Boot Sale Umbria · ' + DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' ' + dt.getFullYear();
+  const sum = {}; active.forEach(b => Object.entries(b.rentals || {}).forEach(([k, n]) => sum[k] = (sum[k] || 0) + n));
+  const cash = active.reduce((s, b) => s + total(b), 0);
+  const present = active.filter(b => b.status === 'present').length;
+  $('bTotals').textContent = active.length + (active.length === 1 ? ' espositore' : ' espositori') + (present ? ' · presenti ' + present : '') +
+    (Object.keys(sum).length ? ' · noleggio: ' + rentText(sum) : '') + ' · incasso previsto ' + cash + ' €'
+    + (d.limit ? (active.length >= d.limit ? ' · TUTTO ESAURITO: prenotazioni chiuse' : ' · posti liberi ' + (d.limit - active.length) + ' di ' + d.limit) : '');
+  const msg = encodeURIComponent('Ciao, sono Marco del Car Boot Sale Umbria: ci sei ' + DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' a Bastia? Rispondi sì o no, grazie!');
+  // alphabetical by surname and name; cancelled ones at the bottom. B R O = brandine, relle, ombrelloni (numbers only).
+  // Status as a traffic light: green = confirmed (or present), yellow = waiting for confirmation, red = absent, grey = cancelled
+  const list = d.bookings.slice().sort((x, y) => (x.status === 'cancelled') - (y.status === 'cancelled') ||
+    (x.surname + ' ' + x.name).localeCompare(y.surname + ' ' + y.name, 'it', { sensitivity: 'base' }));
+  const LIGHT = { confirmed: 'green', present: 'green', booked: 'yellow', absent: 'red', cancelled: 'grey' };
+  const num = (b, k) => (b.rentals || {})[k] || '';
+  $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) => {
+    const phone = (b.phone || '').replace(/[^0-9]/g, '');
+    const wa = phone ? '<a class="wa" target="_blank" rel="noopener" href="https://wa.me/' + (phone.length <= 10 ? '39' + phone : phone) + '?text=' + msg + '">WhatsApp</a>' : '';
+    return '<tr class="' + b.status + '" data-id="' + b.id + '"><td>' + (i + 1) + '</td><td class="who"><strong class="tapname">' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
+      (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') + (b.by === 'organizer' ? '<br><small>a mano</small>' : '') + (b.cancelledBy === 'exhibitor' ? '<br><small>disdetto</small>' : '') + '</td>' +
+      '<td class="nc">' + num(b, 'brandina') + '</td><td class="nc">' + num(b, 'rella') + '</td><td class="nc">' + num(b, 'ombrellone') + '</td>' +
+      '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
+      '<td class="printonly">☐</td></tr>' +
+      // the actions stay folded: tap the name to open them on a line of their own
+      '<tr class="actrow noprint" data-id="' + b.id + '" hidden><td></td><td colspan="5" class="acts">' + wa +
+      (b.status === 'booked' ? '<button data-s="confirmed">Conferma</button>' : '') +
+      (b.status !== 'present' && b.status !== 'cancelled' ? '<button data-s="present">Presente</button>' : '') +
+      (b.status !== 'absent' && b.status !== 'cancelled' ? '<button class="grey" data-s="absent">Assente</button>' : '') +
+      (b.status !== 'cancelled' ? '<button class="grey" data-s="cancelled">Cancella</button>' : '<button class="grey" data-s="booked">Ripristina</button>') +
+      '</td></tr>';
+  }).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
+  // totals at the bottom: rentals of the active bookings, and how many are confirmed
+  const conf = active.filter(b => b.status === 'confirmed' || b.status === 'present').length;
+  $('bTable').querySelector('tfoot').innerHTML = list.length ? '<tr><td></td><td><strong>Totale</strong></td><td class="nc">' + (sum.brandina || 0) + '</td><td class="nc">' + (sum.rella || 0) + '</td><td class="nc">' + (sum.ombrellone || 0) + '</td><td></td><td class="printonly"></td></tr>' +
+    '<tr><td></td><td colspan="5"><span class="light green"></span> Confermati: <strong>' + conf + '</strong> di ' + active.length + (active.length - conf ? ' · <span class="light yellow"></span> in attesa: ' + (active.length - conf) : '') + '</td><td class="printonly"></td></tr>' : '';
+}
+$('bTable').addEventListener('click', async e => {
+  const nm = e.target.closest('td.who');
+  if (nm) { const r = nm.closest('tr').nextElementSibling; if (r && r.classList.contains('actrow')) r.hidden = !r.hidden; return; }
+  const b = e.target.closest('button[data-s]');
+  if (!b) return;
+  const id = b.closest('tr').dataset.id;
+  if (b.dataset.s === 'cancelled' && !confirm('Cancellare questa prenotazione?')) return;
+  await api('/admin/bookings/' + MARKET + '/' + $('bDate').value + '/' + id + '/' + b.dataset.s, 'POST');
+  loadBookings();
+});
+// «Conferma automatica» (who books is in at once) or «Conferma manuale» (bookings wait for the organiser's yes)
+function drawConfPick() { $('bConfPick').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.auto === '1') === $('bAuto').checked)); }
+$('bConfPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('bAuto').checked = b.dataset.auto === '1'; drawConfPick(); });
+drawConfPick();
+$('bSaveCfg').addEventListener('click', async () => {
+  await api('/admin/bookingcfg/' + MARKET, 'POST', { open: true, limit: $('bLimit').value, autoConfirm: $('bAuto').checked });
+  loadBookings();
+});
+$('mAdd').addEventListener('click', async () => {
+  const n = id => Math.max(0, parseInt($(id).value, 10) || 0);
+  const { status } = await api('/admin/bookings/' + MARKET + '/' + $('bDate').value, 'POST', {
+    surname: $('mSurname').value, name: $('mName').value, phone: $('mPhone').value,
+    rentals: { brandina: n('mBrandina'), rella: n('mRella'), ombrellone: n('mOmbrellone') } });
+  if (status === 200) { ['mSurname', 'mName', 'mPhone'].forEach(id => $(id).value = ''); ['mBrandina', 'mRella', 'mOmbrellone'].forEach(id => $(id).value = '0'); }
+  loadBookings();
+});
+
+// who signed in with an email: their free period, and buttons to make it longer
+async function loadAccounts() {
+  const { status, d } = await api('/admin/accounts');
+  if (status !== 200) return;
+  $('nAccounts').textContent = d.accounts.length;
+  const day = x => x ? new Date(x).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  // closed card: «Cognome Nome, Comune, Provincia» (the e-mail if the registration is not complete); tap to open the rest
+  const who = a => a.profile ? [(a.profile.last + ' ' + a.profile.first).trim(), a.profile.town, a.profile.prov].filter(Boolean).join(', ') : a.email;
+  // on the right: days left of the free period (orange in the last week, red when over)
+  const left = a => { const n = Math.ceil((Date.parse(a.until) - Date.now()) / 86400000);
+    return isNaN(n) ? '' : '<span class="left ' + (n < 0 ? 'over' : n <= 7 ? 'soon' : '') + '">' + (n < 0 ? 'scaduto' : n === 0 ? 'oggi' : n + ' gg') + '</span>'; };
+  const accs = d.accounts.slice().sort((x, y) => who(x).localeCompare(who(y), 'it', { sensitivity: 'base' }));
+  $('accounts').innerHTML = accs.length ? accs.map(a => '<details class="acc"><summary><span class="accname">' + clean(who(a)) + '</span>' + left(a) + '</summary>' +
+    '<div class="step">' + clean(a.email) + '</div>' +
+    (a.seller ? ' · banco <a href="venditore.html#' + clean(a.seller) + '" style="color:#c2410c">' + clean(a.seller) + '</a>' : ' · <span class="step">non ancora online</span>') +
+    (a.profile ? '<div>' + clean(a.profile.first + ' ' + a.profile.last) + ' · ' + (a.profile.seller ? ({ privato: 'privato', piva: 'P.IVA ' + clean(a.profile.vat), assoc: 'associazione, C.F. ' + clean(a.profile.cf) }[a.profile.kind] || '') : 'non vende') +
+      '<br><span class="step">' + clean([a.profile.street, a.profile.zip, a.profile.town, a.profile.prov].filter(Boolean).join(', ')) + ' · WhatsApp ' + clean(a.profile.whatsapp) +
+      (a.profile.newsletter ? ' · vuole le novità' : '') + '</span></div>' : '<div class="step">Registrazione non completata</div>') +
+    '<div class="step">Dal ' + day(a.start) + ' · gratis fino al <strong>' + day(a.until) + '</strong>' + (Date.parse(a.until) < Date.now() ? ' (scaduto)' : '') + '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:6px">' + [[30, '+1 mese'], [90, '+3 mesi'], [180, '+6 mesi']].map(([n, t]) =>
+      '<button type="button" class="grey" data-acc="' + clean(a.email) + '" data-days="' + n + '" style="width:auto;padding:6px 12px;margin:0">' + t + '</button>').join('') + '</div></details>').join('')
+    : '<p class="step">Ancora nessuno.</p>';
+}
+$('accounts').addEventListener('click', async e => {
+  const b = e.target.closest('[data-acc]'); if (!b) return;
+  b.disabled = true;
+  await api('/admin/accounts/' + encodeURIComponent(b.dataset.acc), 'POST', { days: Number(b.dataset.days) });
+  loadAccounts();
+});
+async function loadFeedback() {
+  const { status, d } = await api('/admin/feedback');
+  if (status !== 200) return;
+  $('nFeedback').textContent = d.feedback.length;
+  $('feedback').innerHTML = d.feedback.length ? d.feedback.map(f => '<div class="card"><div class="step">' + new Date(f.date).toLocaleString('it-IT') +
+    (f.by ? ' · ' + clean(f.by) : '') + '</div>' + clean(f.text).replace(/\n/g, '<br>') + '</div>').join('') : '<p class="step">Nessun suggerimento per ora.</p>';
+}
+async function load() {
+  const { status, d } = await api('/admin/reports');
+  if (status === 403) { $('loginMsg').textContent = 'Chiave sbagliata.'; $('login').style.display = 'block'; $('panel').style.display = 'none'; return; }
+  if (status !== 200) { $('loginMsg').textContent = 'Il server non risponde (' + status + ').'; return; }
+  try { localStorage.setItem(KEY, key); } catch (e) {}
+  $('login').style.display = 'none'; $('panel').style.display = 'block';
+  loadBookings(); loadFeedback(); loadAccounts();
+  $('nPending').textContent = d.reports.length; $('nPlaces').textContent = d.places.length;
+  $('pending').innerHTML = d.reports.length ? d.reports.map(r => {
+    const id = r.id;
+    return '<div class="card" data-id="' + id + '">' +
+      '<div class="step">Arrivata il ' + new Date(r.date).toLocaleString('it-IT') + (r.by ? ' · da: ' + clean(r.by) : '') + '</div>' +
+      '<label>Tipo</label><select data-f="type">' + Object.entries(TYPES).map(([v, t]) => '<option value="' + v + '"' + (r.type === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>' +
+      ['name|Nome', 'city|Comune', 'place|Indirizzo', 'when|Quando', 'link|Link'].map(x => {
+        const [f, l] = x.split('|');
+        return '<label>' + l + '</label><input data-f="' + f + '" value="' + clean(r[f]) + '">';
+      }).join('') +
+      '<label>Note</label><textarea data-f="note" rows="2">' + clean(r.note) + '</textarea>' +
+      (r.link ? '<p><a href="' + clean(r.link) + '" target="_blank" rel="noopener" style="color:#c2410c">Apri il link</a></p>' : '') +
+      (safeImg(r.photo) ? '<img class="photo" src="' + r.photo + '" alt="Locandina">' : '') +
+      '<label>Posizione: tocca la mappa' + (r.lat == null ? ' (chi ha segnalato non l\'ha messa)' : '') + '</label><div class="mini" id="m-' + id + '"></div>' +
+      '<button data-act="approve">Approva e metti sulla mappa</button><button class="grey" data-act="reject">Scarta</button>' +
+      '<p class="step" data-msg></p></div>';
+  }).join('') : '<p class="step">Nessuna segnalazione da controllare.</p>';
+  d.reports.forEach(r => {
+    const el = $('m-' + r.id);
+    if (typeof L === 'undefined') return;
+    const m = L.map(el).setView(r.lat != null ? [r.lat, r.lng] : [43.0, 12.5], r.lat != null ? 15 : 8);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(m);
+    let mk = r.lat != null ? L.marker([r.lat, r.lng]).addTo(m) : null;
+    el.closest('.card').pos = r.lat != null ? { lat: r.lat, lng: r.lng } : null;
+    m.on('click', e => {
+      el.closest('.card').pos = { lat: e.latlng.lat, lng: e.latlng.lng };
+      if (mk) mk.setLatLng(e.latlng); else mk = L.marker(e.latlng).addTo(m);
+    });
+  });
+  $('places').innerHTML = d.places.length ? d.places.map(p =>
+    '<div class="card" data-place="' + p.id + '"><strong>' + clean(p.name) + '</strong> · ' + clean(TYPES[p.type]) + '<br>' +
+    clean([p.place, p.city].filter(Boolean).join(', ')) + (p.when ? '<br>' + clean(p.when) : '') +
+    '<br><button class="grey" data-act="remove">Togli dalla mappa</button></div>').join('') : '<p class="step">Ancora nessuno.</p>';
+}
+
+$('enter').addEventListener('click', () => { key = $('key').value.trim(); load(); });
+$('logout').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); });
+
+document.body.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]');
+  if (!b) return;
+  const card = b.closest('.card');
+  const act = b.dataset.act;
+  if (act === 'remove') {
+    if (!confirm('Togliere questo luogo dalla mappa?')) return;
+    await api('/admin/places/' + card.dataset.place + '/remove', 'POST');
+    return load();
+  }
+  const msg = card.querySelector('[data-msg]');
+  if (act === 'approve') {
+    if (!card.pos) { msg.textContent = 'Prima tocca la mappa per mettere la posizione.'; return; }
+    const edits = { ...card.pos };
+    card.querySelectorAll('[data-f]').forEach(x => edits[x.dataset.f] = x.value);
+    const { status, d } = await api('/admin/reports/' + card.dataset.id + '/approve', 'POST', edits);
+    if (status !== 200) { msg.textContent = 'Errore: ' + (d.error || status); return; }
+  } else {
+    if (!confirm('Scartare questa segnalazione?')) return;
+    await api('/admin/reports/' + card.dataset.id + '/reject', 'POST');
+  }
+  load();
+});
+
+if (key) load();
+</script>
+</body>
+</html>

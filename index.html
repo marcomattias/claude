@@ -116,7 +116,7 @@
 <div class="top">
   <div>
     <div style="display:flex;align-items:center;gap:10px">
-      <h1>Ribello</h1>
+      <h1 id="brand">Ribello</h1>
       <!-- notifications: one bell, a number when something is new -->
       <button type="button" class="bell" id="bell" aria-label="Notifiche">🔔<span class="badge hidden" id="bellN"></span></button>
     </div>
@@ -127,7 +127,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v71)</p>
+<p class="step">Home (v72)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -386,7 +386,11 @@ try { const sp = new URLSearchParams(location.search), da = (sp.get('da') || '')
     const f = JSON.parse(localStorage.getItem('ribello.follow') || '[]');
     if (!f.some(x => x && x.seller === da)) { f.unshift({ seller: da, name: n }); localStorage.setItem('ribello.follow', JSON.stringify(f)); } } } catch (e) {}
 // the Organizzatore button only on phones where the organizer key was entered once
-try { if (localStorage.getItem('ribello.adminKey')) $('adminChip').style.display = 'flex'; } catch (e) {}
+try { if (localStorage.getItem('ribello.adminKey')) {
+  $('adminChip').style.display = 'flex';
+  // only for Marco (the admin key is on this phone): the word «Ribello» opens Gestione Ribello (subscribers, free period, suggestions)
+  const h = $('brand'); h.style.cursor = 'pointer'; h.addEventListener('click', () => { location.href = 'gestione.html'; });
+} } catch (e) {}
 $('shareBtn').addEventListener('click', async () => {
   let me = '', code = ''; try { const x = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); me = (x.name || '').trim(); code = x.code || ''; } catch (e) {}
   const data = { title: 'Ribello', text: 'Scarica e registrati a Ribello e resta aggiornato con le ultime novità dal mondo dell\'usato.', url: 'https://marcomattias.github.io/claude/' + (code ? '?da=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(me) : '') };
