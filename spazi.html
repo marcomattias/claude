@@ -24,6 +24,7 @@
   #undo { font-size: 24px; font-weight: 900; line-height: 1; padding: 6px 14px; -webkit-text-stroke: 1px currentColor; }
   .sizepick { flex: 1 1 100%; margin-bottom: 4px; font-size: 15px !important; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
   .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  #lock.on { background: #1f2937; border-color: #1f2937; color: #fff; }
   #multi.on { background: #c2410c; color: #fff; }
   .fixlist { flex: 1 1 100%; background: #fff; border: 2px solid #c9946f; border-radius: 12px; padding: 6px 10px; }
   .fixlist summary { font-weight: 800; cursor: pointer; }
@@ -48,11 +49,12 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v16)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v19)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
+  <button id="lock">🔓 Blocca mappa</button>
   <button id="add">+ Spazio</button>
   <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="10" aria-label="Quanti spazi nella fila"></span>
   <span class="brk"></span>
@@ -66,7 +68,7 @@
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
   <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><div id="fixRows"></div></details>
   <p class="legend"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
-  <p class="hint" id="hint">Prima la misura dello spazio, poi aggiungi spazi o file. Tocca uno spazio per sceglierlo, trascinalo per spostarlo.</p>
+  <p class="hint" id="hint">Prima la misura dello spazio, poi aggiungi spazi o file. Tocca uno spazio per sceglierlo: la mappa si ferma e col dito lo sposti. Tocca un punto vuoto per lasciarlo.</p>
 </div>
 <script>
 // The organiser's own ground on a satellite map, with numbered 5 x 2 m spaces.
@@ -91,7 +93,7 @@ const save = () => {
     .catch(() => { $('hint').textContent = 'Senza rete: gli spazi restano su questo telefono.'; }), 600);
 };
 
-const map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([MARKET.lat, MARKET.lng], 19);
+const map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([MARKET.lat, MARKET.lng], 20);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
 
 // metres → degrees around the market
@@ -108,7 +110,6 @@ function draw(s) {
   if (!s.poly) {
     s.poly = L.polygon(corners(s), style).addTo(map);
     s.poly.bindTooltip('', { permanent: true, direction: 'center', className: 'num' });
-    grab(s);
     s.poly.on('click', e => L.DomEvent.stop(e));     // choosing is done on pointerdown/up (see grab)
   } else { s.poly.setLatLngs(corners(s)); s.poly.setStyle(style); }
   s.poly.setTooltipContent(String(s.n) + (s.fixed && map.getZoom() >= 20 ? '<br>' + s.fixed.split(' ')[0].replace(/[&<>"]/g, '') : ''));
@@ -134,6 +135,7 @@ function pick(s, keep) {
   sel = s; $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
   $('del').textContent = group.size > 1 ? 'Elimina ' + group.size : 'Elimina';
+  if (typeof freeze === 'function') freeze();
 }
 map.on('click', () => { if (!multi) pick(null); });
 $('multi').addEventListener('click', () => { multi = !multi; $('multi').classList.toggle('on', multi); $('multi').textContent = (multi ? '☑' : '☐') + ' Più spazi'; pick(multi ? null : sel); });     // «Più spazi» starts empty: tap the ones you want
@@ -225,27 +227,62 @@ $('rot').addEventListener('change', () => { turn = null; });
 
 // drag a space with the finger: pointer events on the shape itself, stopped there so the map does not pan
 let drag = null;
-function grab(s) {
-  const el = s.poly.getElement(); if (!el) return;
-  el.style.touchAction = 'none';
-  el.addEventListener('pointerdown', e => {
-    e.stopPropagation(); e.preventDefault();
-    try { el.setPointerCapture(e.pointerId); } catch (x) {}
-    const p = map.mouseEventToLatLng(e), was = group.has(s);
-    if (!was || !multi) pick(s, true); else sel = s;
-    remember();
-    drag = { s, el, id: e.pointerId, was, p0: p, start: [...group].map(x => ({ x, lat: x.lat, lng: x.lng })), moved: false };
-  });
-  el.addEventListener('pointermove', e => {
-    if (!drag || drag.s !== s || e.pointerId !== drag.id) return;
-    e.stopPropagation(); e.preventDefault();
-    const p = map.mouseEventToLatLng(e);
-    const dLat = p.lat - drag.p0.lat, dLng = p.lng - drag.p0.lng;
-    drag.start.forEach(o => { o.x.lat = o.lat + dLat; o.x.lng = o.lng + dLng; draw(o.x); }); drag.moved = true;
-  });
-  const end = e => { if (!drag || drag.s !== s) return; e.stopPropagation(); const moved = drag.moved, was = drag.was; drag = null; if (moved) save(); else { past.pop(); if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } } $('undo').disabled = !past.length; };
-  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+// the finger takes a space anywhere on it, or just next to it (spaces are small on a phone):
+// caught on the map box before the map sees it, so the map stays still while the space moves
+function hitSpace(e) {
+  const pt = map.mouseEventToContainerPoint(e); let best = null, bd = 1e9;
+  for (const x of spaces) {
+    const ring = corners(x).map(c => map.latLngToContainerPoint(c));
+    let inside = false;
+    for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
+      const A = ring[a], B = ring[b];
+      if ((A.y > pt.y) !== (B.y > pt.y) && pt.x < (B.x - A.x) * (pt.y - A.y) / (B.y - A.y) + A.x) inside = !inside;
+    }
+    const c = map.latLngToContainerPoint([x.lat, x.lng]), d = inside ? 0 : Math.hypot(c.x - pt.x, c.y - pt.y);
+    if (d < bd) { bd = d; best = x; }
+  }
+  return bd <= (locked ? 60 : 26) ? best : null;     // map locked: easier to catch
 }
+const box = $('map');
+// «Blocca mappa»: the map stops moving and zooming, so the finger only moves spaces
+let locked = false;
+$('lock').addEventListener('click', () => {
+  locked = !locked; $('lock').classList.toggle('on', locked); $('lock').textContent = locked ? '🔒 Mappa bloccata' : '🔓 Blocca mappa';
+  freeze();
+});
+// the map also stays still by itself while one or more spaces are chosen: the finger moves them, anywhere on the map
+function freeze() {
+  const still = locked || group.size > 0;
+  ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'].forEach(h => map[h] && (still ? map[h].disable() : map[h].enable()));
+}
+box.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.target.closest('.leaflet-control')) return;
+  let s = hitSpace(e), free = false;
+  if (!s) { if (!group.size) return; s = sel || [...group][0]; free = true; }
+  e.stopPropagation(); e.preventDefault();
+  try { box.setPointerCapture(e.pointerId); } catch (x) {}
+  const was = group.has(s);
+  if (!free) { if (!was || !multi) pick(s, true); else sel = s; }
+  remember();
+  drag = { s, free, id: e.pointerId, was, p0: map.mouseEventToLatLng(e), start: [...group].map(x => ({ x, lat: x.lat, lng: x.lng })), moved: false };
+}, true);
+box.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  e.stopPropagation(); e.preventDefault();
+  const p = map.mouseEventToLatLng(e), dLat = p.lat - drag.p0.lat, dLng = p.lng - drag.p0.lng;
+  drag.start.forEach(o => { o.x.lat = o.lat + dLat; o.x.lng = o.lng + dLng; draw(o.x); }); drag.moved = true;
+}, true);
+const endDrag = e => {
+  if (!drag || e.pointerId !== drag.id) return; e.stopPropagation();
+  const s = drag.s, moved = drag.moved, was = drag.was, free = drag.free; drag = null;
+  if (moved) save(); else { past.pop(); if (free) { if (!multi) pick(null); } else if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } }
+  $('undo').disabled = !past.length;
+};
+// the phone also sends touch events: while a space is held they must not reach the map either
+['touchstart', 'touchmove', 'mousedown', 'mousemove'].forEach(t => box.addEventListener(t, e => { if (drag) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); } }, { capture: true, passive: false }));
+box.addEventListener('pointerup', endDrag, true); box.addEventListener('pointercancel', endDrag, true);
+// a tap that is not a drag: Leaflet's click must not undo the choice
+box.addEventListener('click', e => { if (hitSpace(e) || group.size) e.stopPropagation(); }, true);
 
 // the server copy wins when there is one; names of the registered people as suggestions for «Posto fisso di»
 async function boot() {
