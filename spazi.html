@@ -24,6 +24,13 @@
   #undo { font-size: 24px; font-weight: 900; line-height: 1; padding: 6px 14px; -webkit-text-stroke: 1px currentColor; }
   .sizepick { flex: 1 1 100%; margin-bottom: 4px; font-size: 15px !important; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
   .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  #multi.on { background: #c2410c; color: #fff; }
+  .fixlist { flex: 1 1 100%; background: #fff; border: 2px solid #c9946f; border-radius: 12px; padding: 6px 10px; }
+  .fixlist summary { font-weight: 800; cursor: pointer; }
+  .fixlist .fr { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+  .fixlist .fr b { width: 34px; text-align: center; padding: 6px 0; border-radius: 8px; color: #fff; background: #16a34a; }
+  .fixlist .fr b.taken { background: #dc2626; }
+  .fixlist .fr input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 15px; border: 1.5px solid #d4a88a; border-radius: 10px; background: #fffaf5; }
   .brk { flex-basis: 100%; height: 0; }
   .bar .count { margin-left: auto; font-weight: 800; }
   .bar label { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; flex: 1 1 100%; }
@@ -41,21 +48,23 @@
 <body>
 <header>
   <a class="back" href="admin.html" aria-label="Indietro">←</a><h1>I miei spazi</h1>
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v12)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v16)</p>
 </header>
 <div id="map"></div>
 <div class="bar">
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
-  <button class="main" id="add">+ Spazio</button>
+  <button id="add">+ Spazio</button>
   <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="10" aria-label="Quanti spazi nella fila"></span>
   <span class="brk"></span>
   <button id="undo" disabled aria-label="Annulla l'ultima mossa">↶</button>
-  <button id="del" disabled hidden>Elimina</button>
+  <button id="multi">☐ Più spazi</button>
+  <button id="del" disabled>Elimina</button>
   <button id="delRow" disabled hidden>Elimina fila</button>
   <button id="clearAll">Svuota</button>
   <span class="count" id="count">0 spazi</span>
   <label id="rotWrap">Gira <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" list="names" placeholder="nessuno (scrivi cognome e nome)"><datalist id="names"></datalist></div>
+  <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><div id="fixRows"></div></details>
   <p class="legend"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
   <p class="hint" id="hint">Prima la misura dello spazio, poi aggiungi spazi o file. Tocca uno spazio per sceglierlo, trascinalo per spostarlo.</p>
 </div>
@@ -93,23 +102,41 @@ function corners(s) {
   return [[-W / 2, -D / 2], [W / 2, -D / 2], [W / 2, D / 2], [-W / 2, D / 2]].map(([x, y]) => [s.lat + (x * si + y * c) * mLat, s.lng + (x * c - y * si) * mLng]);
 }
 function draw(s) {
-  const on = s === sel;
+  const on = group.has(s);
   // red = fixed exhibitor, green = free for anyone; yellow edge = the chosen one
   const style = { color: on ? '#facc15' : '#fff', weight: on ? 3 : 1.5, fillColor: s.fixed ? '#dc2626' : '#16a34a', fillOpacity: on ? .75 : .55 };
   if (!s.poly) {
     s.poly = L.polygon(corners(s), style).addTo(map);
     s.poly.bindTooltip('', { permanent: true, direction: 'center', className: 'num' });
-    s.poly.on('mousedown touchstart', e => startDrag(s, e));
-    s.poly.on('click', e => { L.DomEvent.stop(e); pick(s); });
+    grab(s);
+    s.poly.on('click', e => L.DomEvent.stop(e));     // choosing is done on pointerdown/up (see grab)
   } else { s.poly.setLatLngs(corners(s)); s.poly.setStyle(style); }
   s.poly.setTooltipContent(String(s.n) + (s.fixed && map.getZoom() >= 20 ? '<br>' + s.fixed.split(' ')[0].replace(/[&<>"]/g, '') : ''));
 }
-function drawAll() { spaces.forEach(draw); $('count').textContent = spaces.length + (spaces.length === 1 ? ' spazio' : ' spazi'); }
-function pick(s) {
+// the list of all spaces, number → fixed exhibitor (one place to give out every fixed spot)
+function drawList() {
+  if (!$('fixList').open) return;
+  const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('fixRows').innerHTML = spaces.slice().sort((x, y) => x.n - y.n).map(x => '<div class="fr"><b class="' + (x.fixed ? 'taken' : '') + '">' + x.n + '</b><input data-n="' + x.n + '" list="names" value="' + esc(x.fixed) + '" placeholder="libero"></div>').join('') || '<p class="hint">Ancora nessuno spazio.</p>';
+}
+$('fixList').addEventListener('toggle', drawList);
+$('fixRows').addEventListener('focusin', e => { if (e.target.dataset.n) remember(); });
+$('fixRows').addEventListener('input', e => {
+  const x = spaces.find(o => o.n === Number(e.target.dataset.n)); if (!x) return;
+  x.fixed = e.target.value.trim(); draw(x); e.target.previousElementSibling.classList.toggle('taken', !!x.fixed);
+  if (x === sel) $('fixed').value = x.fixed; save();
+});
+function drawAll() { drawList(); spaces.forEach(draw); $('count').textContent = spaces.length + (spaces.length === 1 ? ' spazio' : ' spazi'); }
+// one chosen space, or several with «Più spazi» on (tap to add or take away); they move, turn and go away together
+let group = new Set(), multi = false;
+function pick(s, keep) {
+  if (!multi || !s) group = new Set(s ? [s] : []); else group.add(s);
   sel = s; $('del').disabled = !s; $('delRow').disabled = !s; $('fixRow').hidden = !s; $('fixed').value = s ? s.fixed || '' : ''; $('rot').value = s ? s.a : $('rot').value; $('rotVal').textContent = $('rot').value + '°';
   spaces.forEach(draw);
+  $('del').textContent = group.size > 1 ? 'Elimina ' + group.size : 'Elimina';
 }
-map.on('click', () => pick(null));
+map.on('click', () => { if (!multi) pick(null); });
+$('multi').addEventListener('click', () => { multi = !multi; $('multi').classList.toggle('on', multi); $('multi').textContent = (multi ? '☑' : '☐') + ' Più spazi'; pick(multi ? null : sel); });     // «Più spazi» starts empty: tap the ones you want
 const nextN = () => spaces.reduce((m, s) => Math.max(m, s.n), 0) + 1;
 function addAt(lat, lng, a) { const s = { n: nextN(), lat, lng, a, w: sizeW(), d: sizeD() }; spaces.push(s); draw(s); return s; }
 
@@ -142,12 +169,13 @@ $('row').addEventListener('click', () => {
   map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.2), { maxZoom: 20 });     // all the spaces on screen
 });
 $('del').addEventListener('click', () => {
-  if (!sel || !confirm('Eliminare lo spazio ' + sel.n + '?')) return;
+  if (!sel) return; const list = [...group];
+  if (!confirm(list.length > 1 ? 'Eliminare i ' + list.length + ' spazi scelti?' : 'Eliminare lo spazio ' + sel.n + '?')) return;
   remember();
-  map.removeLayer(sel.poly); spaces = spaces.filter(s => s !== sel); pick(null); drawAll(); save();
+  list.forEach(x => map.removeLayer(x.poly)); spaces = spaces.filter(x => !group.has(x)); group = new Set(); pick(null); drawAll(); save();
 });
 $('fixed').addEventListener('focus', () => { if (sel) remember(); });
-$('fixed').addEventListener('input', () => { if (!sel) return; sel.fixed = $('fixed').value.trim(); draw(sel); save(); });
+$('fixed').addEventListener('input', () => { if (!sel) return; sel.fixed = $('fixed').value.trim(); draw(sel); save(); const i = $('fixRows').querySelector('[data-n="' + sel.n + '"]'); if (i) { i.value = sel.fixed; i.previousElementSibling.classList.toggle('taken', !!sel.fixed); } });
 map.on('zoomend', () => spaces.forEach(draw));
 // ↶ one move back: a copy of the spaces before every change (up to 50)
 const past = [];
@@ -174,27 +202,50 @@ $('clearAll').addEventListener('click', () => { if (spaces.length && confirm('El
 // the size is set once for the market and stays (kept on this phone); it is used for every new space
 try { const z = JSON.parse(localStorage.getItem(KEY + '.size') || 'null'); if (z) { $('sizeW').value = z.w; $('sizeD').value = z.d; } } catch (e) {}
 ['sizeW', 'sizeD'].forEach(id => $(id).addEventListener('change', () => { try { localStorage.setItem(KEY + '.size', JSON.stringify({ w: sizeW(), d: sizeD() })); } catch (e) {} }));
-$('rot').addEventListener('pointerdown', () => { if (sel) remember(); });
+// turning: one space on its centre; several together around their middle, so a row stays a row
+let turn = null;
+$('rot').addEventListener('pointerdown', () => {
+  if (!sel) return; remember();
+  const g = [...group], cLat = g.reduce((t, x) => t + x.lat, 0) / g.length, cLng = g.reduce((t, x) => t + x.lng, 0) / g.length;
+  turn = { base: sel.a, cLat, cLng, start: g.map(x => ({ x, lat: x.lat, lng: x.lng, a: x.a })) };
+});
 $('rot').addEventListener('input', () => {
   $('rotVal').textContent = $('rot').value + '°';
-  if (sel) { sel.a = Number($('rot').value); draw(sel); save(); }
+  if (!sel) return;
+  if (!turn) turn = { base: sel.a, cLat: sel.lat, cLng: sel.lng, start: [...group].map(x => ({ x, lat: x.lat, lng: x.lng, a: x.a })) };
+  const d = (Number($('rot').value) - turn.base) * Math.PI / 180, c = Math.cos(d), si = Math.sin(d);
+  turn.start.forEach(o => {
+    const ex = (o.lng - turn.cLng) / mLng, ny = (o.lat - turn.cLat) / mLat;
+    o.x.lng = turn.cLng + (ex * c - ny * si) * mLng; o.x.lat = turn.cLat + (ex * si + ny * c) * mLat;
+    o.x.a = Math.round(o.a + (Number($('rot').value) - turn.base)); draw(o.x);
+  });
+  save();
 });
+$('rot').addEventListener('change', () => { turn = null; });
 
-// drag a space with the finger (the map stays still meanwhile)
+// drag a space with the finger: pointer events on the shape itself, stopped there so the map does not pan
 let drag = null;
-function startDrag(s, e) {
-  pick(s); remember(); map.dragging.disable();
-  const p = e.latlng; drag = { s, dLat: s.lat - p.lat, dLng: s.lng - p.lng };
-  L.DomEvent.stop(e);
+function grab(s) {
+  const el = s.poly.getElement(); if (!el) return;
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', e => {
+    e.stopPropagation(); e.preventDefault();
+    try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    const p = map.mouseEventToLatLng(e), was = group.has(s);
+    if (!was || !multi) pick(s, true); else sel = s;
+    remember();
+    drag = { s, el, id: e.pointerId, was, p0: p, start: [...group].map(x => ({ x, lat: x.lat, lng: x.lng })), moved: false };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || drag.s !== s || e.pointerId !== drag.id) return;
+    e.stopPropagation(); e.preventDefault();
+    const p = map.mouseEventToLatLng(e);
+    const dLat = p.lat - drag.p0.lat, dLng = p.lng - drag.p0.lng;
+    drag.start.forEach(o => { o.x.lat = o.lat + dLat; o.x.lng = o.lng + dLng; draw(o.x); }); drag.moved = true;
+  });
+  const end = e => { if (!drag || drag.s !== s) return; e.stopPropagation(); const moved = drag.moved, was = drag.was; drag = null; if (moved) save(); else { past.pop(); if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } } $('undo').disabled = !past.length; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
-map.on('mousemove', e => { if (!drag) return; drag.s.lat = e.latlng.lat + drag.dLat; drag.s.lng = e.latlng.lng + drag.dLng; draw(drag.s); });
-const endDrag = () => { if (!drag) return; drag = null; map.dragging.enable(); save(); };
-map.on('mouseup', endDrag); document.addEventListener('touchend', endDrag); document.addEventListener('mouseup', endDrag);
-document.getElementById('map').addEventListener('touchmove', e => {
-  if (!drag) return; e.preventDefault();
-  const t = e.touches[0], ll = map.mouseEventToLatLng(t);
-  drag.s.lat = ll.lat + drag.dLat; drag.s.lng = ll.lng + drag.dLng; draw(drag.s);
-}, { passive: false });
 
 // the server copy wins when there is one; names of the registered people as suggestions for «Posto fisso di»
 async function boot() {
