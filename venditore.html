@@ -331,7 +331,7 @@
 </head>
 <body>
   <h1>Vendite</h1>
-  <p class="step">Vendite (v226) · <a href="./" style="color:#c2410c">← Home</a></p>
+  <p class="step">Vendite (v227) · <a href="./" style="color:#c2410c">← Home</a></p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -1189,8 +1189,8 @@ const COND_OLD = { 'Come nuovo': 'Ottimo', 'Usurato': 'Con difetti' };      // n
 document.querySelectorAll('select.condsel').forEach(sel => {
   const box = document.createElement('div'); box.className = 'condchips';
   // «Con difetti»: a button under the four round ones, «Fai la foto al difetto» (not a fifth button in the row)
-  const hint = document.createElement('button'); hint.type = 'button'; hint.className = 'banco hidden'; hint.style.cssText = 'margin:-10px auto 14px;padding:8px 18px;font-size:15px;width:auto;display:block;border-color:#b45309;color:#92400e;background:#fef3c7';
-  hint.textContent = '📷 Fai la foto al difetto';
+  const hint = document.createElement('button'); hint.type = 'button'; hint.className = 'banco hidden'; hint.style.cssText = 'margin:-10px 0 14px auto;padding:8px 18px;font-size:15px;width:auto;display:block'     // stile banco, all to the right, no icon;
+  hint.textContent = 'Fai la foto al difetto';
   hint.addEventListener('click', () => {
     // the camera is already open above (big and small objects): take the photo there; otherwise the phone camera
     // the defect photo is the 6th: also after the 5 normal ones (the camera comes back for it)
