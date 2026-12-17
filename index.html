@@ -127,7 +127,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
   </div>
 </div>
-<p class="step">Home (v74)</p>
+<p class="step">Home (v75)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -174,6 +174,7 @@
 </nav>
 
 <p id="saldiMsg" class="step" style="display:none;margin:0 0 8px">Saldi: scatole e lotti da portare via entro una data. In arrivo.</p>
+<div id="orgNews"></div>     <!-- messages from the organisers (Organizzatore › Messaggio agli iscritti) -->
 <div id="newMarkets"></div>
 <div id="rows" style="margin-top:6px"><p class="step">Carico…</p></div>
 
@@ -505,17 +506,35 @@ async function newMarkets() {
     .map(x => ({ ...x, km: pos && x.lat != null ? kmBetween([pos.lat, pos.lng], [x.lat, x.lng]) : null }))
     .filter(x => x.km === null || x.km <= radius)
     .sort((a, b) => (a.km ?? 999) - (b.km ?? 999)).slice(0, 2);
-  bellCount(fresh.length);
   $('newMarkets').innerHTML = fresh.map(x => '<div class="newmk"><button type="button" class="x" data-seen="' + esc(x.id) + '" aria-label="Chiudi">✕</button>' +
     '📢 <strong>Nuovo mercatino vicino a te</strong><br>' + esc(x.name) + ' · ' + esc(x.city) + (x.km !== null ? ' · ' + Math.round(x.km) + ' km' : '') +
     (x.when ? '<br><span style="color:#555">' + esc(x.when) + '</span>' : '') + '<br><a href="mappa.html#mappa">Vedi sulla mappa →</a></div>').join('');
+  bellCount(document.querySelectorAll('.newmk').length);
 }
 // the bell: how many news; a tap shows them (or says there are none yet)
 function bellCount(n) { $('bellN').textContent = n; $('bellN').classList.toggle('hidden', !n); }
 $('bell').addEventListener('click', () => {
-  if (Number($('bellN').textContent) > 0) $('newMarkets').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (Number($('bellN').textContent) > 0) (document.querySelector('.newmk') || $('newMarkets')).scrollIntoView({ behavior: 'smooth', block: 'center' });
   else $('bellNote').classList.toggle('hidden');
 });
+// messages from the organisers: each one until you close it with ✕ (then it is «read»)
+async function orgNews() {
+  let seen = []; try { seen = JSON.parse(localStorage.getItem('ribello.seenNews')) || []; } catch (e) {}
+  const r = await fetch(API + '/news/bastia').then(x => x.json()).catch(() => ({ news: [] }));
+  let me = {}; try { me = JSON.parse(localStorage.getItem('ribello.seller')) || {}; } catch (e) {}
+  const seller = !!me.isSeller, fold = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean).sort().join(' ');
+  // one person: the name written by the organiser = your name in the profile (in any order)
+  const mine = n => n.to === 'uno' ? !!me.last && fold(n.who) === fold((me.last || '') + ' ' + (me.first || '')) : !n.to || n.to === 'tutti' || (n.to === 'espositori') === seller;     // «Sei un venditore?» in the profile decides
+  $('orgNews').innerHTML = (r.news || []).filter(n => !seen.includes(n.id) && mine(n)).slice(0, 3).map(n => '<div class="newmk"><button type="button" class="x" data-seennews="' + esc(n.id) + '" aria-label="Chiudi">✕</button>' +
+    '📣 <strong>Car Boot Sale Umbria</strong> <span style="color:#555;font-size:13px">' + new Date(n.at).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + '</span><br>' + esc(n.text) + '</div>').join('');
+  bellCount(document.querySelectorAll('.newmk').length);
+}
+$('orgNews').addEventListener('click', e => {
+  const id = e.target.dataset.seennews; if (!id) return;
+  try { const s = JSON.parse(localStorage.getItem('ribello.seenNews')) || []; s.push(id); localStorage.setItem('ribello.seenNews', JSON.stringify(s.slice(-200))); } catch (err) {}
+  e.target.closest('.newmk').remove(); bellCount(document.querySelectorAll('.newmk').length);
+});
+setTimeout(orgNews, 0);
 document.getElementById('newMarkets').addEventListener('click', e => {
   const id = e.target.dataset.seen; if (!id) return;
   try { const s = JSON.parse(localStorage.getItem('ribello.seenMarkets')) || []; s.push(id); localStorage.setItem('ribello.seenMarkets', JSON.stringify(s.slice(-200))); } catch (err) {}

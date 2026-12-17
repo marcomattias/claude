@@ -213,7 +213,7 @@
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v89)</p>
+  <p class="step">Mercatini (v91)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -317,6 +317,7 @@
     <div id="bRentals"></div>
     <label for="bNote">Note per l'organizzatore (facoltativo)</label><input id="bNote" maxlength="300">
     <p id="bTotal" class="total"></p>
+    <label class="consent"><input type="checkbox" id="bFixReq"> Vorrei un posto fisso (lo conferma l'organizzatore).</label>
     <label class="consent"><input type="checkbox" id="bConsent"> Acconsento all'uso di questi dati solo per organizzare il mercatino.</label>
     <button id="bSend" class="send">Prenota</button>
     <p id="bResult"></p>
@@ -1170,6 +1171,8 @@ async function showBookButton(m) {
   if (!d) return;
   let st = null;
   try { st = await (await fetch(API + '/booking/' + m.id + '?date=' + isoDay(d))).json(); } catch (e) { return; }
+  bookRentalsOn = st.rentals !== false; bookLeft = {};
+  for (const k in (st.stock || {})) bookLeft[k] = Math.max(0, st.stock[k] - ((st.used || {})[k] || 0));     // what is left of each rental     // the organiser may offer no rentals (brandine, relle, ombrelloni)
   if (shownMarket !== m) return;
   const mine = myBookings().find(x => x.market === m.id && x.date === isoDay(d));
   if (mine) {
@@ -1202,14 +1205,15 @@ function bookTotal() {
   const t = b.stand + b.rentals.reduce((sum, r) => sum + r.price * (bookCounts[r.id] || 0), 0);
   document.getElementById('bTotal').textContent = 'Totale da pagare sul posto: ' + t + ' €';
 }
+let bookRentalsOn = true, bookLeft = {};
 function openBooking(m, d) {
   bookMarket = m; bookDate = d; bookCounts = {};
   const b = m.booking;
   document.getElementById('bookTitle').textContent = 'Prenota il tuo posto';
   document.getElementById('bookSub').textContent = m.name + ' · ' + dayLabel(d) + (m.start ? ', dalle ' + m.start.replace(':', '.') + ' alle ' + m.end.replace(':', '.') : '') +
     ' · ' + b.standLabel + ': ' + b.stand + ' €';
-  document.getElementById('bRentals').innerHTML = b.rentals.map(r =>
-    '<div class="rent" data-r="' + r.id + '"><span>' + clean(r.label) + ' · ' + r.price + ' €</span><span>' +
+  document.getElementById('bRentals').innerHTML = (bookRentalsOn ? b.rentals : []).map(r =>
+    '<div class="rent" data-r="' + r.id + '"><span>' + clean(r.label) + ' · ' + r.price + ' €' + (bookLeft[r.id] != null ? ' <small style="color:#6b7280">(' + (bookLeft[r.id] ? 'ne restano ' + bookLeft[r.id] : 'finiti') + ')</small>' : '') + '</span><span>' +
     '<button type="button" data-d="-1" aria-label="meno">−</button><span class="n">0</span><button type="button" data-d="1" aria-label="più">+</button></span></div>').join('');
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(BOOKER_KEY)) || {}; } catch (e) {}
@@ -1228,7 +1232,7 @@ document.getElementById('bRentals').addEventListener('click', e => {
   const btn = e.target.closest('button[data-d]');
   if (!btn) return;
   const row = btn.closest('.rent'), id = row.dataset.r;
-  bookCounts[id] = Math.max(0, Math.min(5, (bookCounts[id] || 0) + Number(btn.dataset.d)));
+  bookCounts[id] = Math.max(0, Math.min(5, bookLeft[id] != null ? bookLeft[id] : 5, (bookCounts[id] || 0) + Number(btn.dataset.d)));     // not more than what is left
   row.querySelector('.n').textContent = bookCounts[id];
   bookTotal();
 });
@@ -1240,7 +1244,7 @@ document.getElementById('bSend').addEventListener('click', async () => {
   if (val('bSurname').length < 2 || val('bName').length < 2) { out.textContent = 'Scrivi cognome e nome.'; return; }
   if (!document.getElementById('bConsent').checked) { out.textContent = 'Serve il consenso all\'uso dei dati.'; return; }
   const body = { date: isoDay(bookDate), surname: val('bSurname'), name: val('bName'), phone: val('bPhone'), email: val('bEmail'),
-    note: val('bNote'), rentals: bookCounts, consent: true };
+    note: val('bNote'), rentals: bookCounts, consent: true, fixReq: document.getElementById('bFixReq').checked };
   const btn = document.getElementById('bSend');
   btn.disabled = true; out.textContent = 'Invio…';
   try {
@@ -1264,6 +1268,7 @@ document.getElementById('bSend').addEventListener('click', async () => {
     } else {
       out.textContent = d.error === 'already booked' ? 'Risulti già prenotato per questa data.' :
         d.error === 'full' ? 'Mi dispiace, i posti sono finiti.' :
+        d.error === 'rental' ? 'Mi dispiace, ' + ({ brandina: 'le brandine', rella: 'le relle', ombrellone: 'gli ombrelloni' }[d.item] || 'i noleggi') + ' sono quasi finiti: ne restano ' + d.left + '.' :
         d.error === 'closed' ? 'Le prenotazioni sono chiuse.' : 'Qualcosa non va (' + r.status + '): riprova o chiama l\'organizzatore.';
     }
   } catch (e) {
