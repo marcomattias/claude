@@ -61,7 +61,7 @@
 <body>
 <p style="margin:0 0 8px"><a class="linkbtn" href="./">&larr; Home</a></p>
 <h1 style="font-size:28px">Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v22)</p>
+<p class="step">Il mio Ribello (v23)</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -138,6 +138,7 @@
   <strong style="display:block;margin-top:14px">In cosa sei esperto?</strong>
   <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
   <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(6,auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
+  <div id="subs" class="hidden"></div>     <!-- the sub-categories of the chosen categories (monete, francobolli…) -->
   <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
   <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
   <label class="flabel sw" for="pAppraise" id="appraiseRow">Daresti pareri su questi argomenti?
@@ -197,6 +198,13 @@ function prefs() {
 }
 function setPref(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } catch (e) {} }
 // what this person likes: chosen here, or taken from their seller profile
+function mySubs() { try { const a = JSON.parse(localStorage.getItem('ribello.subs') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+$('subs').addEventListener('click', e => {
+  const b = e.target.closest('[data-sub]'); if (!b) return;
+  const cur = mySubs(), v = b.dataset.sub;
+  try { localStorage.setItem('ribello.subs', JSON.stringify(cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v])); } catch (err) {}
+  drawLikes();
+});
 function liked() {
   try {
     const own = JSON.parse(localStorage.getItem('ribello.interests') || 'null');
@@ -212,8 +220,14 @@ function drawLikes() {
   $('likes').innerHTML = RIBELLO_COLUMNS.flat().map(k => k === 'altro'
     ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1" style="padding:6px 4px;font-size:13px">Altro</button>'
     : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
-  // the box shows what you chose
-  const names = on.map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][2] : k).concat(otherOn && $('likeOther').value.trim() ? [$('likeOther').value.trim()] : []);
+  // under the grid: the sub-categories of each chosen category, one line each
+  const subs = mySubs().filter(x => on.includes(x.split(':')[0]));
+  $('subs').innerHTML = on.filter(k => (RIBELLO_SUBS || {})[k]).map(k =>
+    '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
+    RIBELLO_SUBS[k].map(n => '<button type="button" class="like' + (subs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>').join('') + '</div>').join('');
+  $('subs').classList.toggle('hidden', $('likes').classList.contains('hidden'));
+  // the box shows what you chose (a sub-category in place of its category)
+  const names = on.flatMap(k => { const ss = subs.filter(x => x.startsWith(k + ':')).map(x => x.split(':')[1]); return ss.length ? ss : [RIBELLO_CAT[k] ? RIBELLO_CAT[k][2] : k]; }).concat(otherOn && $('likeOther').value.trim() ? [$('likeOther').value.trim()] : []);
   $('likeBox').textContent = names.length ? names.join(', ') : 'Tocca per scegliere le categorie';
   $('likeBox').style.color = names.length ? '#111' : '#9ca3af';
 }
@@ -302,7 +316,7 @@ function drawSellerBits() {
 }
 function drawAppraise() {}
 // what you are expert in = the categories chosen in «In cosa sei esperto?» (used by «Esperti in» in the exhibitors search)
-const interestNames = () => liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
+const interestNames = () => liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat(mySubs().filter(x => liked().includes(x.split(':')[0])).map(x => x.split(':')[1])).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
 $('pSeller').addEventListener('change', drawSellerBits); $('pKind').addEventListener('change', drawSellerBits);
 $('pPassion').addEventListener('input', drawAppraise);
 drawSellerBits(); drawAppraise();

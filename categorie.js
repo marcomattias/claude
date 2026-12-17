@@ -31,3 +31,24 @@ window.RIBELLO_COLUMNS = [
 ];
 // buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 6 rows)
 window.ribelloCatButtons = cls => window.RIBELLO_COLUMNS.flat().map(k => '<button type="button" class="' + cls + '" data-cat="' + k + '">' + window.RIBELLO_CAT[k][2] + '</button>').join('');
+
+// sub-categories: chosen under a category (profile «In cosa sei esperto?»; later also search and upload)
+window.RIBELLO_SUBS = {
+  libri: ['Gialli', 'Narrativa', 'Saggi', 'Libri antichi', 'Ragazzi', 'Cucina', 'Viaggi'],
+  fumetti: ['Bonelli', 'Disney', 'Manga', 'Supereroi', 'Albi rari'],
+  dischi: ['Vinili', 'CD', 'Musicassette', 'Rock', 'Jazz', 'Classica', 'Italiana'],
+  film: ['DVD', 'Blu-ray', 'VHS', 'Locandine'],
+  videogiochi: ['Retro gaming', 'Console', 'Nintendo', 'PlayStation', 'Cartucce'],
+  giochi: ['Giochi da tavolo', 'Lego', 'Modellismo', 'Trenini', 'Bambole'],
+  abbigliamento: ['Vintage', 'Borse', 'Scarpe', 'Accessori', 'Uomo', 'Donna'],
+  bambini: ['Vestiti', 'Passeggini', 'Giochi', 'Libri per bambini'],
+  casa: ['Modernariato', 'Design', 'Mobili antichi', 'Lampade', 'Ceramiche', 'Quadri', 'Tappeti'],
+  elettrodomestici: ['Cucina', 'Macchine da caffè', 'Macchine da cucire', 'Piccoli elettrodomestici'],
+  elettronica: ["Radio d'epoca", 'Hi-fi', 'Telefoni', 'Computer', 'TV'],
+  fotografia: ['Pellicola', 'Obiettivi', 'Digitali', 'Cineprese'],
+  strumenti: ['Chitarre', 'Tastiere', 'Fiati', 'Batterie', 'Amplificatori'],
+  antiquariato: ['Mobili antichi', 'Argenteria', 'Dipinti', 'Stampe', 'Orologi'],
+  collezionismo: ['Monete', 'Francobolli', 'Figurine', 'Cartoline antiche', 'Banconote', 'Militaria'],
+  gioielli: ['Orologi', 'Bigiotteria', 'Oro e argento', 'Vintage'],
+  sport: ['Bici', 'Calcio', 'Montagna', 'Pesca', 'Palestra']
+};
