@@ -57,8 +57,8 @@
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
-<h1 style="display:flex;align-items:center;gap:10px"><a href="acquisti.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>❤️ La mia lista</h1>
-<p class="step">La mia lista (v8) · le cose che vuoi prendere, con dove e quando trovarle</p>
+<h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a><span id="pageTitle">Preferiti</span></h1>
+<p class="step" id="pageSub">Preferiti (v9) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
 <div id="list"></div>
 
 <script>
@@ -102,6 +102,7 @@ function nextMarketDays(ids, days = 30) {
   return out;
 }
 const MARKET_TOWN = { 'bastia': 'Bastia Umbra', 'pissignano': 'Pissignano', 'arezzo': 'Arezzo', 'spoleto': 'Spoleto', 'todi': 'Todi', 'santa-maria': 'Santa Maria degli Angeli', 'terni': 'Terni', 'orvieto': 'Orvieto', 'passignano': 'Passignano sul Trasimeno', 'bevagna': 'Bevagna', 'gubbio': 'Gubbio', 'citta-di-castello': 'Città di Castello', 'cortona': 'Cortona', 'trevi': 'Trevi', 'perugia': 'Perugia' };
+if (new URLSearchParams(location.search).has('ordini')) { document.title = 'Ordini · Ribello'; $('pageTitle').textContent = 'Ordini'; $('pageSub').textContent = 'Ordini (v9) · per ogni venditore: portameli al mercatino o fai un\'offerta'; }
 const gone = {}, cats = {}, catInfo = {}, addedHere = new Set();     // addedHere: pieces added with + (shown ✓, a tap takes them away)        // seller -> Set of item ids no longer online; seller -> its pieces online (for «aggiungi anche»)
 const day = d => d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
 const firstOf = markets => nextMarketDays((markets || []).map(m => m[0]), 62)[0] || null;     // [date, market]
@@ -132,12 +133,14 @@ function draw() {
       (x.price != null && x.price !== '' ? '<span class="p">' + eur(x.price) + '</span>' : '') +
       '<button type="button" class="x" data-del="' + esc(x.item) + '" data-s="' + esc(x.seller) + '" aria-label="Togli dalla lista">✕</button></div>';
   };
-  let html = Object.entries(groups).sort((a, b) => Number(a[0].split('|')[0]) - Number(b[0].split('|')[0])).map(([k, g]) =>
+  const ORD = new URLSearchParams(location.search).has('ordini');
+  let html = ORD ? '' : Object.entries(groups).sort((a, b) => Number(a[0].split('|')[0]) - Number(b[0].split('|')[0])).map(([k, g]) =>
     '<div class="seller"><h2>' + (g.f ? esc(MARKET_TOWN[g.f[1]] || g.f[1]) + ', ' + day(g.f[0]) : 'Dove e quando: da chiedere al venditore') + '</h2>' + g.items.map(row).join('') + '</div>').join('');
   // at the end, what to do: one seller at a time (bring them all to the market, or an offer for all of them)
   const by = {};
   list.filter(x => !(gone[x.seller] && gone[x.seller].has(String(x.item)))).forEach(x => (by[x.seller] = by[x.seller] || []).push(x));
-  html += '<h3 class="acth">Cosa vuoi fare?</h3>' + Object.entries(by).map(([seller, items]) => {
+  if (!ORD) { $('list').innerHTML = html + '<a class="main" href="lista.html?ordini=1" style="display:block;text-align:center;text-decoration:none;margin-top:16px">🛒 Ordina: portameli o fai un\'offerta</a>'; return; }
+  html += Object.entries(by).map(([seller, items]) => {
     const tot = items.reduce((a, x) => a + num(x.price), 0), s = items[items.length - 1], days = nextMarketDays((s.markets || []).map(m => m[0]), 62).slice(0, 2);
     const open = openAct === seller;
     let h = '<div class="act" data-seller="' + esc(seller) + '"><div class="acthead"><strong>' + esc(s.sellerName || seller) + '</strong><span>' + items.length + (items.length === 1 ? ' pezzo' : ' pezzi') + (tot ? ' · ' + eur(tot) : '') + '</span></div>';
