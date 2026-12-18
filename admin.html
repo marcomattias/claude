@@ -12,6 +12,10 @@
   h1 { color: #c2410c; margin: 0; }
   .step { color: #555; font-size: 14px; }
   input, textarea, select { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px; font-family: inherit; margin-top: 4px; }
+  input:not([type=checkbox]):not([type=radio]), textarea, select { border: 2px solid #9ca3af !important; border-radius: 10px; background: #fff; }     /* writing boxes: a clear border
+  */ input:not([type=checkbox]):not([type=radio]):focus, textarea:focus, select:focus { border-color: #c2410c !important; outline: none; }
+  #bRent { width: 22px !important; height: 22px; accent-color: #c2410c; }
+  .rentsw { border: 2px solid #c2410c; border-radius: 12px; padding: 10px 12px; font-weight: 700; }     /* «Offri noleggi?»: a clear box with its tick */
   label { display: block; font-weight: 600; margin-top: 10px; font-size: 14px; }
   button { padding: 10px 14px; font-size: 16px; border-radius: 6px; border: 0; background: #c2410c; color: #fff; cursor: pointer; margin: 10px 6px 0 0; }
   button.grey { background: #eee; color: #222; }
@@ -106,7 +110,8 @@
   .newsrow { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 15px; }
   .newsrow small { color: #6b7280; }
   .confpick .savecfg { background: #fff !important; color: #c2410c !important; border: 2px solid #c2410c !important; font-weight: 700; }
-  .confpick { display: flex; flex-direction: column; gap: 5px; flex: 1; margin-left: 6px; }
+  .confpick { display: flex; flex-direction: column; gap: 6px; flex: 1; margin-left: 6px; }
+  #bConfPick { border: 2px solid #c2410c; border-radius: 12px; padding: 8px; }     /* a rectangle: «Conferma manuale o automatica», the two, Salva under */
   .confpick .cprow { display: flex; gap: 5px; }     /* Manuale left, Automatica right */
   .confpick .cprow button { flex: 1; padding: 5px 4px !important; font-size: 13px; }
   .confpick .savecfg { align-self: center; padding: 3px 22px !important; font-size: 14px; }     /* narrow, centred under the two, like «Conferma» above */
@@ -118,7 +123,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v43) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Organizzatore (v44) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -137,7 +142,7 @@
       <button class="grey" id="dPrev" aria-label="Data prima">&larr;</button>
       <label class="calbadge" id="bBadge"><span class="d"></span><span class="n"></span><span class="mo"></span><input type="date" id="bDate"></label>     <!-- the calendar badge, like on the Mercatini map; tap it to pick any date -->
       <button class="grey" id="dNext" aria-label="Data dopo">&rarr;</button>
-      <div class="confpick" id="bConfPick"><span class="cptitle">Conferma</span><div class="cprow"><button type="button" data-auto="0">Manuale</button><button type="button" data-auto="1">Automatica</button></div><button type="button" id="bSaveCfg" class="savecfg">Salva</button></div>     <!-- beside the calendar: one above the other -->
+      <div class="confpick" id="bConfPick"><span class="cptitle">Conferma manuale o automatica</span><div class="cprow"><button type="button" data-auto="0">Manuale</button><button type="button" data-auto="1">Automatica</button></div><button type="button" id="bSaveCfg" class="savecfg">Salva</button></div>     <!-- beside the calendar: one above the other -->
     </div>
     <div class="row noprint">
       <input type="checkbox" id="bOpen" checked hidden>     <!-- always open: bookings stop by themselves when the places are full -->
