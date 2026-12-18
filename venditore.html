@@ -168,7 +168,7 @@
   .invcol #addButton { margin: 0; padding: 12px 6px; font-size: 18px; border-radius: 0 0 12px 12px; border: 2px solid #c2410c; border-top: 0; }
   .invcol #addButton.open { border-radius: 0; }
   #startRow.addopen { margin-bottom: 0 !important; }     /* open: the two ways hang right under «Aggiungi», joined to it */
-  #startRow.addopen + .addgroup { margin-top: 8px; }     /* a thread of space from the buttons above (Prenotazioni) */
+  #startRow.addopen + .addgroup { margin-top: -2px; border-top-left-radius: 0; }     /* joined to Aggiungi above it (same orange: no line) */
   .ordcol { flex: 1; display: flex; flex-direction: column; gap: 0; margin-top: 8px; align-self: stretch; }     /* right: Ordini with Prenotazioni joined under it, the same halves as Inventario / Aggiungi */
   .ordcol #ordersButton { border-radius: 12px 12px 0 0; }
   .ordcol #bookingsButton { flex: 1; border-radius: 0 0 12px 12px; border-top: 0; }
@@ -193,6 +193,7 @@
   .pick .kpd { margin: 0 0 8px; }
   .pick .kpl { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; }
   .pick .kpl span { flex: 1; } .pick .kpl i { color: #888; font-weight: 500; }
+  .pick .kpin { min-height: 0; margin: 0 0 6px; } .pick .kpin input { width: 100%; }
   .pick .kpl input { width: 96px; margin: 0; padding: 7px 8px; font-size: 16px; }
   .pick .kpl button { margin: 0; width: auto; padding: 7px 12px; font-size: 14px; background: #fff; color: #c2410c; border: 2px solid #c2410c; border-radius: 10px; }
   .pick .kpl button.on { background: #c2410c; color: #fff; }
@@ -200,8 +201,9 @@
   .pick .kpx label { display: flex; align-items: center; gap: 3px; margin: 0; font-size: 13px; font-weight: 600; width: auto; }
   .pick .kpx input[type=text], .pick .kpx input:not([type]) { width: 58px; margin: 0; padding: 6px; font-size: 16px; }
   .pick .never { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #555; margin: 10px 0 2px 4px; font-weight: 400; width: auto; white-space: nowrap; }
-  .pick .ask2 { display: flex; gap: 6px; margin: 10px 0 2px; } .pick .ask2 button { flex: 1; margin: 0; padding: 7px 6px; font-size: 13px; border-radius: 999px; background: #fff; color: #555; border: 1px solid #d1d5db; font-weight: 600; }
-  .pick .ask2 button.on { border: 2px solid #c2410c; color: #c2410c; }
+  .pick .ask2 { display: flex; gap: 6px; margin: 10px 0 2px; } .pick .ask2 button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0; padding: 6px 2px; font-size: 14px; background: none; color: #555; border: 0; font-weight: 600; white-space: nowrap; }
+  .pick .ask2 button::before { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #9ca3af; box-sizing: border-box; }     /* a little circle to tick */
+  .pick .ask2 button.on { color: #c2410c; } .pick .ask2 button.on::before { border-color: #c2410c; background: radial-gradient(#c2410c 0 4px, #fff 5px); }
   .pick .never input { width: 18px; height: 18px; margin: 0; flex: none; }
   .pick .sum { font-size: 15px; font-weight: 700; color: #0369a1; }
   .pick .sum input { width: 70px; margin: 0 2px; padding: 3px 6px; font-size: 16px; font-weight: 700; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; }
@@ -220,6 +222,11 @@
   .tilesubs > div button { margin: 0; width: auto; padding: 8px 14px; font-size: 15px; border-radius: 999px; background: #fff; color: #6d28d9; border: 1px solid #c4b5fd; }
   .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
   .addgroup .addbtn { margin: 0; border-radius: 0; }
+  #addGroup.phase2 { border-color: transparent; overflow: visible; }     /* the choices are done: only their line stays, no box */
+  #addGroup.phase2 #addStage { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin-top: 8px; }
+  #addGroup.phase2 .sum { padding: 4px 2px 0; }
+  body.inlineadd #addStage p.step:has(.bookLabel) { display: none; }     /* box and piece: already written on top */
+  body.inlineadd #endButton1, body.inlineadd #backTop { display: none; }     /* one page: no «Ho finito», the next part follows below */
   .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
   .addgroup .otile { border-width: 1px; }
   .addbtn.small { flex: 1; padding: 14px 6px; font-size: 18px; margin-top: 8px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }   /* same shape as "Aggiungi", colours inverted */
@@ -372,7 +379,7 @@
   @keyframes mycat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
   body.substart h1 > .backbox { display: none; }
   body.inlineadd #coverBack, body.inlineorders #ordersBack { display: none; }
-  body.inlineadd [data-salefor] { display: none; }
+  body.inlineadd:not(.grouped) [data-salefor] { display: none; }     /* whole box / whole lot prices only with a box or a lot */
   body.inlineadd #kindBar, body.inlineadd #kindSubs { display: none !important; }     /* category and sub-category already chosen above: no second menu */     /* piece / box / lot: already chosen at the start */
   body.inlineorders #screenOrders > h2 { display: none; }     /* the camera on the first page: no second arrow */
   body.inlineadd #screenCover { margin-top: 10px; }
@@ -382,7 +389,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v241)</p>
+  <p class="step">Vendite (v242)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -395,7 +402,9 @@
     <div class="hidden"><button type="button" id="startSingle"></button><button type="button" id="startMany"></button></div>
     <div id="ownPick" class="pick hidden"></div>     <!-- your pieces or «conto vendita» (only if the profile says both or nothing) -->
     <div id="kindPick" class="pick hidden"></div>     <!-- Articolo · Scatola · Lotto (vertical, then a line on top) -->
+    <div id="addStage">     <!-- the next phase, in a box of its own: categories, then camera and details -->
     <div class="tilecats hidden" id="tileCats"></div>     <!-- all 21 categories: yours pulse -->
+    </div>
     </div>
     
     <div id="myBookings" class="hidden"></div>
@@ -879,7 +888,7 @@ function show(screenId) {
     $('author').placeholder = disc ? 'Scrivi o detta l\'artista' : 'Scrivi o detta l\'autore';
   }
   // started from a box on the first page: the camera opens right there, under the categories (same page)
-  if (screenId !== 'screenCover' && screenId !== 'screenAdd') inlineAdd = false;     // screenAdd: passed through for a moment
+  if (!['screenCover', 'screenBack', 'screenDetails', 'screenAdd'].includes(screenId)) inlineAdd = false;     // screenAdd: passed through for a moment
   if (screenId !== 'screenOrders') { inlineOrders = false; $('ordersButton').classList.remove('open'); $('ordersButton').parentNode.classList.remove('swap'); }
   // Ordini: it opens under the buttons, on the same page (like Aggiungi and Prenotazioni)
   if (screenId === 'screenOrders' && inlineOrders) {
@@ -889,9 +898,10 @@ function show(screenId) {
     return;
   }
   document.body.classList.remove('inlineorders');
-  const inline = screenId === 'screenCover' && inlineAdd;
-  if (inline && $('screenCover').parentNode !== $('addGroup')) $('addGroup').appendChild($('screenCover'));
-  if (!inline && screenId !== 'screenCover' && $('screenCover').parentNode === $('addGroup')) { $('addGroup').after($('screenCover')); }
+  const INL = ['screenCover', 'screenBack', 'screenDetails'];     // one page: photos and details under the categories
+  const inline = INL.includes(screenId) && inlineAdd;
+  if (inline && $(screenId).parentNode !== $('addStage')) $('addStage').appendChild($(screenId));
+  if (!inline) INL.forEach(id => { if ($(id).parentNode === $('addStage')) $('addGroup').after($(id)); });
   document.body.classList.toggle('inlineadd', inline); document.body.classList.toggle('substart', screenId !== 'screenStart' && !inline);
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId || (inline && s.id === 'screenStart')));
   if (screenId === 'screenStart') { try { renderOwnerCard(); } catch (e) {} }   // keep the inventory on top up to date
@@ -1159,8 +1169,8 @@ const addPrefs = () => { try { return JSON.parse(localStorage.getItem('ribello.a
 function sellWhat() { try { return loadSeller().sellWhat || ''; } catch (e) { return ''; } }     // profile: 'miei', 'conto', 'entrambi'
 function startAdd() {
   const pr = addPrefs(), sw = sellWhat();
-  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : (pr.own || ''), owner: '', kind: pr.kind === 'lotto' ? 'pezzo' : (pr.kind || ''), box: pr.kind ? (pr.box || '') : '', lot: pr.kind ? (pr.lot || '') : '' };
-  askAgain = pr.own ? '0' : ''; drawOwnPick(); drawKindPick();
+  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : (pr.own || ''), owner: '', kind: 'pezzo', box: '', lot: '' };
+  askAgain = pr.own ? '0' : ''; $('addGroup').classList.remove('phase2'); drawOwnPick(); drawKindPick();
 }
 function drawOwnPick() {
   const box = $('ownPick'), sw = sellWhat();
@@ -1175,33 +1185,38 @@ function drawOwnPick() {
     (addPick.own === 'conto' ? '<div style="display:flex;gap:8px;margin-top:8px"><input id="ownerName" list="ownerList" placeholder="Di chi è? (es. Signora Rossi)" style="margin:0;flex:1"><datalist id="ownerList">' + owners.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist><button type="button" id="ownerOk" style="margin:0;width:auto">Ok</button></div>' : '') +
     '<div class="ask2" id="ownAsk"><button type="button" data-ask="1"' + (askAgain === '1' ? ' class="on"' : '') + '>Chiedi sempre</button><button type="button" data-ask="0"' + (askAgain === '0' ? ' class="on"' : '') + '>Non chiedermelo più</button></div><p class="step" id="askMsg" style="margin:4px 0 0;color:#b91c1c"></p>';
 }
+// box and lot: Sì / No / Mai (Mai = never asked again). Then a line on top: owner · box · lot (only what was written)
+function noAsk(f) { return !!addPrefs()['no' + f]; }
 function drawKindPick() {
-  const box = $('kindPick'), k = addPick.kind, ownReady = sellWhat() === 'miei' || sellWhat() === 'conto' || addPrefs().own || (askAgain && (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner)));
+  const box = $('kindPick'), ownReady = sellWhat() === 'miei' || sellWhat() === 'conto' || addPrefs().own || (askAgain && (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner)));
   box.classList.toggle('hidden', !ownReady);
   $('tileCats').classList.add('hidden');
   if (!ownReady) return;
-  if (k && addPick.done) {     // chosen: a line on top (horizontal), the categories under it
-    // just a line of text: kind · box · lot. Box and lot can be rewritten here; once the category is chosen, no way back to the choice
-    if (!addPick.box && !addPick.lot) box.innerHTML = '';
-    else box.innerHTML = '<div class="sum"><span' + (inlineAdd ? '' : ' data-kp="' + k + '"') + '>' + (k === 'scatola' ? 'Scatola' : 'Articolo') + '</span>' +
-      (addPick.box ? ' · scatola <input id="sumBox" value="' + esc(addPick.box) + '">' : '') + (addPick.lot ? ' · lotto <input id="sumLot" value="' + esc(addPick.lot) + '">' : '') + '</div>';
+  addPick.kind = 'pezzo';
+  if (noAsk('Box') && noAsk('Lot')) addPick.done = true;
+  if (addPick.done) {     // a line of text on top, the categories under it; box and lot can be rewritten, no way back
+    $('ownPick').classList.add('hidden'); $('addGroup').classList.add('phase2');
+    const own = addPick.own === 'conto' && addPick.owner ? '<span>' + esc(addPick.owner) + '</span>' : '';
+    const parts = [own, addPick.box ? 'scatola <input id="sumBox" value="' + esc(addPick.box) + '">' : '', addPick.lot ? 'lotto <input id="sumLot" value="' + esc(addPick.lot) + '">' : ''].filter(Boolean);
+    box.innerHTML = parts.length ? '<div class="sum">' + parts.join(' · ') + '</div>' : '';
+    box.classList.toggle('hidden', !parts.length);
     openTileCats('all'); return;
   }
-  const inp = (id, ph, v) => '<input id="' + id + '" placeholder="' + ph + '" value="' + esc(v || '') + '">';
-  const lotOn = !!(addPick.lotOn || addPick.lot);
   const prev = f => { try { return [...new Set((window.ribelloDebug && ribelloDebug.session && ribelloDebug.session.items || []).concat(JSON.parse(localStorage.getItem('ribello.prevItems') || '[]')).map(x => x[f] || (f === 'lot' ? x.lotNo : '')).filter(Boolean).map(String))].slice(0, 40); } catch (e) { return []; } };
   const dl = (id, l) => '<datalist id="' + id + '">' + l.map(v => '<option value="' + esc(v) + '">').join('') + '</datalist>';
-  box.innerHTML =
-    '<div class="kp"><button type="button" data-kp="pezzo"' + (k === 'pezzo' ? ' class="on"' : '') + '>Articolo</button><span class="kpx step" style="margin:0">articolo singolo</span></div>' +
-    '<div class="kp"><button type="button" data-kp="scatola"' + (k === 'scatola' ? ' class="on"' : '') + '>Scatola</button><span class="kpx step" style="margin:0">si vende intera</span></div>' +
-    // the details, always in the same place (hidden until a choice): the page does not move
-    '<div class="kpd" style="visibility:' + (k ? 'visible' : 'hidden') + '">' +
-      '<div class="kpl">' + (k === 'scatola' ? '<span>Nome o numero</span>' + inp('kpBox', 'es. 3', addPick.box).replace('<input', '<input list="dlBox"')
-        : '<span><i>Facoltativo</i> · scaffale/scatola nr.</span>' + inp('kpBox', '', addPick.box).replace('<input', '<input list="dlBox"')) + '</div>' +
-      '<div class="kpl"><span><i>Facoltativo</i> · lotto</span><button type="button" data-lot="1"' + (lotOn ? ' class="on"' : '') + '>Sì</button><button type="button" data-lot="0"' + (lotOn ? '' : ' class="on"') + '>No</button>' +
-        dl('dlBox', prev('box')) + dl('dlLot', prev('lot')) + '<input id="kpLot" list="dlLot" placeholder="nome o numero" value="' + esc(addPick.lot || '') + '" style="visibility:' + (lotOn ? 'visible' : 'hidden') + '"></div>' +
+  const row = (f, label, id, ph, v) => {
+    if (noAsk(f)) return '';
+    const on = addPick[f] === undefined ? !!v : addPick[f];
+    return '<div class="kpl"><span>' + label + '</span>' +
+      ['1', '0', 'mai'].map(x => '<button type="button" data-yn="' + f + ':' + x + '"' + ((x === '1' && on) || (x === '0' && !on) ? ' class="on"' : '') + '>' + { '1': 'Sì', '0': 'No', mai: 'Mai' }[x] + '</button>').join('') +
+      '</div><div class="kpl kpin" style="visibility:' + (on ? 'visible' : 'hidden') + '"><input id="' + id + '" list="dl' + f + '" placeholder="' + ph + '" value="' + esc(v || '') + '"></div>';
+  };
+  box.innerHTML = '<div class="kpd">' +
+      row('Box', 'Scatola del tuo magazzino', 'kpBox', 'numero', addPick.box) + row('Lot', 'Lotto', 'kpLot', 'nome o numero', addPick.lot) +
+      dl('dlBox', prev('box')) + dl('dlLot', prev('lot')) +
+      '<p class="step" style="margin:2px 0 8px">Con scatola e lotto potrai fare un prezzo per l\'intera scatola o per l\'intero lotto.</p>' +
     '</div>' +
-    '<div style="display:flex;justify-content:flex-end"><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px' + (k ? '' : ';opacity:.4') + '">Avanti</button></div>';
+    '<div style="display:flex;justify-content:flex-end"><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px">Avanti</button></div>';
 }
 // «Non chiedermelo più» (chosen at the top): your pieces / conto vendita and Articolo / Scatola / Lotto are kept
 function saveAsk() { if (askAgain !== '0' || !addPick.own) return; const p = addPrefs(); p.own = addPick.own; localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
@@ -1223,15 +1238,17 @@ $('kindPick').addEventListener('input', e => {
   if (e.target.id === 'sumLot') { addPick.lot = session.lotNo = e.target.value.trim(); ['objLot', 'detLot'].forEach(id => { if ($(id)) $(id).value = session.lotNo; }); }
 });
 $('kindPick').addEventListener('click', e => {
-  const b = e.target.closest('[data-kp]');
-  if (b) { if (addPick.kind !== b.dataset.kp) { addPick.box = ''; addPick.lot = ''; addPick.lotOn = false; } addPick.kind = b.dataset.kp; addPick.done = false; drawKindPick(); return; }     // no focus: the keyboard would move the page
-  const lb = e.target.closest('[data-lot]');
-  if (lb) { addPick.box = $('kpBox') ? $('kpBox').value.trim() : addPick.box; addPick.lotOn = lb.dataset.lot === '1'; if (!addPick.lotOn) addPick.lot = '';
-    drawKindPick(); if (addPick.lotOn) $('kpLot').focus(); return; }
-  if (e.target.id !== 'kpOk' || !addPick.kind) return;
-  addPick.box = $('kpBox') ? $('kpBox').value.trim() : ''; addPick.lot = $('kpLot') ? $('kpLot').value.trim() : '';
-  if (addPick.kind === 'scatola' && !addPick.box) { $('kpBox').focus(); return; }
-  if (addPick.lotOn && !addPick.lot) { $('kpLot').focus(); return; }
+  const keep = () => { if ($('kpBox')) addPick.box = $('kpBox').value.trim(); if ($('kpLot')) addPick.lot = $('kpLot').value.trim(); };
+  const yn = e.target.closest('[data-yn]');
+  if (yn) { keep(); const [f, x] = yn.dataset.yn.split(':');
+    if (x === 'mai') { const p = addPrefs(); p['no' + f] = 1; localStorage.setItem('ribello.addPick', JSON.stringify(p)); addPick[f] = false; }
+    else addPick[f] = x === '1';
+    if (!addPick[f]) addPick[f === 'Box' ? 'box' : 'lot'] = '';
+    drawKindPick(); if (addPick[f]) $(f === 'Box' ? 'kpBox' : 'kpLot').focus(); return; }
+  if (e.target.id !== 'kpOk') return;
+  keep();
+  if (addPick.Box && !addPick.box) { $('kpBox').focus(); return; }
+  if (addPick.Lot && !addPick.lot) { $('kpLot').focus(); return; }
   addPick.done = true; drawKindPick();
 });
 $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) { startAdd(); } });
@@ -1264,7 +1281,7 @@ $('tileCats').addEventListener('click', e => {
   $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
   inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = ''; tileMode = 'all';
   // what was chosen at the start: the box number, the lot, how it is sold (piece / whole box / lot), whose it is
-  const sk = document.querySelector('#kindPick .sum [data-kp]'); if (sk) sk.removeAttribute('data-kp');     // no way back to the choice
+  document.body.classList.toggle('grouped', !!(addPick.box || addPick.lot));
   $('ownPick').classList.add('hidden');     // mine / conto vendita: closed, only the box and lot line stays
   session.box = addPick.box || ''; session.lotNo = addPick.lot || ''; session.owner = addPick.own === 'conto' ? addPick.owner : '';
   saleFor.obj = saleFor.det = addPick.kind || 'pezzo';
