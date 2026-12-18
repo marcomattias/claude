@@ -36,17 +36,14 @@
   .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
   .empty { text-align: center; color: #555; margin: 40px 0; line-height: 1.5; }
   .hidden { display: none; }
-  .say .pic { display: flex; align-items: center; padding: 8px 10px; font-size: 18px; cursor: pointer; }
-  .picprev { display: flex; gap: 8px; align-items: center; margin-top: 6px; } .picprev img { max-height: 90px; border-radius: 8px; }
-  .mimg { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; margin-bottom: 4px; }
   .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
-<h1 style="display:flex;align-items:center;gap:10px"><a href="index.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>Messaggi</h1>
-<p class="step">Messaggi (v4)</p>
+<h1 style="display:flex;align-items:center;gap:10px"><a href="index.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>💬 Messaggi</h1>
+<p class="step">Messaggi (v2) · offerte, richieste e domande sugli articoli, senza WhatsApp</p>
 <!-- two kinds: what you asked (as a buyer) and what was asked to you (as a seller) -->
-<div class="tabs" id="tabs"><button type="button" data-tab="s">Ricevuti</button><button type="button" data-tab="b">Inviati</button></div>
+<div class="tabs hidden" id="tabs"><button type="button" data-tab="b" class="on">Chiesti da te</button><button type="button" data-tab="s">Ricevuti</button></div>
 <div id="list"></div>
 
 <script>
@@ -56,8 +53,7 @@ const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&am
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
 const seller = load('ribello.seller', {});
 const iSell = !!(seller.code && seller.secret);
-let tab = '', open =     // tab: none open at first; Ricevuti or Inviati open their list underneath (newest first)
-  new URLSearchParams(location.search).get('o') || '';
+let tab = 'b', open = new URLSearchParams(location.search).get('o') || '';
 let mine = [], recv = [];     // mine: [{shop, shopName, id, token, title, cover, order}]  recv: orders of my stall
 // read up to: the time of the last message seen, per conversation (only on this phone)
 const seen = load('ribello.msgSeen', {});
@@ -80,9 +76,8 @@ async function loadAll() {
     try { const r = await fetch(API + '/orders/' + seller.code, { headers: { Authorization: 'Bearer ' + seller.secret } }); if (r.ok) recv = (await r.json()).orders || []; } catch (e) {}
   }
   // opened from a link to one of my stall's orders: that tab
-  if (open && recv.some(o => o.id === open)) tab = 's'; else if (open && mine.some(x => x.id === open)) tab = 'b';
-  const nr = recv.filter(o => isNew(o, 's:' + o.id, 's')).length, nb = mine.filter(x => isNew(x.order, 'b:' + x.shop + ':' + x.id, 'b')).length;
-  $('tabs').children[0].innerHTML = 'Ricevuti' + (nr ? ' <span class="dot">' + nr + '</span>' : ''); $('tabs').children[1].innerHTML = 'Inviati' + (nb ? ' <span class="dot">' + nb + '</span>' : '');
+  if (open && recv.some(o => o.id === open)) tab = 's';
+  $('tabs').classList.toggle('hidden', !iSell);
   draw();
 }
 
@@ -95,7 +90,7 @@ function thread(o, key, me, extra) {
     '<div class="t"><strong>' + esc(o.title) + '</strong><span class="who">' + esc(extra.who) + ' · ' + esc(kind) + '</span></div>' + (nw ? '<span class="dot">1</span>' : '') + '</div>';
   if (isOpen) {
     h += '<div class="body">' + (o.msgs || []).map(m => m.state ? '<p class="state' + (m.state === 'refused' || m.state === 'cancelled' ? ' no' : '') + '">' + esc(m.text) + ' · <span style="font-weight:400;color:#888">' + when(m.at) + '</span></p>'
-      : '<div class="msg ' + (m.by === me ? 'mine' : 'theirs') + '">' + (m.img ? '<img class="mimg" src="' + API + '/msgimg/' + esc(extra.shop) + '/' + esc(o.id) + '/' + esc(m.img) + '" alt="foto">' : '') + esc(m.text) + '<small>' + when(m.at) + '</small></div>').join('');
+      : '<div class="msg ' + (m.by === me ? 'mine' : 'theirs') + '">' + esc(m.text) + '<small>' + when(m.at) + '</small></div>').join('');
     // the seller answers with one tap: accept / refuse an offer, «te lo porto», sold
     if (me === 's') {
       const a = [];
@@ -104,63 +99,51 @@ function thread(o, key, me, extra) {
       if (o.status === 'ok') a.push(['done', o.offer ? 'Venduto' : 'Consegnato']);
       if (a.length) h += '<div class="acts">' + a.map(([s, l]) => '<button type="button" class="btn' + (s === 'refused' || s === 'cancelled' ? ' w' : s === 'done' ? ' g' : '') + '" data-st="' + s + '">' + l + '</button>').join('') + '</div>';
     }
-    h += '<div class="say"><label class="btn w pic" aria-label="Allega una foto">📷<input type="file" accept="image/*" hidden data-pic="1"></label><input maxlength="500" placeholder="Scrivi un messaggio…" aria-label="Messaggio"><button type="button" class="btn" data-say="1">Invia</button></div><div class="picprev"></div></div>';
+    h += '<div class="say"><input maxlength="500" placeholder="Scrivi un messaggio…" aria-label="Messaggio"><button type="button" class="btn" data-say="1">Invia</button></div></div>';
   }
   return h + '</div>';
 }
 
 function draw() {
-  $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
-  if (!tab) { $('list').innerHTML = ''; return; }
   const rows = tab === 'b'
-    ? mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order))).map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover, shop: x.shop }))
-    : recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))).map(o => thread(o, 's:' + o.id, 's', { who: o.name, shop: seller.code, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' }));
-  $('list').innerHTML = rows.join('') || '<p class="empty">' + (tab === 'b' ? 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Non sono sicuro»: la risposta arriva qui.' : 'Nessun messaggio ricevuto.') + '</p>';
+    ? mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order))).map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover }))
+    : recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))).map(o => thread(o, 's:' + o.id, 's', { who: o.name, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' }));
+  $('list').innerHTML = rows.join('') || '<p class="empty">' + (tab === 'b' ? 'Nessun messaggio.<br>Su un articolo tocca 🤍, poi «Lo prendo», «Vorrei vederlo», «Prendi più pezzi e fai una proposta» o «Scrivi al venditore»: la risposta arriva qui.' : 'Nessun messaggio ricevuto per ora.') + '</p>';
   // the open one counts as read
   const t = document.querySelector('.th .body') && document.querySelector('.th .body').closest('.th');
   if (t) { const o = find(t); if (o) markSeen(t.dataset.key, lastAt(o)); t.classList.remove('new'); const d = t.querySelector('.dot'); if (d) d.remove(); }
 }
 function find(el) { const k = el.dataset.key; return k.startsWith('s:') ? recv.find(o => 's:' + o.id === k) : ((mine.find(x => 'b:' + x.shop + ':' + x.id === k) || {}).order); }
 
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = tab === b.dataset.tab ? '' : b.dataset.tab; open = ''; draw(); });     // tap again: it closes
+$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; open = ''; $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); draw(); });
 $('list').addEventListener('click', async e => {
   const th = e.target.closest('.th'); if (!th) return;
   if (e.target.closest('[data-open]')) { open = open === th.dataset.id ? '' : th.dataset.id; draw(); const i = document.querySelector('.say input'); if (i) i.scrollIntoView({ block: 'nearest' }); return; }
   const key = th.dataset.key, id = th.dataset.id;
   const say = e.target.closest('[data-say]'), st = e.target.closest('[data-st]');
-  const image = th.dataset.img || '';
   if (!say && !st) return;
   const btn = say || st; btn.disabled = true;
   try {
     let r;
     if (key.startsWith('s:')) {
-      if (say) { const t = th.querySelector('.say input:not([type=file])').value.trim(); if (!t && !image) { btn.disabled = false; return; }
-        r = await fetch(API + '/orders/' + seller.code + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + seller.secret }, body: JSON.stringify({ text: t, image }) }); }
+      if (say) { const t = th.querySelector('.say input').value.trim(); if (!t) { btn.disabled = false; return; }
+        r = await fetch(API + '/orders/' + seller.code + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + seller.secret }, body: JSON.stringify({ text: t }) }); }
       else r = await fetch(API + '/orders/' + seller.code + '/' + id + '/' + st.dataset.st, { method: 'POST', headers: { Authorization: 'Bearer ' + seller.secret } });
       if (r.ok) { const o = (await r.json()).order; recv = recv.map(x => x.id === id ? o : x); }
     } else {
-      const x = mine.find(m => 'b:' + m.shop + ':' + m.id === key), t = th.querySelector('.say input:not([type=file])').value.trim();
-      if (!t && !image) { btn.disabled = false; return; }
-      r = await fetch(API + '/order/' + x.shop + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: x.token, text: t, image }) });
+      const x = mine.find(m => 'b:' + m.shop + ':' + m.id === key), t = th.querySelector('.say input').value.trim();
+      if (!t) { btn.disabled = false; return; }
+      r = await fetch(API + '/order/' + x.shop + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: x.token, text: t }) });
       if (r.ok) x.order = (await r.json()).order;
     }
     if (!r.ok) throw new Error(r.status);
     draw();
   } catch (err) { btn.disabled = false; alert('Non riesco a inviare adesso, riprova tra poco.'); }
 });
-$('list').addEventListener('change', async e => {
-  if (!e.target.dataset.pic || !e.target.files[0]) return;
-  const th = e.target.closest('.th'), f = e.target.files[0];
-  const img = await createImageBitmap(f), k = Math.min(1, 1000 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-  c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  th.dataset.img = c.toDataURL('image/jpeg', 0.75);
-  th.querySelector('.picprev').innerHTML = '<img src="' + th.dataset.img + '" alt=""><button type="button" class="btn w" data-nopic="1">✕</button>';
-});
-$('list').addEventListener('click', e => { if (e.target.dataset.nopic) { const th = e.target.closest('.th'); delete th.dataset.img; th.querySelector('.picprev').innerHTML = ''; } });
-$('list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.say input:not([type=file])')) { e.preventDefault(); e.target.closest('.say').querySelector('[data-say]').click(); } });
+$('list').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.say input')) { e.preventDefault(); e.target.closest('.say').querySelector('[data-say]').click(); } });
 loadAll();
 // new answers while the page is open
-setInterval(() => { if (!document.hidden && !document.activeElement.matches('.say input') && !document.querySelector('.th[data-img]')) loadAll(); }, 30000);
+setInterval(() => { if (!document.hidden && !document.activeElement.matches('.say input')) loadAll(); }, 30000);
 </script>
 </body>
 </html>

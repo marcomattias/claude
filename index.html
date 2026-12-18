@@ -26,7 +26,8 @@
           background: #fff; color: #c2410c; text-decoration: none; font-size: 14px; font-weight: 700; }
   .chip.saldi { border-radius: 6px; background: #dc2626; border-color: #dc2626; padding: 6px 10px; outline: 2px dashed #fff; outline-offset: -6px; }     /* shop-window sale sign */
   .chip.saldi span { display: inline-block; transform: rotate(-9deg); color: #fff; font-weight: 900; letter-spacing: 1px; font-size: 19px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
-  .chip .tall { display: inline-block; transform: scaleY(1.45); font-size: 14px; font-weight: 700; letter-spacing: -.2px; }     /* taller letters, same width */
+  .chip.low { padding-top: 10px; padding-bottom: 10px; }     /* the row below: a bit lower */
+  .chip .tall { display: inline-block; transform: scaleY(1.45); font-size: 16px; font-weight: 700; letter-spacing: -.2px; }     /* taller letters, same width */
   .chip.main { background: #c2410c; color: #fff; }
   h2 { font-size: 20px; margin: 18px 0 4px; }
   .rowtitle { font-size: 17px; margin: 14px 0 6px; }
@@ -125,14 +126,14 @@
       <button type="button" class="bell" id="bell" aria-label="Notifiche">🔔<span class="badge hidden" id="bellN"></span></button>
     </div>
     <p class="payoff">L'unica novità nel mondo dell'usato</p>
+    <a class="sharebtn" href="profilo.html" style="text-decoration:none;display:inline-block;margin-top:6px">👤 Il mio Ribello</a>     <!-- under the payoff -->
   </div>
-  <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;align-self:stretch">     <!-- Messaggi grows to end level with «Il mio Ribello» -->
     <button type="button" class="sharebtn" id="shareBtn">📣 Condividi</button>
-    <a class="sharebtn" href="profilo.html" style="text-decoration:none;margin-top:0">👤 Il mio Ribello</a>
-    <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
+    <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;flex:1;display:flex;align-items:center;justify-content:center;gap:4px;font-size:16px">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v78)</p>
+<p class="step">Home (v79)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -174,10 +175,10 @@
   <a class="chip" href="acquisti.html"><b class="tall">Acquisti</b></a>
   <a class="chip saldi" id="saldiChip" href="#saldi"><span>SALDI</span></a>
   <span style="flex-basis:100%;height:0"></span>     <!-- the row below: La mia lista · Mercatini · Organizzatore -->
-  <a class="chip" id="wishChip" href="lista.html" style="display:none">❤️ La mia lista</a>
-  <a class="chip" href="mappa.html#mappa">Mercatini</a>
-  <a class="chip" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
-  <a class="chip" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
+  <a class="chip low" id="wishChip" href="lista.html" style="display:none">❤️ La mia lista</a>
+  <a class="chip low" href="mappa.html#mappa">Mercatini</a>
+  <a class="chip low" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
+  <a class="chip low" id="adminChip" href="admin.html" style="display:none">Organizzatore</a>
 </nav>
 
 <p id="saldiMsg" class="step" style="display:none;margin:0 0 8px">Saldi: scatole e lotti da portare via entro una data. In arrivo.</p>

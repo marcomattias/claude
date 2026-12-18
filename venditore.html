@@ -252,10 +252,13 @@
   .wantrow { display: flex; gap: 8px; margin-top: 8px; }
   .wantbtn { flex: 1; margin: 0; padding: 12px 6px; font-size: 16px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }
   .wantbtn.on { background: #c2410c; color: #fff; }
+  .heartsq { flex: none; min-width: 56px; margin: 0; padding: 0; font-size: 26px; border-radius: 12px; background: #fff; border: 2px solid #e5e7eb; }
+  .heartsq:not(.on) { flex: 1; font-size: 22px; padding: 10px; } .heartsq span { font-size: 16px; font-weight: 700; color: #333; vertical-align: 3px; }
+  .heartsq.on { border-color: #fca5a5; background: #fff1f2; }
   .daychips { display: flex; gap: 6px; flex-wrap: wrap; }
   .daychips button { margin: 0; padding: 8px 12px; font-size: 15px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; line-height: 1.2; }
   .daychips button.on { background: #1f9d55; color: #fff; border-color: #1f9d55; }
-  .addq { margin: 10px 0 4px; font-weight: 800; color: #7c3aed; font-size: 16px; }
+  .addq { margin: 22px 0 4px; font-weight: 800; color: #7c3aed; font-size: 16px; }     /* apart from the buttons */
   .addit { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #ede9fe; font-size: 15px; }
   .addit span { flex: 1; min-width: 0; } .addit small { color: #555; font-size: 13px; }
   .addit button { flex: none; margin: 0; width: 34px; height: 34px; padding: 0; font-size: 22px; font-weight: 700; line-height: 1; border-radius: 50%; background: #7c3aed; color: #fff; }     /* + on the left */
@@ -350,7 +353,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v234)</p>
+  <p class="step">Vendite (v237)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -3466,25 +3469,25 @@ async function openPublicProfile(code) {
     const lotTill = lot && lot.until && lot.until >= new Date().toISOString().slice(0, 10) ? new Date(lot.until + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) : '';
     const lotBadge = lot ? '<button type="button" class="lotbadge" data-lot="' + esc(String(lot.id)) + '">📦 IN LOTTO' +
       (lot.price != null && lot.price !== '' ? '<br>' + esc(String(lot.price).replace('.', ',')) + ' € tutto' : '') + (lotTill ? '<br><span>fino al ' + lotTill + '</span>' : '') + '</button>' : '';
+    // title on the left, the price in the top right corner; photos with no captions; then where and when, and shipping
     $('pCard').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) + '</div>' + lotBadge + '</div>' +
-      '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"><figcaption>' + x[0] + '</figcaption></figure>').join('') + '</div>' +
-      '<p>' + [b.format, b.condition, b.publisher, b.year, b.isbn ? (b.category === 'dischi' ? 'Codice ' : 'ISBN ') + b.isbn : ''].filter(Boolean).map(esc).join(' · ') + '</p>' +
-      // price on the left, shipping on the right, same line
-      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0">' +
-        '<span style="font-size:20px;font-weight:700;color:#c2410c">' + saleText(b) + '</span>' +
+      '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"></figure>').join('') + '</div>' +
+      // first thing under the photos: the price (shipping on the right), then where and when
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0 4px">' +
+        '<span style="font-size:22px;font-weight:800;color:#c2410c">' + saleText(b) + '</span>' +
         '<span style="font-size:14px;text-align:right">' + (p.ships ? '<strong>Ok spedizione</strong><br><span class="step" style="font-size:11px;margin:0">spese a carico di chi compra</span>' : '<strong>No spedizione</strong>') + '</span></div>' +
+      nextMarketsHtml(p.markets) +     // «📅 Bastia Umbra · sab 19 dic – tutti i sabati»
       (SGOMBERI && b.until && b.until >= new Date().toISOString().slice(0, 10) ? '<p class="untilbadge">🧹 Sgombero: via tutto entro ' +
         new Date(b.until + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</p>' : '') +
-      nextMarketsHtml(p.markets) +     // where: «Bastia Umbra · 19 dicembre · tutti i sabati», one line
       // your own piece: the buyer's buttons shown as a preview (they work only for others)
-      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 il cuore per i preferiti; toccandolo si aprono ✅ Lo prendo e 👀 Vorrei vederlo (poi il giorno del mercatino), con i pezzi da aggiungere per arrivare a una cifra tonda; e 💬 Scrivi al venditore; le risposte arrivano in Messaggi</p>' : '') +
+      (own ? '<p class="step" style="margin:8px 0;padding:8px 10px;border:1px dashed #d1d5db;border-radius:10px">Chi compra qui vede: 🤍 il cuore per i preferiti; ✅ Lo prendo accanto al 🤍 dei preferiti (poi il giorno del mercatino), con i pezzi da aggiungere per arrivare a una cifra tonda; e 💬 Scrivi al venditore; le risposte arrivano in Messaggi</p>' : '') +
       // the heart: saved among favourites, and then the ways to get it open (bring it to the market, make an offer)
-      (own ? '' : '<button type="button" id="wishBtn" class="heartbtn"></button><div id="buyBox" class="hidden">') +
+      (own ? '' : '<div id="buyBox">') +
       // one tap: the next market this seller goes to; name from the profile; the answer arrives in Messaggi (no WhatsApp)
       // two ways, both brought to the market: «Lo compro» and «Vorrei vederlo»; then the day (the seller's next market days)
-      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" class="wantbtn" data-want="buy">✅ Lo prendo</button><button type="button" class="wantbtn" data-want="see">👀 Vorrei vederlo</button></div>' +
+      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" id="wishBtn" class="heartsq" aria-label="Preferiti"></button><button type="button" class="wantbtn hidden" data-want="buy">Lo prendo</button><button type="button" class="wantbtn hidden" data-want="see">Non sono sicuro</button></div>' +
           '<div id="dayPick" class="hidden"><div id="addMore"></div><p class="step" style="margin:8px 0 4px">Me lo puoi portare? Scegli il giorno</p><div class="daychips">' +
-          nextMarketDays(p.markets, 62).slice(0, 2).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + (new Set(p.markets).size > 1 ? '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small>' : '') + '</button>').join('') + '</div>' + (p.ships ? '<button type="button" class="linkish" id="shipAsk" style="margin-top:8px">📦 Abiti lontano? Chiedi la spedizione</button>' : '') + '</div>' : '') +
+          nextMarketDays(p.markets, 62).slice(0, 2).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + (new Set(p.markets).size > 1 ? '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small>' : '') + '</button>').join('') + '</div>' + '<button type="button" class="banco" id="shipAsk" style="margin:12px 0 4px">Oppure chiedi la spedizione</button>' + '</div>' : '') +
         '<span id="askOpen" class="hidden"></span>' +
         '<div id="askForm" class="hidden" style="display:flex;gap:8px;align-items:center"><input id="aText" maxlength="500" style="margin:0;flex:1" placeholder="es. è ancora disponibile?"><button type="button" id="askSend" style="margin:0">Invia</button></div>' +
         '<div id="nameAsk" class="hidden"><label for="bName">Il tuo nome (lo vede il venditore)</label><input id="bName" maxlength="80"></div>' +
@@ -3493,14 +3496,16 @@ async function openPublicProfile(code) {
       // bottom: Chiudi on the left, the seller's whole stall on the right
       '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px">' +
         '<button id="pClose" style="margin:0">Chiudi</button>' +
-        '<span style="display:flex;gap:8px;align-items:center">' +
-        (own ? '' : '<button type="button" id="pAll" class="secondary" style="margin:0">Contatta il venditore</button>') + '</span></div>';
+        '</div>';
     // "La mia lista": things to pick up, from many sellers
     if ($('wishBtn')) {
       const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
       const drawWish = () => {
-        $('wishBtn').innerHTML = inWish() ? '❤️ <span>Tra i tuoi preferiti · <a href="lista.html" style="color:#c2410c">vedi →</a></span>' : '🤍 <span>Salva tra i preferiti</span>';
-        $('buyBox').classList.toggle('hidden', !inWish());     // saved: now bring it to the market or make an offer
+        // the heart first: saved; then on its right «Lo prendo» / «Non sono sicuro» (both: bring it to the market)
+        $('wishBtn').innerHTML = inWish() ? '❤️' : '🤍 <span>Salva tra i preferiti</span>';
+        $('wishBtn').classList.toggle('on', inWish());
+        $('pCard').querySelectorAll('.wantbtn').forEach(x => x.classList.toggle('hidden', !inWish()));
+        if (!inWish() && $('dayPick')) $('dayPick').classList.add('hidden');
       };
       drawWish();
       $('wishBtn').addEventListener('click', ev => {
@@ -3538,6 +3543,11 @@ async function openPublicProfile(code) {
     const others = (p.items || []).filter(x => String(x.id) !== String(b.id) && num(x.price) > 0 && !x.sold && !(x.lotOf || []).length);
     const sumOf = ids => num(b.price) + others.filter(x => ids.has(String(x.id))).reduce((a, x) => a + num(x.price), 0);
     const together = t => { if (p.roundDown === false) return t; const r = Math.floor(t / 5) * 5; return r > 0 && t - r > 0 && t - r <= Math.max(1, t * 0.15) ? r : t; };     // 11 → 10, 7 → 7 (only if the seller agrees)
+    // with the extra pieces: each one at least 1 € less (if it costs 2 € or more), then down to a round figure when close
+    const bundle = ids => { const ex = others.filter(o => ids.has(String(o.id))), raw = num(b.price) + ex.reduce((a, o) => a + num(o.price), 0);
+      if (p.roundDown === false || !ex.length) return raw;
+      const t = num(b.price) + ex.reduce((a, o) => a + (num(o.price) >= 2 ? num(o.price) - 1 : num(o.price)), 0), r = Math.floor(t / 5) * 5;
+      return t - r > 0 && t - r <= 1 ? r : t; };
     // the seller agreed (Il mio Ribello → «Sconto a cifra tonda?»): the extra piece shown with its discounted price
     const disc = p.roundDown !== false;
     let suggList = null;
@@ -3550,14 +3560,15 @@ async function openPublicProfile(code) {
       const eu = v => String(Math.round(v * 100) / 100).replace('.', ',') + ' €';
       const rowOf = x => {
         const on = added.has(String(x.id)), base = num(b.price) + others.filter(o => added.has(String(o.id)) && String(o.id) !== String(x.id)).reduce((a, o) => a + num(o.price), 0);
-        const n = base + num(x.price), w = disc ? together(n) : n, cut = n - w;
+        const others2 = new Set([...added].filter(id => id !== String(x.id))), withX = new Set([...others2, String(x.id)]);
+        const cut = disc ? num(x.price) - (bundle(withX) - bundle(others2)) : 0;     // what this piece really adds
         return '<div class="addit' + (on ? ' in' : '') + '"><button type="button" data-tog="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button>' +
           '<span><strong>' + esc(x.title) + '</strong></span><span class="pr">' + (cut > 0 ? '<s>' + eu(num(x.price)) + '</s> <b>' + eu(num(x.price) - cut) + '</b>' : eu(num(x.price))) + '</span></div>';
       };
-      const tot = disc ? together(t) : t;
-      $('addMore').innerHTML = (suggList.length ? '<p class="addq">' + (disc ? 'Se prendi anche questo ti faccio uno sconto' : 'Vuoi prendere anche…') + '</p>' + suggList.map(rowOf).join('') : '') +
+      const tot = disc ? bundle(added) : t;
+      $('addMore').innerHTML = (suggList.length ? '<p class="addq">' + (disc ? 'Ti faccio uno sconto se prendi anche…' : 'Vuoi prendere anche…') + '</p>' + suggList.map(rowOf).join('') : '') +
         (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
-        '<p class="addtip"><button type="button" class="linkish" data-goall="1">Guarda anche gli altri articoli →</button></p>';
+        '<button type="button" class="banco" data-goall="1" style="margin:12px 0 4px">Guarda anche gli altri articoli</button>';
     }
     $('pCard').querySelectorAll('.wantbtn').forEach(x => x.addEventListener('click', () => { want = x.dataset.want; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x)); $('dayPick').classList.remove('hidden'); drawMore(); }));
     if ($('addMore')) $('addMore').addEventListener('click', e => {
@@ -3568,8 +3579,8 @@ async function openPublicProfile(code) {
     if ($('dayPick')) $('dayPick').addEventListener('click', e => { const d = e.target.closest('[data-day]'); if (!d || !want) return; const [date, market] = d.dataset.day.split('|');
       $('dayPick').querySelectorAll('[data-day]').forEach(y => y.classList.toggle('on', y === d));
       // with other pieces: all of them, and the round figure proposed for all (the seller accepts or not)
-      const t = sumOf(added), extra = added.size ? { items: [String(b.id), ...added], offer: String(together(t)) } : {};
-      send({ want, market, date, ...extra }, (added.size ? (added.size + 1) + ' pezzi, ' + euro(together(t)) + '. ' : '') + (want === 'see' ? 'Richiesta inviata: te lo porta per fartelo vedere.' : 'Richiesta inviata.')); });
+      const t = sumOf(added), extra = added.size ? { items: [String(b.id), ...added], offer: String(bundle(added)) } : {};
+      send({ want, market, date, ...extra }, (added.size ? (added.size + 1) + ' pezzi, ' + euro(bundle(added)) + '. ' : '') + (want === 'see' ? 'Richiesta inviata: te lo porta e decidi al banco.' : 'Richiesta inviata.')); });
     if ($('shipAsk')) $('shipAsk').addEventListener('click', () => send({ ask: true, text: (want === 'see' ? 'Mi interessa' : 'Lo prendo') + ': me lo puoi spedire? Quanto costa la spedizione?' + (added.size ? ' Insieme ad altri ' + added.size + ' pezzi.' : '') }, 'Richiesta di spedizione inviata.'));
     if ($('askOpen')) {
       $('askOpen').addEventListener('click', () => { $('askForm').classList.remove('hidden'); $('askOpen').classList.add('hidden'); $('aText').focus(); });
@@ -4025,11 +4036,11 @@ function nextMarketDays(ids, days = 30) {
 }
 const isoDayLocal = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function nextMarketsHtml(ids) {
-  // only the next market, one line, big enough to read (e.g. «📍 Bastia Umbra · 19 dicembre · tutti i sabati»)
-  const l = nextMarketDays(ids, 62);     // a monthly market too (next one may be weeks away)
+  // only the next market, one line: «📅 Bastia Umbra · sab 19 dic – tutti i sabati»
+  const l = nextMarketDays(ids, 62);
   if (!l.length) return '';
   const [d, id] = l[0];
-  return '<p class="nextmk"><strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' · ' + ruleWords(MARKET_RULES[id]) + '<br><span class="step" style="font-size:12px;margin:0">meglio chiedere sempre conferma al venditore</span></p>';
+  return '<p class="nextmk">📅 <strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + ' – ' + ruleWords(MARKET_RULES[id]) + '</p>';
 }
 
 // «Scrivi al venditore» on a seller's profile: a message in Messaggi (no piece)
