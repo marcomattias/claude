@@ -168,7 +168,7 @@
   .invcol #addButton { margin: 0; padding: 12px 6px; font-size: 18px; border-radius: 0 0 12px 12px; border: 2px solid #c2410c; border-top: 0; }
   .invcol #addButton.open { border-radius: 0; }
   #startRow.addopen { margin-bottom: 0 !important; }     /* open: the two ways hang right under «Aggiungi», joined to it */
-  #startRow.addopen + .addgroup { margin-top: 0; border-top-left-radius: 0; }
+  #startRow.addopen + .addgroup { margin-top: 8px; }     /* a thread of space from the buttons above (Prenotazioni) */
   .ordcol { flex: 1; display: flex; flex-direction: column; gap: 0; margin-top: 8px; align-self: stretch; }     /* right: Ordini with Prenotazioni joined under it, the same halves as Inventario / Aggiungi */
   .ordcol #ordersButton { border-radius: 12px 12px 0 0; }
   .ordcol #bookingsButton { flex: 1; border-radius: 0 0 12px 12px; border-top: 0; }
@@ -182,20 +182,31 @@
   .ordcol #bookingsButton.open { background: #c2410c; color: #fff; }
   #myBookings.hidden { display: none; }
   /* the categories under a box («Mobili oggetti grandi» / «Libri, dischi…»): choose one and the camera opens */
-  .pick { margin: 8px 0; }
+  .pick { margin: 8px; }     /* a thread of space from the edges of the panel */
+  .addgroup .tilecats { margin: 8px; }
   .pick .row2 { display: flex; gap: 8px; }
   .pick .row2 button, .pick .kp > button { flex: 1; margin: 0; padding: 12px 6px; font-size: 16px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }
   .pick button.on { background: #c2410c; color: #fff; }
   .pick .kp { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
   .pick .kp > button { flex: 0 0 34%; }
-  .pick .kpx { flex: 1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  .pick .kpx label { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 14px; font-weight: 600; }
-  .pick .kpx input[type=text], .pick .kpx input:not([type]) { width: 74px; margin: 0; padding: 6px 8px; font-size: 15px; }
-  .pick .never { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #555; margin: 8px 0 0; font-weight: 400; width: auto; white-space: nowrap; }
+  .pick .kp { min-height: 50px; }
+  .pick .kpd { margin: 0 0 8px; }
+  .pick .kpl { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; font-weight: 600; }
+  .pick .kpl span { flex: 1; } .pick .kpl i { color: #888; font-weight: 500; }
+  .pick .kpl input { width: 96px; margin: 0; padding: 7px 8px; font-size: 16px; }
+  .pick .kpl button { margin: 0; width: auto; padding: 7px 12px; font-size: 14px; background: #fff; color: #c2410c; border: 2px solid #c2410c; border-radius: 10px; }
+  .pick .kpl button.on { background: #c2410c; color: #fff; }
+  .pick .kpx { flex: 1; display: flex; gap: 6px; align-items: center; flex-wrap: nowrap; }     /* the two boxes on one line: the page does not move */
+  .pick .kpx label { display: flex; align-items: center; gap: 3px; margin: 0; font-size: 13px; font-weight: 600; width: auto; }
+  .pick .kpx input[type=text], .pick .kpx input:not([type]) { width: 58px; margin: 0; padding: 6px; font-size: 16px; }
+  .pick .never { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #555; margin: 10px 0 2px 4px; font-weight: 400; width: auto; white-space: nowrap; }
+  .pick .ask2 { display: flex; gap: 6px; margin: 10px 0 2px; } .pick .ask2 button { flex: 1; margin: 0; padding: 7px 6px; font-size: 13px; border-radius: 999px; background: #fff; color: #555; border: 1px solid #d1d5db; font-weight: 600; }
+  .pick .ask2 button.on { border: 2px solid #c2410c; color: #c2410c; }
   .pick .never input { width: 18px; height: 18px; margin: 0; flex: none; }
-  .pick .sum { display: flex; gap: 6px; flex-wrap: wrap; }
-  .pick .sum button { flex: 1; margin: 0; padding: 8px 6px; font-size: 14px; border-radius: 10px; background: #fff; color: #555; border: 1px solid #d1d5db; }
-  .pick .sum button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
+  .pick .sum { font-size: 15px; font-weight: 700; color: #0369a1; }
+  .pick .sum input { width: 70px; margin: 0 2px; padding: 3px 6px; font-size: 16px; font-weight: 700; color: #0369a1; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; }
+  .pick .sum button { flex: 1; min-width: 0; margin: 0; padding: 9px 6px; font-size: 15px; font-weight: 700; border-radius: 10px; background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pick .sum button.dim { color: #93c5fd; font-weight: 500; }
   .tilecats button.mine { animation: mycat 0.9s ease-in-out 3; }
   .tilecats { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 5px; margin: 8px 0 2px; }
   .tilecats.hidden { display: none; }
@@ -371,7 +382,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v239)</p>
+  <p class="step">Vendite (v241)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -884,7 +895,7 @@ function show(screenId) {
   document.body.classList.toggle('inlineadd', inline); document.body.classList.toggle('substart', screenId !== 'screenStart' && !inline);
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === screenId || (inline && s.id === 'screenStart')));
   if (screenId === 'screenStart') { try { renderOwnerCard(); } catch (e) {} }   // keep the inventory on top up to date
-  document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1));
+  drawBookLabel();
   showMessage('');
   window.scrollTo(0, 0);
 }
@@ -1122,6 +1133,7 @@ function drawTileCats() {
 }
 $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) drawTileCats(); });
 // touch a box: its categories open under it; choose one and the camera opens with it
+function drawBookLabel() { document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1)); }
 var tileMode = '', pickedCat = '', pickedSub = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
 const TILE_OFF = { single: ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'], many: ['elettrodomestici'] };
 function openTileCats(mode) {
@@ -1142,65 +1154,87 @@ document.addEventListener('click', e => {
 }, true);
 // --- Aggiungi: 1) your pieces or conto vendita, 2) Articolo / Scatola / Lotto, 3) the category, 4) the camera ---------------
 const BARCODE_CATS = ['libri', 'fumetti', 'dischi', 'film', 'videogiochi'];
-let addPick = { own: '', owner: '', kind: '', box: '', lot: '' };
+let addPick = { own: '', owner: '', kind: '', box: '', lot: '' }, askAgain = '';     // askAgain: «Chiedi sempre» (1) / «Non chiedermelo più» (0), must be chosen
 const addPrefs = () => { try { return JSON.parse(localStorage.getItem('ribello.addPick') || '{}') || {}; } catch (e) { return {}; } };
 function sellWhat() { try { return loadSeller().sellWhat || ''; } catch (e) { return ''; } }     // profile: 'miei', 'conto', 'entrambi'
 function startAdd() {
   const pr = addPrefs(), sw = sellWhat();
-  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : (pr.own || ''), owner: '', kind: pr.kind || '', box: pr.kind ? (pr.box || '') : '', lot: pr.kind ? (pr.lot || '') : '' };
-  drawOwnPick(); drawKindPick();
+  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : (pr.own || ''), owner: '', kind: pr.kind === 'lotto' ? 'pezzo' : (pr.kind || ''), box: pr.kind ? (pr.box || '') : '', lot: pr.kind ? (pr.lot || '') : '' };
+  askAgain = pr.own ? '0' : ''; drawOwnPick(); drawKindPick();
 }
 function drawOwnPick() {
   const box = $('ownPick'), sw = sellWhat();
   if (sw === 'miei' || sw === 'conto' && addPick.own) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
-  if (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner)) {     // chosen: one line on top, tap to change
-    box.innerHTML = '<div class="sum"><button type="button" class="' + (addPick.own === 'miei' ? 'on' : '') + '" data-own="miei">Articoli miei</button><button type="button" class="' + (addPick.own === 'conto' ? 'on' : '') + '" data-own="conto">Conto vendita' + (addPick.owner ? ' · ' + esc(addPick.owner) : '') + '</button></div>';
+  if (askAgain && (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner))) {     // chosen: one line on top, tap to change
+    box.innerHTML = '<div class="row2"><button type="button" class="' + (addPick.own === 'miei' ? 'on' : '') + '" data-own="miei">Articoli miei</button><button type="button" class="' + (addPick.own === 'conto' ? 'on' : '') + '" data-own="conto">Conto vendita' + (addPick.owner ? ' · ' + esc(addPick.owner) : '') + '</button></div>';
     return;
   }
   let owners = []; try { owners = JSON.parse(localStorage.getItem('ribello.owners') || '[]'); } catch (e) {}
   box.innerHTML = '<div class="row2"><button type="button" data-own="miei"' + (addPick.own === 'miei' ? ' class="on"' : '') + '>Articoli miei</button><button type="button" data-own="conto"' + (addPick.own === 'conto' ? ' class="on"' : '') + '>Conto vendita</button></div>' +
     (addPick.own === 'conto' ? '<div style="display:flex;gap:8px;margin-top:8px"><input id="ownerName" list="ownerList" placeholder="Di chi è? (es. Signora Rossi)" style="margin:0;flex:1"><datalist id="ownerList">' + owners.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist><button type="button" id="ownerOk" style="margin:0;width:auto">Ok</button></div>' : '') +
-    '<label class="never"><input type="checkbox" id="ownNever"> Non chiedermelo più</label>';
+    '<div class="ask2" id="ownAsk"><button type="button" data-ask="1"' + (askAgain === '1' ? ' class="on"' : '') + '>Chiedi sempre</button><button type="button" data-ask="0"' + (askAgain === '0' ? ' class="on"' : '') + '>Non chiedermelo più</button></div><p class="step" id="askMsg" style="margin:4px 0 0;color:#b91c1c"></p>';
 }
 function drawKindPick() {
-  const box = $('kindPick'), k = addPick.kind, ownReady = sellWhat() === 'miei' || sellWhat() === 'conto' || addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner);
+  const box = $('kindPick'), k = addPick.kind, ownReady = sellWhat() === 'miei' || sellWhat() === 'conto' || addPrefs().own || (askAgain && (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner)));
   box.classList.toggle('hidden', !ownReady);
   $('tileCats').classList.add('hidden');
   if (!ownReady) return;
   if (k && addPick.done) {     // chosen: a line on top (horizontal), the categories under it
-    const lab = { pezzo: 'Articolo' + (addPick.box ? ' · scatola ' + esc(addPick.box) : ''), scatola: 'Scatola ' + esc(addPick.box), lotto: 'Lotto ' + esc(addPick.lot) };
-    box.innerHTML = '<div class="sum">' + ['pezzo', 'scatola', 'lotto'].map(v => '<button type="button" data-kp="' + v + '"' + (v === k ? ' class="on"' : '') + '>' + (v === k ? lab[v] + (v !== 'lotto' && addPick.lot ? ' · lotto ' + esc(addPick.lot) : '') : { pezzo: 'Articolo', scatola: 'Scatola', lotto: 'Lotto' }[v]) + '</button>').join('') + '</div>';
+    // just a line of text: kind · box · lot. Box and lot can be rewritten here; once the category is chosen, no way back to the choice
+    if (!addPick.box && !addPick.lot) box.innerHTML = '';
+    else box.innerHTML = '<div class="sum"><span' + (inlineAdd ? '' : ' data-kp="' + k + '"') + '>' + (k === 'scatola' ? 'Scatola' : 'Articolo') + '</span>' +
+      (addPick.box ? ' · scatola <input id="sumBox" value="' + esc(addPick.box) + '">' : '') + (addPick.lot ? ' · lotto <input id="sumLot" value="' + esc(addPick.lot) + '">' : '') + '</div>';
     openTileCats('all'); return;
   }
   const inp = (id, ph, v) => '<input id="' + id + '" placeholder="' + ph + '" value="' + esc(v || '') + '">';
+  const lotOn = !!(addPick.lotOn || addPick.lot);
+  const prev = f => { try { return [...new Set((window.ribelloDebug && ribelloDebug.session && ribelloDebug.session.items || []).concat(JSON.parse(localStorage.getItem('ribello.prevItems') || '[]')).map(x => x[f] || (f === 'lot' ? x.lotNo : '')).filter(Boolean).map(String))].slice(0, 40); } catch (e) { return []; } };
+  const dl = (id, l) => '<datalist id="' + id + '">' + l.map(v => '<option value="' + esc(v) + '">').join('') + '</datalist>';
   box.innerHTML =
-    '<div class="kp"><button type="button" data-kp="pezzo"' + (k === 'pezzo' ? ' class="on"' : '') + '>Articolo</button>' + (k === 'pezzo' ? '<span class="kpx"><label>in scatola ' + inp('kpBox', 'nr.', addPick.box) + '</label><label>lotto ' + inp('kpLot', 'nome', addPick.lot) + '</label></span>' : '<span class="kpx step" style="margin:0">un pezzo solo</span>') + '</div>' +
-    '<div class="kp"><button type="button" data-kp="scatola"' + (k === 'scatola' ? ' class="on"' : '') + '>Scatola</button>' + (k === 'scatola' ? '<span class="kpx"><label>nr. o nome ' + inp('kpBox', 'es. 3', addPick.box) + '</label><label>lotto ' + inp('kpLot', 'nome', addPick.lot) + '</label></span>' : '<span class="kpx step" style="margin:0">si vende intera</span>') + '</div>' +
-    '<div class="kp"><button type="button" data-kp="lotto"' + (k === 'lotto' ? ' class="on"' : '') + '>Lotto</button>' + (k === 'lotto' ? '<span class="kpx"><label>nome ' + inp('kpLot', 'es. Rossi', addPick.lot) + '</label></span>' : '<span class="kpx step" style="margin:0">es. tutto un garage</span>') + '</div>' +
-    (k ? '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><label class="never"><input type="checkbox" id="kindNever"> Non chiedermelo più</label><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px">Avanti</button></div>' : '');
+    '<div class="kp"><button type="button" data-kp="pezzo"' + (k === 'pezzo' ? ' class="on"' : '') + '>Articolo</button><span class="kpx step" style="margin:0">articolo singolo</span></div>' +
+    '<div class="kp"><button type="button" data-kp="scatola"' + (k === 'scatola' ? ' class="on"' : '') + '>Scatola</button><span class="kpx step" style="margin:0">si vende intera</span></div>' +
+    // the details, always in the same place (hidden until a choice): the page does not move
+    '<div class="kpd" style="visibility:' + (k ? 'visible' : 'hidden') + '">' +
+      '<div class="kpl">' + (k === 'scatola' ? '<span>Nome o numero</span>' + inp('kpBox', 'es. 3', addPick.box).replace('<input', '<input list="dlBox"')
+        : '<span><i>Facoltativo</i> · scaffale/scatola nr.</span>' + inp('kpBox', '', addPick.box).replace('<input', '<input list="dlBox"')) + '</div>' +
+      '<div class="kpl"><span><i>Facoltativo</i> · lotto</span><button type="button" data-lot="1"' + (lotOn ? ' class="on"' : '') + '>Sì</button><button type="button" data-lot="0"' + (lotOn ? '' : ' class="on"') + '>No</button>' +
+        dl('dlBox', prev('box')) + dl('dlLot', prev('lot')) + '<input id="kpLot" list="dlLot" placeholder="nome o numero" value="' + esc(addPick.lot || '') + '" style="visibility:' + (lotOn ? 'visible' : 'hidden') + '"></div>' +
+    '</div>' +
+    '<div style="display:flex;justify-content:flex-end"><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px' + (k ? '' : ';opacity:.4') + '">Avanti</button></div>';
 }
+// «Non chiedermelo più» (chosen at the top): your pieces / conto vendita and Articolo / Scatola / Lotto are kept
+function saveAsk() { if (askAgain !== '0' || !addPick.own) return; const p = addPrefs(); p.own = addPick.own; localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
 $('ownPick').addEventListener('click', e => {
   const b = e.target.closest('[data-own]');
-  if (b) { addPick.own = b.dataset.own; addPick.owner = ''; addPick.done = false; if ($('ownNever') && $('ownNever').checked) { const p = addPrefs(); p.own = addPick.own; localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
-    drawOwnPick(); drawKindPick(); if (addPick.own === 'conto' && $('ownerName')) $('ownerName').focus(); return; }
+  const a = e.target.closest('[data-ask]');
+  if (a) { askAgain = a.dataset.ask; saveAsk(); drawOwnPick(); drawKindPick(); return; }
+  if (b) { addPick.own = b.dataset.own; addPick.owner = ''; addPick.done = false; saveAsk();
+    drawOwnPick(); drawKindPick(); if (addPick.own === 'conto' && $('ownerName')) $('ownerName').focus();
+    if (!askAgain && $('askMsg')) $('askMsg').textContent = 'Scegli anche «Chiedi sempre» o «Non chiedermelo più».'; return; }
   if (e.target.id === 'ownerOk') {
     const n = $('ownerName').value.trim(); if (!n) { $('ownerName').focus(); return; }
     addPick.owner = n; try { const l = JSON.parse(localStorage.getItem('ribello.owners') || '[]').filter(x => x !== n); l.unshift(n); localStorage.setItem('ribello.owners', JSON.stringify(l.slice(0, 30))); } catch (err) {}
     drawOwnPick(); drawKindPick();
   }
 });
+$('kindPick').addEventListener('input', e => {
+  if (e.target.id === 'sumBox') { addPick.box = session.box = e.target.value.trim(); ['objBox', 'detBox', 'box'].forEach(id => { if ($(id)) $(id).value = session.box; }); drawBookLabel(); }
+  if (e.target.id === 'sumLot') { addPick.lot = session.lotNo = e.target.value.trim(); ['objLot', 'detLot'].forEach(id => { if ($(id)) $(id).value = session.lotNo; }); }
+});
 $('kindPick').addEventListener('click', e => {
   const b = e.target.closest('[data-kp]');
-  if (b) { if (addPick.kind !== b.dataset.kp) { addPick.box = ''; addPick.lot = ''; } addPick.kind = b.dataset.kp; addPick.done = false; drawKindPick(); const f = $('kpBox') || $('kpLot'); if (f && addPick.kind !== 'pezzo') f.focus(); return; }
-  if (e.target.id !== 'kpOk') return;
+  if (b) { if (addPick.kind !== b.dataset.kp) { addPick.box = ''; addPick.lot = ''; addPick.lotOn = false; } addPick.kind = b.dataset.kp; addPick.done = false; drawKindPick(); return; }     // no focus: the keyboard would move the page
+  const lb = e.target.closest('[data-lot]');
+  if (lb) { addPick.box = $('kpBox') ? $('kpBox').value.trim() : addPick.box; addPick.lotOn = lb.dataset.lot === '1'; if (!addPick.lotOn) addPick.lot = '';
+    drawKindPick(); if (addPick.lotOn) $('kpLot').focus(); return; }
+  if (e.target.id !== 'kpOk' || !addPick.kind) return;
   addPick.box = $('kpBox') ? $('kpBox').value.trim() : ''; addPick.lot = $('kpLot') ? $('kpLot').value.trim() : '';
   if (addPick.kind === 'scatola' && !addPick.box) { $('kpBox').focus(); return; }
-  if (addPick.kind === 'lotto' && !addPick.lot) { $('kpLot').focus(); return; }
-  if ($('kindNever') && $('kindNever').checked) { const p = addPrefs(); Object.assign(p, { kind: addPick.kind, box: addPick.box, lot: addPick.lot }); localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
+  if (addPick.lotOn && !addPick.lot) { $('kpLot').focus(); return; }
   addPick.done = true; drawKindPick();
 });
-$('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) { startAdd(); if (addPrefs().kind) { addPick.done = true; drawKindPick(); } } });
+$('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) { startAdd(); } });
 $('startSingle').addEventListener('click', () => openTileCats('single'));
 $('startMany').addEventListener('click', () => openTileCats('many'));
 // the sub-categories of the chosen category, in the same place (books, comics, records of small objects: none, the code says it)
@@ -1230,10 +1264,12 @@ $('tileCats').addEventListener('click', e => {
   $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
   inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = ''; tileMode = 'all';
   // what was chosen at the start: the box number, the lot, how it is sold (piece / whole box / lot), whose it is
+  const sk = document.querySelector('#kindPick .sum [data-kp]'); if (sk) sk.removeAttribute('data-kp');     // no way back to the choice
+  $('ownPick').classList.add('hidden');     // mine / conto vendita: closed, only the box and lot line stays
   session.box = addPick.box || ''; session.lotNo = addPick.lot || ''; session.owner = addPick.own === 'conto' ? addPick.owner : '';
   saleFor.obj = saleFor.det = addPick.kind || 'pezzo';
   ['objBox', 'detBox', 'box'].forEach(id => { if ($(id)) $(id).value = session.box; }); ['objLot', 'detLot'].forEach(id => { if ($(id)) $(id).value = session.lotNo; });
-  if (typeof drawSale === 'function') { drawSale('obj'); drawSale('det'); }
+  if (typeof drawSale === 'function') { drawSale('obj'); drawSale('det'); } drawBookLabel();
   // the sub-category chosen: as if tapped above the camera (only that one stays in sight)
   if (pickedSub) { const want = pickedSub; pickedSub = ''; let n = 0;
     const tryIt = () => { const k = [...document.querySelectorAll('#kindSubs [data-kindsub]')].find(x => x.dataset.kindsub === want);
