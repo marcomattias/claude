@@ -66,13 +66,18 @@
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
   .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
+  .ccwrap { margin-top: 8px; } .ccols { display: flex; gap: 6px; align-items: flex-start; } .ccol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .ccol > .like { padding: 6px 4px; font-size: 13px; margin: 0; }
+  .cpanel { display: flex; flex-direction: column; gap: 4px; margin: -2px 0 4px; padding: 6px; border: 2px solid #c4b5fd; border-radius: 10px; background: #faf5ff; }     /* the sub-categories right under their category */
+  .ccol .like .csum { display: block; font-size: 11px; font-weight: 400; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cpanel .like { padding: 5px 4px; font-size: 12.5px; margin: 0; } .cpanel .finput { margin: 2px 0 0; padding: 6px; font-size: 16px; }
 </style>
 </head>
 <body>
 <h1 style="font-size:28px;display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v47)</p>
+<p class="step">Il mio Ribello (v50)</p>
 <!-- the community rule, in sight on the profile -->
-<p class="rules" style="margin:6px 0 12px;padding:10px 12px;border:2px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4">Su Ribello ci si tratta con rispetto,<br>onestà, puntualità e cortesia.<br>Chi si comporta in modo scorretto perde in reputazione e può essere sospeso.</p>
+<p class="rules" style="margin:6px 0 12px;padding:10px 12px;border:2px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4"><strong>Su Ribello ci si tratta con rispetto, onestà, puntualità e cortesia.</strong><br>Chi si comporta in modo scorretto perde in reputazione e può essere sospeso.</p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -116,22 +121,6 @@
   <input class="finput" id="pLast" maxlength="40" autocomplete="family-name" placeholder="es. Rossi"></div>
   <div class="frow"><label class="flabel" for="pNick">Soprannome</label>
   <input class="finput" id="pNick" maxlength="30" autocomplete="nickname" placeholder="es. Il Rigattiere"></div>
-  <label class="flabel sw" for="pSeller">Sei un venditore?
-    <input type="checkbox" id="pSeller" class="ios"></label>
-  <div id="sellerBox" class="hidden">
-    <label class="flabel" for="pKind">Vendi come</label>
-    <select class="finput" id="pKind"><option value="privato">Privato</option><option value="piva">Partita IVA</option><option value="assoc">Associazione</option></select>
-    <!-- what you sell: if «Entrambi» (or nothing), Aggiungi asks each time «Articoli miei» or «Conto vendita» -->
-    <label class="flabel" for="pSellWhat">Articoli tuoi o di altri?</label>
-    <select class="finput" id="pSellWhat"><option value="">Scegli…</option><option value="miei">Articoli miei</option><option value="conto">Conto vendita</option><option value="entrambi">Entrambi</option></select>
-    <!-- warehouse codes they already use: Ribello can read them (barcode) or print its own (QR) -->
-    <label class="flabel" for="pCodes">Usi già dei codici per il magazzino?</label>
-    <select class="finput" id="pCodes"><option value="">No</option><option value="barre">Sì, codice a barre</option><option value="qr">Sì, QR code</option><option value="entrambi">Sì, tutti e due</option></select>
-    <div id="vatBox" class="hidden"><label class="flabel" for="pVat">Partita IVA <span id="vatOpt" class="step" style="font-weight:400"></span></label>
-      <input class="finput" id="pVat" inputmode="numeric" maxlength="13" placeholder="11 cifre"></div>
-    <div id="cfBox" class="hidden"><label class="flabel" for="pCf">Codice fiscale dell'associazione</label>
-      <input class="finput" id="pCf" maxlength="16" autocapitalize="characters" placeholder="es. 94012345678"></div>
-  </div>
   <div class="frow"><label class="flabel" for="pStreet">Indirizzo</label>
   <input class="finput" id="pStreet" maxlength="80" autocomplete="street-address" placeholder="Via e numero civico"></div>
   <div class="frow"><label class="flabel" for="pZip">CAP</label>
@@ -142,7 +131,60 @@
   <input class="finput" id="pTown" maxlength="60" autocomplete="address-level2" placeholder="es. Bastia Umbra"></div>
   <div class="frow"><label class="flabel" for="pWhatsapp">WhatsApp</label>
   <input class="finput" id="pWhatsapp" inputmode="tel" autocomplete="tel" placeholder="es. 333 1234567"></div>
-  <div class="frow"><label class="flabel" for="pTelegram">Telegram</label>
+  <label class="flabel sw" for="pSeller">Sei un venditore?
+    <input type="checkbox" id="pSeller" class="ios"></label>
+  <div id="sellerBox" class="hidden">
+    <label class="flabel" for="pKind">Vendi come</label>
+    <select class="finput" id="pKind"><option value="privato">Privato</option><option value="piva">Partita IVA</option><option value="assoc">Associazione</option></select>
+    <!-- what you sell: if «Entrambi» (or nothing), Aggiungi asks each time «Articoli miei» or «Conto vendita» -->
+    <label class="flabel" for="pSellWhat">Articoli tuoi o di altri?</label>
+    <select class="finput" id="pSellWhat"><option value="">Scegli…</option><option value="miei">Articoli miei</option><option value="conto">Conto vendita</option><option value="entrambi">Entrambi</option></select>
+    <!-- sellers: what they have many pieces of (quadri, mobili, libri…) -->
+    <label class="flabel">Cosa vendi?</label>
+    <!-- same as «Hai una passione o una competenza?»: a box; tap it and the categories open, then their sub-categories -->
+    <button type="button" class="finput" id="stockBox" style="text-align:left;margin-top:2px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
+    <div id="stockGrid" class="hidden ccwrap"></div>
+    <div id="stockSubs" class="hidden"></div>
+    <!-- warehouse codes they already use: Ribello can read them (barcode) or print its own (QR) -->
+    <label class="flabel" for="pCodes">Usi già dei codici per il magazzino?</label>
+    <select class="finput" id="pCodes"><option value="">No</option><option value="barre">Sì, codice a barre</option><option value="qr">Sì, QR code</option><option value="entrambi">Sì, tutti e due</option></select>
+    <!-- a bit of character: one line of yours under your name, and a short video (a link: it weighs nothing) -->
+    <label class="flabel" for="pMotto">La tua frase <span class="step" style="font-weight:400">(sotto il tuo nome)</span></label>
+    <input class="finput" id="pMotto" maxlength="120" placeholder="es. Vinili e libri da 30 anni: se cerchi qualcosa, chiedimi">
+    <label class="flabel" for="pVideo">Un tuo video <span class="step" style="font-weight:400">(link YouTube o Instagram, anche 15 secondi)</span></label>
+    <input class="finput" id="pVideo" type="url" inputmode="url" maxlength="200" placeholder="https://youtube.com/…">
+    <!-- the seller's ready answers: one tap on Sì / No in Messaggi sends them; {nome} = the buyer's name -->
+    <label class="flabel" for="pReplyYes">Risposta pronta quando dici <b>Sì</b></label>
+    <textarea class="finput" id="pReplyYes" rows="3" maxlength="400"></textarea>
+    <label class="flabel" for="pReplyNo">Risposta pronta quando dici <b>No</b></label>
+    <textarea class="finput" id="pReplyNo" rows="3" maxlength="400"></textarea>
+    <p class="step" style="margin:2px 0 0">Partono da sole quando in Messaggi tocchi Sì o No. {nome} diventa il nome di chi ti scrive.</p>
+    <div id="vatBox" class="hidden"><label class="flabel" for="pVat">Partita IVA <span id="vatOpt" class="step" style="font-weight:400"></span></label>
+      <input class="finput" id="pVat" inputmode="numeric" maxlength="13" placeholder="11 cifre"></div>
+    <div id="cfBox" class="hidden"><label class="flabel" for="pCf">Codice fiscale dell'associazione</label>
+      <input class="finput" id="pCf" maxlength="16" autocapitalize="characters" placeholder="es. 94012345678"></div>
+  </div>
+  <label class="flabel" for="likeBox" style="margin-top:14px">Quali sono le tue passioni?</label>
+  <input type="checkbox" id="pExpert" class="hidden" checked>     <!-- always yes: the question is just «which ones» -->
+  <div id="expertBox">     <!-- open only with «sì»: the categories, then whether you'd give opinions -->
+  <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
+  <div id="likes" class="hidden ccwrap"></div>
+  <div id="subs" class="hidden"></div>     <!-- the sub-categories of the chosen categories (monete, francobolli…) -->
+  <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
+  <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
+  </div>
+  <!-- competence is not passion: asked apart, and only this is shown to the others («Esperto di») -->
+  <label class="flabel sw" for="pAppraise" id="appraiseRow" style="margin-top:14px">Daresti un parere dove sei esperto?
+    <input type="checkbox" id="pAppraise" class="ios"></label>
+  <div id="expBox" class="hidden"><p class="step" style="margin:4px 0 6px">Scegli dove sei esperto:</p><div id="expCats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div></div>
+  <div id="stallBox" class="hidden">
+    <label class="flabel sw" for="pShips">Spedisci?
+      <input type="checkbox" id="pShips" class="ios"></label>
+    <!-- who takes more pieces: a small discount to a round figure, proposed by Ribello («Se prendi anche questo, ti faccio lo sconto») -->
+    <label class="flabel sw" for="pRound">Sconto a cifra tonda? <span class="step" style="font-weight:400">es. 11 € → 10 € a chi prende più pezzi</span>
+      <input type="checkbox" id="pRound" class="ios"></label>
+  </div>
+  <div class="frow hidden"><label class="flabel" for="pTelegram">Telegram</label>     <!-- no longer asked: messages are inside the app -->
   <input class="finput" id="pTelegram" placeholder="nome utente (facoltativo)" autocapitalize="off" autocorrect="off"></div>
   <button type="button" class="banco small hidden" id="step1Close" style="margin-top:10px">Fatto</button>
   </div>
@@ -158,31 +200,18 @@
 </div>
 
 <!-- Registration, screen 2: your interests (for everybody, also who only buys) -->
-<h3 style="margin:18px 0 0" id="step2Title">Le tue competenze</h3>
 <div class="setup" id="setup">
+  <h3 style="margin:0 0 8px" id="step2Title"><span id="contatti"></span>Mercatini e contatti</h3>     <!-- the title inside its box, like «I tuoi dati» -->
   <label class="flabel" for="mkSearch" style="margin-top:0">Quali mercatini frequenti?</label>
-  <div class="likes" id="mkChosen"></div>
+  <div class="likes" id="mkChosen" style="justify-content:flex-end;text-align:right"></div>     <!-- the ones chosen: aligned on the right -->
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
   <div id="mkResults"></div>
   <strong style="display:block;margin-top:14px">Segui i tuoi venditori di fiducia</strong>
-  <div class="likes" id="followChosen"></div>
+  <div class="likes" id="followChosen" style="justify-content:flex-end;text-align:right"></div>     <!-- the names chosen: on the right too -->
   <input class="finput" id="followInput" maxlength="60" placeholder="Nome e cognome" autocomplete="off" style="margin-top:6px">
   <div id="followFound"></div>
   <div id="followViaRow" style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="step" style="margin:0;flex:none">Preferisci</span>
-    <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button></div><span class="step" style="margin:0;flex:none">?</span></div>
-  <label class="flabel" for="likeBox" style="margin-top:14px">Quali sono le tue passioni?</label>
-  <input type="checkbox" id="pExpert" class="hidden" checked>     <!-- always yes: the question is just «which ones» -->
-  <div id="expertBox">     <!-- open only with «sì»: the categories, then whether you'd give opinions -->
-  <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
-  <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
-  <div id="subs" class="hidden"></div>     <!-- the sub-categories of the chosen categories (monete, francobolli…) -->
-  <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
-  <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
-  </div>
-  <!-- competence is not passion: asked apart, and only this is shown to the others («Esperto di») -->
-  <label class="flabel sw" for="pAppraise" id="appraiseRow" style="margin-top:14px">Daresti un parere dove sei esperto?
-    <input type="checkbox" id="pAppraise" class="ios"></label>
-  <div id="expBox" class="hidden"><p class="step" style="margin:4px 0 6px">Scegli dove sei esperto:</p><div id="expCats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div></div>
+    <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button><button type="button" class="like" data-via="app" style="flex:1">Notifiche</button></div><span class="step" style="margin:0;flex:none">?</span></div>
   <div class="hidden">     <!-- not asked any more: distance and place come from your town (searches go further in Acquisti); new markets: on by default, switch in Acquisti -->
   <strong style="display:block;margin-top:14px">Quanto lontano?</strong>
   <div class="likes" id="kms" style="display:flex;flex-wrap:nowrap;gap:6px">     <!-- all on one line -->
@@ -200,19 +229,6 @@
   <label class="flabel sw" for="notifyNew" style="margin-top:14px">Avvisami dei nuovi mercatini
     <input type="checkbox" id="notifyNew" class="ios"></label>
   </div>
-  <div id="stallBox" class="hidden">
-    <label class="flabel sw" for="pShips">Spedisci?
-      <input type="checkbox" id="pShips" class="ios"></label>
-    <!-- who takes more pieces: a small discount to a round figure, proposed by Ribello («Se prendi anche questo, ti faccio lo sconto») -->
-    <label class="flabel sw" for="pRound">Sconto a cifra tonda? <span class="step" style="font-weight:400">es. 11 € → 10 € a chi prende più pezzi</span>
-      <input type="checkbox" id="pRound" class="ios"></label>
-    <!-- sellers: what they have many pieces of (quadri, mobili, libri…) -->
-    <label class="flabel">Di cosa hai tanti pezzi?</label>
-    <!-- same as «Hai una passione o una competenza?»: a box; tap it and the categories open, then their sub-categories -->
-    <button type="button" class="finput" id="stockBox" style="text-align:left;margin-top:2px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
-    <div id="stockGrid" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
-    <div id="stockSubs" class="hidden"></div>
-  </div>
   <label class="flabel sw" for="pClears" style="display:none">Fai sgomberi?
     <input type="checkbox" id="pClears" class="ios"></label>
   <div id="clearMore" class="hidden" style="display:none">
@@ -228,7 +244,7 @@
   <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
-<script src="categorie.js?v=71"></script>
+<script src="categorie.js?v=72"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
@@ -249,19 +265,22 @@ function setPref(k, v) { try { localStorage.setItem(k, typeof v === 'string' ? v
 function mySubs() { try { const a = JSON.parse(localStorage.getItem('ribello.subs') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function mySubOther() { try { const o = JSON.parse(localStorage.getItem('ribello.subOther') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 function setSubOther(o) { try { localStorage.setItem('ribello.subOther', JSON.stringify(o)); } catch (e) {} }
-$('subs').addEventListener('input', e => {
+const subsInput = e => {
   const t = e.target.closest('[data-subtext]'); if (!t) return;
   const o = mySubOther(); o[t.dataset.subtext] = t.value; setSubOther(o);
   const pos = t.selectionStart; drawLikes(); const n = document.querySelector('[data-subtext="' + t.dataset.subtext + '"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); }
-});
-$('subs').addEventListener('click', e => {
+};
+$('subs').addEventListener('input', subsInput); $('likes').addEventListener('input', subsInput);
+const subsClick = e => {
   const so = e.target.closest('[data-subother]');
   if (so) { const o = mySubOther(), k = so.dataset.subother; if (k in o) delete o[k]; else o[k] = ''; setSubOther(o); drawLikes(); const n = document.querySelector('[data-subtext="' + k + '"]'); if (n) n.focus(); return; }
   const b = e.target.closest('[data-sub]'); if (!b) return;
   const cur = mySubs(), v = b.dataset.sub;
-  try { localStorage.setItem('ribello.subs', JSON.stringify(cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v])); } catch (err) {}
-  drawLikes();
-});
+  try { localStorage.setItem('ribello.subs', JSON.stringify(toggleSub(cur, v))); } catch (err) {}
+  openLike = '';     // chosen: it closes, to go on with the others
+  drawLikes(); return true;
+};
+$('subs').addEventListener('click', subsClick);
 // «Esperto di: Monete, Francobolli» written before (passion) but not ticked here: tick those categories and specialties
 (function passionToTicks() {
   try {
@@ -287,25 +306,44 @@ function liked() {
     return passion ? Object.keys(INTEREST).filter(k => INTEREST[k].test(passion)) : [];
   } catch (e) { return []; }
 }
+// three columns of categories; a chosen one opens its sub-categories right under it (the others move down in that column)
+// «Tutte» = k:* (also the sub-categories that will be added later)
+let openLike = '', openStock = '';     // the one category whose sub-categories are open (one at a time)
+function catCols(cell, panel, off) {
+  const cols = RIBELLO_COLUMNS.map(c => c.filter(k => !(off || []).includes(k) && RIBELLO_CAT[k]));
+  return '<div class="ccols">' + cols.map(col => '<div class="ccol">' + col.map(k => cell(k) + (panel(k) || '')).join('') + '</div>').join('') + '</div>';
+}
+function subPanel(k, chosen, attr, extra) {
+  if (!(window.RIBELLO_SUBS || {})[k]) return '';
+  const all = chosen.includes(k + ':*');
+  return '<div class="cpanel"><button type="button" class="like' + (all ? ' on' : '') + '" data-' + attr + '="' + k + ':*">Tutte</button>' +
+    ribelloSubList(k).filter(n => n[0] !== '|').map(n => '<button type="button" class="like' + (all || chosen.includes(k + ':' + n) ? ' on' : '') + '" data-' + attr + '="' + k + ':' + n + '">' + n + '</button>').join('') + (extra || '') + '</div>';
+}
+function toggleSub(list, v) {     // «Tutte» on/off; one sub while «Tutte» is on: only that one stays off
+  const k = v.split(':')[0];
+  if (v.endsWith(':*')) return list.includes(v) ? list.filter(x => x !== v) : list.filter(x => !x.startsWith(k + ':')).concat(v);
+  if (list.includes(k + ':*')) return list.filter(x => x !== k + ':*').concat(ribelloSubList(k).filter(n => n[0] !== '|' && k + ':' + n !== v).map(n => k + ':' + n));
+  return list.includes(v) ? list.filter(x => x !== v) : list.concat(v);
+}
+const subSum = (k, list) => { const l = list.filter(x => x.startsWith(k + ':')); return !l.length ? '' : l.some(x => x.endsWith(':*')) ? 'tutte' : l.map(x => x.split(':')[1]).join(', '); };
+const subName = x => x.endsWith(':*') ? RIBELLO_CAT[x.split(':')[0]][2] + ' (tutte)' : x.split(':')[1];
 function drawLikes() {
   const on = liked();
   // same 3 columns as the Home search, names only (no icons); "Altro" opens a free box (libri gialli, radio d'epoca…)
   const otherOn = $('likeOther') && (!$('likeOther').classList.contains('hidden') || !!$('likeOther').value.trim());
-  $('likes').innerHTML = ribelloCatGrid(k => k === 'altro'
-    ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1" style="padding:6px 4px;font-size:13px">ALTRO</button>'
-    : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>');
+  const subs0 = mySubs(), subOther0 = mySubOther();
+  $('likes').innerHTML = catCols(k => k === 'altro'
+    ? '<button type="button" class="like other' + (otherOn ? ' on' : '') + '" data-other="1">ALTRO</button>'
+    : '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-k="' + k + '">' + RIBELLO_CAT[k][2] + (on.includes(k) && subSum(k, subs0) ? '<small class="csum">' + esc(subSum(k, subs0)) + '</small>' : '') + '</button>',
+    k => on.includes(k) && openLike === k ? subPanel(k, subs0, 'sub', '<button type="button" class="like other' + (k in subOther0 ? ' on' : '') + '" data-subother="' + k + '">Altro</button>' +
+      (k in subOther0 ? '<input class="finput" data-subtext="' + k + '" maxlength="60" placeholder="Scrivi la specialità" value="' + esc(subOther0[k]) + '">' : '')) : '');
   // under the grid: the sub-categories of each chosen category, one line each
   const subs = mySubs().filter(x => on.includes(x.split(':')[0]));
   const subOther = mySubOther();
-  $('subs').innerHTML = on.filter(k => (RIBELLO_SUBS || {})[k]).map(k =>
-    '<div class="subrow">' + '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
-    ribelloSubList(k).map(n => n[0] === '|' ? '<span style="width:100%;font-size:12px;color:#6d28d9;margin-top:2px">' + n.slice(1) + '</span>' : ('<button type="button" class="like' + (subs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>')).join('') +
-    // «Altro» for each category: a little box to write a specialty that is not in the list
-    '<button type="button" class="like other' + (k in subOther ? ' on' : '') + '" data-subother="' + k + '" style="padding:5px 9px;font-size:13px">Altro</button></div>' +
-    (k in subOther ? '<input class="finput" data-subtext="' + k + '" maxlength="60" placeholder="Scrivi la specialità" value="' + esc(subOther[k]) + '" style="margin-top:6px;padding:7px 10px">' : '') + '</div>').join('');
+  $('subs').innerHTML = '';     // now under each category
   $('subs').classList.toggle('hidden', $('likes').classList.contains('hidden'));
   // the box shows what you chose (a sub-category in place of its category)
-  const names = on.flatMap(k => { const ss = subs.filter(x => x.startsWith(k + ':')).map(x => x.split(':')[1]).concat((subOther[k] || '').trim() ? [subOther[k].trim()] : []); return ss.length ? ss : [RIBELLO_CAT[k] ? RIBELLO_CAT[k][2] : k]; }).concat(otherOn && $('likeOther').value.trim() ? [$('likeOther').value.trim()] : []);
+  const names = on.flatMap(k => { const ss = subs.filter(x => x.startsWith(k + ':')).map(subName).concat((subOther[k] || '').trim() ? [subOther[k].trim()] : []); return ss.length ? ss : [RIBELLO_CAT[k] ? RIBELLO_CAT[k][2] : k]; }).concat(otherOn && $('likeOther').value.trim() ? [$('likeOther').value.trim()] : []);
   $('likeBox').textContent = names.length ? names.join(', ') : 'Tocca per scegliere le categorie';
   $('likeBox').style.color = names.length ? '#111' : '#9ca3af';
 }
@@ -423,26 +461,35 @@ drawVia();
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
 $('pFirst').value = me.first || ''; $('pLast').value = me.last || ''; $('pNick').value = me.nick || '';
 $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise; $('pShips').checked = !!me.ships; $('pRound').checked = me.roundDown !== false;     // yes unless said no
-$('pSellWhat').value = me.sellWhat || ''; $('pCodes').value = me.stockCodes || '';
+const REPLY_YES = 'Ciao {nome}, grazie! Sì, te lo porto: ci vediamo al mercatino. Intanto fai pure un giro nel mio banco: se vedi altro, sono ben felice di portartelo.';
+const REPLY_NO = 'Ciao {nome}, grazie del messaggio. Purtroppo questa volta non posso. Fai pure un giro nel mio banco: magari trovi altro che ti piace.';
+$('pSellWhat').value = me.sellWhat || ''; $('pCodes').value = me.stockCodes || ''; $('pReplyYes').value = me.replyYes || REPLY_YES; $('pMotto').value = me.motto || ''; $('pVideo').value = me.video || ''; $('pReplyNo').value = me.replyNo || REPLY_NO;
 $('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].includes(me.kind) ? me.kind : 'privato';
 $('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
 $('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value = me.street || ''; $('pZip').value = me.zip || ''; $('pProv').value = me.prov || '';
 let myStock = Array.isArray(me.stock) ? me.stock.slice() : [];
 let myStockSubs = Array.isArray(me.stockSubs) ? me.stockSubs.slice() : [];
+let myStockOther = me.stockOther && typeof me.stockOther === 'object' ? Object.assign({}, me.stockOther) : {};     // «Altro»: a specialty written by hand
 function drawStock() {
-  $('stockGrid').innerHTML = ribelloCatGrid(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>', ['altro']);     // same places as in the Home
-  $('stockSubs').innerHTML = myStock.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
-    '<div class="subrow"><p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div class="likes">' +
-    ribelloSubList(k).map(n => n[0] === '|' ? '<span style="width:100%;font-size:12px;color:#6d28d9;margin-top:2px">' + n.slice(1) + '</span>' : ('<button type="button" class="like' + (myStockSubs.includes(k + ':' + n) ? ' on' : '') + '" data-stocksub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>')).join('') + '</div></div>').join('');
+  $('stockGrid').innerHTML = catCols(k => '<button type="button" class="like' + (myStock.includes(k) ? ' on' : '') + '" data-stock="' + k + '">' + RIBELLO_CAT[k][2] + (myStock.includes(k) && subSum(k, myStockSubs) ? '<small class="csum">' + esc(subSum(k, myStockSubs)) + '</small>' : '') + '</button>', k => myStock.includes(k) && openStock === k ? subPanel(k, myStockSubs, 'stocksub', '<button type="button" class="like other' + (k in myStockOther ? ' on' : '') + '" data-stockother="' + k + '">Altro</button>' +
+    (k in myStockOther ? '<input class="finput" data-stocktext="' + k + '" maxlength="60" placeholder="Scrivi cosa" value="' + esc(myStockOther[k]) + '">' : '')) : '', ['altro']);
+  $('stockSubs').innerHTML = '';
   $('stockSubs').classList.toggle('hidden', $('stockGrid').classList.contains('hidden'));
-  const names = myStock.flatMap(k => { const ss = myStockSubs.filter(x => x.startsWith(k + ':')).map(x => x.split(':')[1]); return ss.length ? ss : [RIBELLO_CAT[k][2]]; });
+  const names = myStock.flatMap(k => { const ss = myStockSubs.filter(x => x.startsWith(k + ':')).map(subName).concat((myStockOther[k] || '').trim() ? [myStockOther[k].trim()] : []); return ss.length ? ss : [RIBELLO_CAT[k][2]]; });
   $('stockBox').textContent = names.length ? names.join(', ') : 'Tocca per scegliere le categorie';
   $('stockBox').style.color = names.length ? '#111' : '#9ca3af';
 }
 drawStock();
 $('stockBox').addEventListener('click', () => { $('stockGrid').classList.toggle('hidden'); drawStock(); });
-$('stockGrid').addEventListener('click', e => { const b = e.target.closest('[data-stock]'); if (!b) return; const k = b.dataset.stock;
+$('stockGrid').addEventListener('click', e => { const sb = e.target.closest('[data-stocksub]'); if (sb) { myStockSubs = toggleSub(myStockSubs, sb.dataset.stocksub); openStock = ''; drawStock(); return; }
+  const so = e.target.closest('[data-stockother]'); if (so) { const k = so.dataset.stockother; if (k in myStockOther) delete myStockOther[k]; else myStockOther[k] = ''; drawStock(); const t = document.querySelector('[data-stocktext="' + k + '"]'); if (t) t.focus(); return; }
+  if (e.target.closest('[data-stocktext]')) return;
+  const b = e.target.closest('[data-stock]'); if (!b) return; const k = b.dataset.stock;
+  if (myStock.includes(k) && openStock !== k && (window.RIBELLO_SUBS || {})[k]) { openStock = k; drawStock(); return; }
+  openStock = myStock.includes(k) ? '' : k;
   myStock = myStock.includes(k) ? myStock.filter(x => x !== k) : myStock.concat(k); myStockSubs = myStockSubs.filter(x => myStock.includes(x.split(':')[0])); drawStock(); });
+$('stockGrid').addEventListener('input', e => { const t = e.target.closest('[data-stocktext]'); if (!t) return; myStockOther[t.dataset.stocktext] = t.value; const n = myStock.flatMap(k => myStockSubs.filter(x => x.startsWith(k + ':')).map(subName).concat((myStockOther[k] || '').trim() ? [myStockOther[k].trim()] : [])); });
+$('stockGrid').addEventListener('focusout', e => { if (e.target.closest('[data-stocktext]')) { openStock = ''; drawStock(); } });     // written: it closes
 $('stockSubs').addEventListener('click', e => { const b = e.target.closest('[data-stocksub]'); if (!b) return; const v = b.dataset.stocksub;
   myStockSubs = myStockSubs.includes(v) ? myStockSubs.filter(x => x !== v) : myStockSubs.concat(v); drawStock(); });
 $('pAdult').checked = !!me.adult; $('pPrivacy').checked = !!me.privacy; $('pNews').checked = !!me.newsletter;
@@ -569,7 +616,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, sellWhat: $('pSellWhat').value, stockCodes: $('pCodes').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, roundDown: $('pRound').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],     // what you are expert in (the exhibitors search «Esperti in» uses it)
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, sellWhat: $('pSellWhat').value, stockCodes: $('pCodes').value, replyYes: $('pReplyYes').value.trim(), motto: $('pMotto').value.trim(), video: /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|instagram\.com)\//.test($('pVideo').value.trim()) ? $('pVideo').value.trim() : '', replyNo: $('pReplyNo').value.trim(), appraise: $('pAppraise').checked, ships: $('pShips').checked, roundDown: $('pRound').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [], stockOther: $('pSeller').checked ? Object.assign({}, myStockOther) : {},     // what you are expert in (the exhibitors search «Esperti in» uses it)
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),
@@ -648,7 +695,7 @@ $('step1Next').addEventListener('click', () => {
   window.step2Open = true; drawSteps();
   // where you are: from your town, if not chosen yet
   if (!prefs().pos && $('pTown').value.trim()) { $('cityInput').value = $('pTown').value.trim() + ' ' + $('pProv').value.trim(); findCity(); }
-  $('step2Title').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('setup').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 async function closeSetup() {
   const m = check1(); if (m) { $('step1Msg').textContent = m; $('step1').scrollIntoView({ behavior: 'smooth' }); return; }
@@ -710,10 +757,14 @@ $('likeBox').addEventListener('click', () => {
 });
 $('likeOther').addEventListener('input', drawLikes);
 $('likes').addEventListener('click', e => {
+  if (e.target.closest('[data-sub],[data-subother],[data-subtext]')) { subsClick(e); return; }     // the sub-categories under a category
   const b = e.target.closest('.like'); if (!b) return;
   if (b.dataset.other) { const o = $('likeOther'); o.classList.toggle('hidden'); if (!o.classList.contains('hidden')) o.focus(); else o.value = ''; drawLikes(); return; }
   const on = liked(), k = b.dataset.k;
+  // not chosen: chosen and opened · chosen and closed: opened again · chosen and open: taken away
+  if (on.includes(k) && openLike !== k && (window.RIBELLO_SUBS || {})[k]) { openLike = k; drawSetup(); return; }
   const next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
+  openLike = next.includes(k) ? k : '';
   try { localStorage.setItem('ribello.interests', JSON.stringify(next)); } catch (err) {}
   drawSetup(); 
 });

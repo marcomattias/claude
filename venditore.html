@@ -229,9 +229,13 @@
   .tilecats:has(.tilesubs) { display: block; }
   .tilesubs > button { display: block; margin: 0 auto 8px; padding: 8px 18px; font-size: 15px; border-radius: 999px; background: #c2410c; color: #fff; border: 0; width: auto; }
   .tilesubs > div { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tilesubs.picked { display: flex; justify-content: center; align-items: center; gap: 8px; } .tilesubs.picked > button { margin: 0; } .tilesubs.picked { flex-wrap: wrap; gap: 5px; } .tilesubs.picked > div { gap: 5px; justify-content: center; }
+  .tilesubs.picked { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 8px; }     /* always: the category on top, its sub-categories under it */ .tilesubs.picked > button { margin: 0; } .tilesubs.picked { flex-wrap: wrap; gap: 5px; } .tilesubs.picked > div { gap: 5px; justify-content: center; }
   .tilesubs.picked button, .tilesubs.picked > div button { padding: 6px 10px; font-size: 12.5px; }
   .tilesubs.picked.one [data-picksub]:not(.on), .tilesubs.picked.one .subhint { display: none; }
+  .tilesubs.picked .tiprow { position: absolute; right: 2px; top: 4px; }
+  #addGroup.phase2 .tilesubs.picked .tiprow { top: -32px; }     /* up on the line of the box, on the right */ .tilesubs.picked { position: relative; } .tilesubs.picked .tipnote { width: 100%; box-sizing: border-box; }
+  .tilesubs.picked.one .tipnote { display: none; }
+  .tilesubs.picked .tipnote button { background: none !important; border: 0 !important; padding: 0 4px !important; color: #1e3a8a !important; font-size: 15px !important; }
   .tilesubs.picked .subhint { flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; font-weight: 700; color: #111; }
   .tilesubs.picked > div button.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
   .tilesubs > div button.nosub { color: #555; border-color: #d1d5db; border-style: dashed; }
@@ -240,7 +244,12 @@
   .addgroup .addbtn { margin: 0; border-radius: 0; }
   #addGroup.phase2 { border-color: transparent; overflow: visible; }
   #startRow:has(+ #addGroup.phase2) #addButton::after { display: none; } #startRow:has(+ #addGroup.phase2) #addButton { border-radius: 0 0 12px 12px !important; }     /* next phase: a box of its own, not hanging from Aggiungi */     /* the choices are done: only their line stays, no box */
-  #addGroup.phase2 #addStage { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin-top: 8px; }
+  #addGroup.phase2 #addStage { border: 0; border-radius: 0; overflow: visible; margin-top: 4px; }     /* no red frame round the camera */
+  #addGroup.phase2 .tilesubs.picked > [data-tilereset] { display: none; }     /* the category is up on the line of the box */
+  #addGroup.phase2 .tilesubs.picked.one { display: none; }     /* the sub-category chosen is up there too */
+  .pick .sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+  .pick .sum .sumcat { flex: none; width: auto; margin: 0; padding: 4px 12px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #c2410c; color: #fff; border: 0; }
+  .pick .sum .sumsub { flex: none; width: auto; margin: 0; border: 0; padding: 4px 10px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #6d28d9; color: #fff; }
   #addGroup.phase2 .sum { padding: 4px 2px 0; }
   #addStage > .screen { padding: 0 9px 10px; box-sizing: border-box; }     /* some air from the side lines */
   body.inlineadd #addStage p.step:has(.bookLabel) { display: none; }     /* box and piece: already written on top */
@@ -310,6 +319,9 @@
   .heartsq:not(.on) { font-size: 24px; padding: 10px 14px; min-height: 56px; } .heartsq span { font-size: 16px; font-weight: 700; color: #333; vertical-align: 3px; }
   .heartsq.on { border-color: #fca5a5; background: #fff1f2; }
   .wantnote { margin: 6px 0 0; font-size: 14px; font-weight: 600; color: #15803d; line-height: 1.35; } .wantnote:empty { display: none; }
+  .dayline { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .dayline .dayq { flex: none; margin: 0; }
+  .dayline .daychips { flex: 1; flex-direction: column; align-items: center; }     /* the days one under the other, in the middle */
+  .dayline .daychips button { width: 100%; max-width: 260px; }
   .dayqrow { display: flex; align-items: center; gap: 8px; } .dayqrow .dayq { flex: 1; } #daySend { flex: none; width: auto; margin: 10px 0 0; padding: 8px 18px; font-size: 15px; font-weight: 700; border-radius: 10px; background: #c2410c; color: #fff; border: 0; } #daySend:disabled { opacity: .35; }
   .dayq { margin: 16px 0 6px; font-weight: 800; font-size: 16px; color: #c2410c; }     /* same weight as the other questions, easy to read */
   .daychips { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -319,7 +331,10 @@
   .addit { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #ede9fe; font-size: 15px; }
   .addit span { flex: 1; min-width: 0; } .addit small { color: #555; font-size: 13px; }
   .addit small.addcat { display: block; font-size: 11px; color: #6d28d9; text-transform: uppercase; letter-spacing: .3px; }
-  .addit button { flex: none; margin: 0; width: 34px; height: 34px; padding: 0; font-size: 22px; font-weight: 700; line-height: 1; border-radius: 50%; background: #7c3aed; color: #fff; }     /* + on the left */
+  .addit button { flex: none; margin: 0; width: 34px; height: 34px; padding: 0; font-size: 22px; font-weight: 700; line-height: 1; border-radius: 50%; background: #7c3aed; color: #fff; }     /* + on the right */
+  .addit .addimg { flex: none; width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: #f3f4f6; display: block; }
+  .addit button.addheart { background: #fff; border: 1.5px solid #f9a8d4; font-size: 17px; }
+  .sgnext { display: block; width: auto; margin: 6px auto 0; padding: 6px 16px; font-size: 14px; font-weight: 700; border-radius: 999px; background: #f5f3ff; color: #6d28d9; border: 1.5px solid #c4b5fd; }
   .addit.in { background: #f5f3ff; } .addit.in strong { color: #6d28d9; }
   .addit .pr { display: block; margin-top: 2px; font-size: 15px; } .addit .pr s { color: #888; text-decoration: line-through 2px #dc2626; } .addit .pr b { color: #1f9d55; font-size: 18px; margin-left: 6px; }     /* price under the title, on the left: old one struck in red, the new one bigger */
   .addit.in button { background: #1f9d55; }
@@ -344,7 +359,16 @@
   #zoomX { top: 12px; right: 12px; } #zoomL { left: 8px; top: 50%; transform: translateY(-50%); } #zoomR { right: 8px; top: 50%; transform: translateY(-50%); }
   .invchip { padding: 6px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; color: #333; font-size: 14px; margin: 0; width: auto; font-weight: 400; }
   .invchip.on { border-color: #c2410c; background: #fff7ed; color: #c2410c; font-weight: 700; }
-  .boxpanel { border: 1px solid #fed7aa; background: #fff7ed; border-radius: 12px; padding: 10px; margin: 6px 0 10px; }
+  .boxpanel { border-bottom: 1px solid #f0e4da; background: #fff7ed; padding: 10px 12px; margin: 0; font-size: 15px; font-weight: 400; color: #222; }     /* inside the open box, same font as the rows */
+  .irow.thin { display: flex; align-items: center; gap: 8px; padding: 5px 10px; min-height: 0; } .irow.thin img, .irow.thin .noimg { width: 52px; height: 52px; border-radius: 8px; flex: none; }     /* the photo as big as before */
+  .irow.thin .thinsold { width: auto; margin: 0; padding: 4px 8px; font-size: 12px; font-weight: 700; border-radius: 8px; background: #fff; color: #15803d; border: 1.5px solid #15803d; flex: none; } .irow.thin .tt { flex: 1; min-width: 0; font-weight: 600; font-size: 13px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .irow.thin .bl { color: #6b7280; font-size: 12.5px; white-space: nowrap; max-width: 34%; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; } .irow.thin .p { white-space: nowrap; }     /* «Vedi tutto»: thin rows */
+  .boxpanel .bpsum { display: block; color: #666; font-size: 14px; }
+  .boxnote { margin-top: 8px; } .boxnote textarea { width: 100%; box-sizing: border-box; font-size: 16px; font-family: inherit; padding: 8px; border: 1.5px solid #d4a88a; border-radius: 10px; margin: 4px 0 0; font-style: italic; }
+  .bnhints { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; } .bnhints button { width: auto; margin: 0; padding: 4px 9px; font-size: 12.5px; font-weight: 600; border-radius: 999px; background: #fff; color: #7c2d12; border: 1.5px solid #fdba74; }
+  .boxpanel .bprow { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 16px; font-weight: 700; }
+  .boxpanel .bprow input { width: 96px; margin: 0; padding: 10px 8px; font-size: 22px; font-weight: 800; text-align: center; border: 2px solid #c2410c; border-radius: 12px; background: #fff; }     /* the big price box */
+  .boxpanel .bprow button { margin: 0; flex: 1; padding: 8px 4px; font-size: 14px; font-weight: 700; border-radius: 10px; background: #c2410c; color: #fff; border: 2px solid #c2410c; }     /* like Per categoria / Per scatola / Per lotto */
+  .boxpanel .bprow input { border-radius: 10px !important; }
   .msw { display: flex; align-items: center; gap: 8px; margin: 4px 0; font-size: 15px; }
   .msw input { width: 20px; height: 20px; margin: 0; }
   .subpick { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
@@ -369,6 +393,7 @@
   .catbox::after { content: ' ▾'; color: #9ca3af; }
   .catgrid.hidden { display: none; }
   .selwill { margin: 10px 0 0; font-size: 15px; } .selwill a { color: #c2410c; font-weight: 800; text-decoration: none; }
+  .peek > div:last-child button { padding: 7px 6px !important; font-size: 14px !important; min-height: 0; }
   .peek { border: 2px solid #c4b5fd; border-radius: 12px; padding: 8px; margin: 6px 0; background: #faf5ff; } .peek .pphotos { margin: 0 0 6px; }
   .addit[data-peek] { cursor: pointer; }
   .addlink { display: block; width: auto; margin: 10px 0 4px; padding: 0; background: none; border: 0; text-align: left; text-decoration: underline; cursor: pointer; }
@@ -434,11 +459,56 @@
   body.inlineadd #screenCover { margin-top: 10px; }
   button.backbox { font-size: 22px; padding: 0; margin: 0 0 8px; }
   .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
+  .msgpv { margin: 10px 0 4px; padding: 8px; border: 2px solid #c2410c; border-radius: 12px; background: #fffaf5; }
+  .msgpv textarea { width: 100%; box-sizing: border-box; font-size: 16px; font-family: inherit; padding: 8px; border: 1.5px solid #d4a88a; border-radius: 10px; margin-top: 4px; }
+  .msgpv .pvrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; } .msgpv .pvrow button { width: auto; margin: 0; padding: 8px 18px; }
+  .socrow { display: flex; gap: 14px; margin: 6px 0 0; font-size: 13.5px; } .socrow a { color: #374151; text-decoration: none; display: flex; flex-direction: column; align-items: center; line-height: 1.2; } .socrow b { font-size: 17px; color: #111; }
+  .motto { margin: 2px 0 4px; font-style: italic; color: #4b5563; font-size: 14px; }
+  .vidbtn { display: inline-block; width: auto; margin: 6px 0 0; padding: 5px 12px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; text-decoration: none; }
+  .vidbox { position: relative; width: 100%; aspect-ratio: 9 / 16; max-height: 60vh; margin-top: 8px; border-radius: 12px; overflow: hidden; background: #000; } .vidbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  table.tightlist { width: 100%; border-collapse: collapse; font-size: 14px; } table.tightlist th { font-size: 12px; color: #6b7280; text-align: left; padding: 2px 4px; }
+  table.tightlist td { padding: 5px 4px; border-top: 1px solid #eee; vertical-align: top; line-height: 1.25; } table.tightlist td strong { font-weight: 600; }
+  table.tightlist tr.catsep td { padding: 8px 4px 2px; border-top: 0; font-size: 12px; font-weight: 800; color: #7c3aed; text-transform: uppercase; letter-spacing: .03em; }
+  table.tightlist td:nth-child(2) { color: #6b7280; font-size: 12.5px; } table.tightlist td:nth-child(3) { text-align: right; font-weight: 700; color: #c2410c; }
+  .pick .kpone { display: flex; align-items: center; gap: 5px; margin: 0 0 6px; flex-wrap: nowrap; }
+  .pick .kpone .kpt { font-size: 14px; font-weight: 600; line-height: 1.15; flex: none; width: 108px; }     /* same width on both lines: the buttons line up */
+  .pick .kpone button { flex: none; margin: 0; width: auto; padding: 6px 9px; font-size: 14px; background: #fff; color: #c2410c; border: 2px solid #c2410c; border-radius: 10px; }
+  .pick .kpone button.on { background: #c2410c; color: #fff; }
+  .pick .kpone input { flex: none; width: 52px; margin: 0; padding: 6px 4px; font-size: 16px; text-align: center; background: #fff; border: 1.5px solid #d1d5db; border-radius: 8px; } .pick .kpone input:disabled { opacity: .35; }
+  .pick .kpone [data-pz] { padding: 6px 8px; font-size: 13px; }
+  .pick .kpone .kpno { font-size: 13px; color: #4b5563; line-height: 1.1; }
+  .pick .kpone .kpt small { display: block; font-size: 11px; font-weight: 400; color: #6b7280; margin-top: 1px; }
+  .pick .kpone:first-child .kpt { width: 108px; }
+  .pick .kpwhy { margin: -3px 0 8px; text-align: right; font-size: 12.5px; color: #6b7280; line-height: 1.2; }
+  .tipi { flex: none; width: 24px !important; height: 24px; margin: 0 0 0 auto !important; padding: 0 !important; border-radius: 50% !important; border: 1.5px solid #2563eb !important; background: #fff !important; color: #2563eb !important; font: italic 700 14px/1 Georgia, serif !important; }
+  .tipnote { display: flex; align-items: flex-start; gap: 8px; margin: 2px 0 6px; padding: 7px 9px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px; font-size: 13px; line-height: 1.3; color: #1e3a8a; } .tipnote[hidden] { display: none; }
+  .tipnote span { flex: 1; } .tipnote button { flex: none; width: auto; margin: 0; padding: 0 4px; background: none; border: 0; color: #1e3a8a; font-size: 15px; }
+  .camalt { display: block; width: auto; margin: 48px auto 0; padding: 4px 0; background: none !important; border: 0 !important; color: #6b7280 !important; font-size: 12.5px; font-weight: 400; text-align: center; text-decoration: underline; cursor: pointer; }
+  .invtools { display: flex; gap: 8px; } .invtools button { flex: 1; } #invSelBtn.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
+  .irow.thin.sel { background: #f5f3ff; } .irow.thin .selbox { flex: none; width: 22px; height: 22px; border: 2px solid #6d28d9; border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; font-size: 14px; } .irow.thin.sel .selbox { background: #6d28d9; }
+  .invselbar { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 900; background: #fff; border: 2px solid #6d28d9; border-radius: 14px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); max-width: 560px; margin: 0 auto; }
+  .invselbar .sbtop { display: flex; justify-content: space-between; align-items: center; } .invselbar .sbtop button { width: auto; margin: 0; padding: 0 6px; background: none; border: 0; color: #6d28d9; font-size: 18px; }
+  .invselbar .sbacts { display: flex; gap: 6px; margin-top: 6px; } .invselbar .sbacts button { flex: 1; margin: 0; padding: 8px 4px; font-size: 14px; border-radius: 10px; background: #fff; color: #6d28d9; border: 2px solid #6d28d9; } .invselbar .sbacts button.on { background: #6d28d9; color: #fff; }
+  .invselbar .sbpanel { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; } .invselbar .sbpanel > button { width: auto; margin: 0; padding: 6px 10px; font-size: 13px; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; }
+  .invselbar .sbpanel > input { width: 100%; margin: 0; font-size: 16px; } .invselbar .sbnew { display: flex; gap: 6px; align-items: center; flex: 1; } .invselbar .sbnew input { width: 80px; margin: 0; font-size: 16px; padding: 6px 8px; } .invselbar .sbnew button { width: auto; margin: 0 0 0 auto; padding: 7px 12px; font-size: 14px; }
+  .draftbox { margin: 8px 0; border: 2px dashed #9ca3af; border-radius: 12px; padding: 6px 10px; background: #fff; } .draftbox summary { font-weight: 700; color: #4b5563; cursor: pointer; padding: 4px 0; } .draftbox summary b { background: #6b7280; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 13px; }
+  .draftbox .irow.thin .p { color: #c2410c; font-size: 13px; }
+  .sharefr { display: block; width: auto; margin: 8px auto 0; padding: 6px 14px; font-size: 13.5px; font-weight: 700; border-radius: 999px; background: #fff; color: #15803d; border: 1.5px solid #15803d; }
+  /* «Compra di più»: a card of its own, a bit of colour */
+  #addMore:not(:empty) { margin: 14px 0 0; padding: 4px 12px 12px; border-radius: 16px; background: linear-gradient(180deg, #f5f3ff 0%, #fff 70%); border: 1.5px solid #ddd6fe; }
+  #addMore .addq { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 16px; color: #5b21b6; }
+  #addMore .addbadge { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; transform: rotate(-12deg); }
+  #addMore .addit { background: #fff; border: 1px solid #ede9fe; border-radius: 12px; padding: 7px 8px; margin: 0 0 6px; }
+  #addMore .addit.in { background: #f0fdf4; border-color: #86efac; }
+  .goall { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 10px 0 0; padding: 10px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; font-size: 15px; font-weight: 800; }
+  .goall span { font-size: 20px; line-height: 1; margin-bottom: 2px; } .goall small { font-weight: 500; color: #6b7280; font-size: 12px; }
+  .howrow { display: flex; gap: 6px; margin: 14px 0 0; } .howrow button { flex: 1; margin: 0; padding: 9px 4px; font-size: 14px; font-weight: 800; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; } .howrow button.on { background: #c2410c; color: #fff; }
+  #howMk { flex-wrap: wrap; } #howMk .dayq { font-size: 15px; } #daySel { flex: 1; min-width: 180px; margin: 0; font-size: 16px; font-weight: 700; padding: 9px 8px; border: 2px solid #1f9d55; border-radius: 12px; color: #14532d; background: #f0fdf4; }
 </style>
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v265)</p>
+  <p class="step">Vendite (v269)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -588,9 +658,11 @@
     <div class="measures" id="measures">
       <!-- measures on request: «Chiedimi le misure» opens width, depth, height (and asks them by voice); «Nessuna misura» closes -->
       <div class="mrow"><label>Misure</label>     <!-- one line: the label, then the two small buttons -->
-        <button type="button" class="banco small" id="dictate">🎤 Chiedimi</button>
+        <button type="button" class="banco small" id="dictate">🎤 Detta</button>
         <button type="button" class="banco small" id="noDims">Nessuna</button>
+        <span id="dimsTipBtn"></span>
       </div>
+      <div id="dimsTip"></div>     <!-- the «i» note: how to say the measures -->
       <p class="step" id="dictateMsg" style="margin:4px 0"></p>
       <div class="dims hidden" id="dimsBox">
         <label>Larghezza<input id="objW" inputmode="decimal" placeholder="cm"></label>
@@ -608,7 +680,7 @@
     <div class="suggest newnums" data-for="obj"></div>     <!-- «Nuova scatola: 9» «Nuovo lotto: 3»: the next free numbers, tap to use -->
     <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
     <!-- a draft stays in your inventory, not for sale, until you finish it. «stile Banco» buttons -->
-    <div class="btnrow" style="gap:8px"><button type="button" class="banco" id="objDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco hidden" id="objCancel">Annulla</button><button type="button" class="banco" id="objDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div>
+    <div class="btnrow" style="gap:8px"><button type="button" class="banco" id="objDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="objCancel" style="flex:1;margin:4px 0;color:#6b7280;border-color:#d1d5db">Annulla</button><button type="button" class="banco" id="objDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div>
     <button type="button" class="link hidden" id="boxDone" style="display:none !important" style="display:block;margin:6px auto;font-weight:700">Scatola completata</button>     <!-- the box is full: the next pieces start with no box -->
     </div>
   </section>
@@ -633,11 +705,13 @@
     <input id="invSearch" type="search" placeholder="Cerca nel tuo inventario" autocomplete="off" style="margin-top:10px">
     <div id="invFound"></div>
     <!-- filter by box: tap «Scatola 1» to see only what is inside, and sell the whole box -->
+    <div id="invDrafts"></div>     <!-- the drafts: pieces saved half-done, to finish -->
     <div id="invView" class="invview"><button type="button" data-invview="cat" class="on">Per categoria</button><button type="button" data-invview="box">Per scatola</button><button type="button" data-invview="lot">Per lotto</button></div>
     <div id="invBoxes" class="hidden"></div>
     <div id="invBoxPanel"></div>
     <div id="invRows"></div>
-    <button class="secondary" id="invAll">Vedi tutto in elenco</button>
+    <div class="invtools"><button class="secondary" id="invAll">Vedi tutto in elenco</button><button class="secondary" id="invSelBtn">☑ Seleziona</button></div>     <!-- Seleziona: tick pieces, then move them to another box or make a lot of them -->
+    <div id="invSelBar" class="invselbar hidden"></div>
   </section>
 
   <!-- Public seller page, what buyers see (venditore.html?v=code) -->
@@ -648,7 +722,7 @@
     <button type="button" class="backbox" id="coverBack" aria-label="Indietro">&larr;</button>
     <p class="step"><span class="bookLabel"></span> · <span id="coverStep">Foto 1 di 2</span></p>
     <div id="coverCam"></div>
-    <label class="banco small" for="coverInput" id="coverIphone">Passa alla fotocamera dell'iPhone</label>
+    <label class="camalt" for="coverInput" id="coverIphone">La fotocamera non si apre? Usa quella del telefono</label>     <!-- only a way out, not a step -->
     <input type="file" id="coverInput" accept="image/*" capture="environment" class="hidden">
     <button class="link" id="endButton1">Ho finito</button>
   </section>
@@ -661,7 +735,7 @@
     <div id="backCam"></div>
     <p class="step">Inquadra tutto il retro nel riquadro. Quando compare "Codice trovato", premi il pulsante per scattare.</p>
     <button class="link" id="backToCoverButton">Indietro: rifai la copertina</button>
-    <label class="banco small" for="backInput">Passa alla fotocamera dell'iPhone</label>
+    <label class="camalt" for="backInput">La fotocamera non si apre? Usa quella del telefono</label>
     <input type="file" id="backInput" accept="image/*" capture="environment" class="hidden">
   </section>
 
@@ -766,11 +840,12 @@
     <input id="searchBox" type="search" placeholder="Scrivi o detta titolo, autore, genere o ISBN" autocomplete="off">
     <p id="searchCount" class="step"></p>
 
-    <table>
-      <thead><tr><th></th><th>Libro (tocca per modificare)</th><th>Scatola</th><th>Prezzo</th><th></th></tr></thead>
+    <table class="tightlist">     <!-- dense: title, box / lot, price, nothing else -->
+      <thead><tr><th>Articolo</th><th>Scatola / lotto</th><th>Prezzo</th></tr></thead>
       <tbody id="listBody"></tbody>
     </table>
 
+    <div hidden>     <!-- the list is just the list now: everything that was under it is kept here, out of sight -->
     <button id="openPublishButton">Metti il mio banco online</button>
     <button class="secondary" id="backToStartButton">Torna all'inizio</button>
 
@@ -783,6 +858,7 @@
 
     <p style="margin-top:24px"><button class="link" id="csvButton">Scarica l'elenco per Excel</button></p>
     <button class="link hidden" id="clearButton">Cancella tutta la lista</button>
+    </div>
   </section>
 
   <!-- 6. Edit one saved book -->
@@ -1218,8 +1294,8 @@ $('boxDone').addEventListener('click', () => {
 function drawCodes() { drawBoxDone(); let c = ''; try { c = loadSeller().stockCodes || ''; } catch (e) {} document.querySelectorAll('.codecol').forEach(el => el.classList.toggle('hidden', !c)); }
 function drawBookLabel() { drawCodes(); document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1)); }
 // start again: camera off, the piece being made cleared, back to the first page (same place on screen)
-function resetAddPanel() { const y = scrollY;
-  closeCamera(); stopScan(); objPhotos = []; inlineAdd = false; document.body.classList.remove('waitphotos'); pickedCat = ''; pickedSub = ''; bookSubOpen = false; tileMode = 'all'; tileSubsShown = [];
+function resetAddPanel() { const y = scrollY; if (typeof drawSumCat === 'function') drawSumCat('');
+  closeCamera(); stopScan(); objPhotos = []; inlineAdd = false; document.body.classList.remove('waitphotos'); pickedCat = ''; pickedSub = ''; bookSubOpen = false; bookSubPicked = false; tileMode = 'all'; tileSubsShown = [];
   ['objTitle', 'objDetails', 'objPrice', 'objCode', 'detCode', 'title', 'author', 'isbn'].forEach(id => { if ($(id)) $(id).value = ''; });
   show('screenStart'); scrollTo(0, y); }
 var tileSubsShown = [], tileMode = '', pickedCat = '', pickedSub = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
@@ -1266,6 +1342,31 @@ function drawOwnPick() {
 }
 // box and lot: Sì / No / Mai (Mai = never asked again). Then a line on top: owner · box · lot (only what was written)
 function noAsk(f) { return !!addPrefs()['no' + f]; }
+// small «i» notes, like a tutorial: open by themselves the first times; closed twice with ✕ they stay closed (the «i» opens them again)
+function tipCount(id) { try { return (JSON.parse(localStorage.getItem('ribello.tips') || '{}') || {})[id] || 0; } catch (e) { return 0; } }
+const tipOpen = {};
+function tipBtn(id) { return '<button type="button" class="tipi" data-tip="' + id + '" aria-label="Info">i</button>'; }
+function tipHtml(id, text) { const show = tipOpen[id] !== undefined ? tipOpen[id] : tipCount(id) < 2;
+  return '<div class="tipnote" data-tipnote="' + id + '"' + (show ? '' : ' hidden') + '><span>' + text + '</span><button type="button" data-tipx="' + id + '" aria-label="Chiudi">✕</button></div>'; }
+document.addEventListener('click', e => {
+  const i = e.target.closest('[data-tip]'), x = e.target.closest('[data-tipx]');
+  if (i) { const n = document.querySelector('[data-tipnote="' + i.dataset.tip + '"]'); if (n) { n.hidden = !n.hidden; tipOpen[i.dataset.tip] = !n.hidden; } return; }
+  if (x) { const id = x.dataset.tipx, n = document.querySelector('[data-tipnote="' + id + '"]'); if (n) n.hidden = true; tipOpen[id] = false;
+    try { const t = JSON.parse(localStorage.getItem('ribello.tips') || '{}') || {}; t[id] = (t[id] || 0) + 1; localStorage.setItem('ribello.tips', JSON.stringify(t)); } catch (err) {} }
+});
+// the chosen category (and sub-category) on the line of the box: «scatola 1 · [Arredamento] [Mobili]»; tap the category to start again
+function drawSumCat(cat, sub) {
+  const el = $('sumCat'); if (!el) return;
+  el.innerHTML = cat ? (el.parentNode.textContent.trim() ? ' · ' : '') + '<button type="button" class="sumcat" data-tilereset="1">' + cat + '</button>' + (sub ? '<button type="button" class="sumsub" data-sumsub="1">' + esc(sub) + '</button>' : '') : '';
+  $('kindPick').classList.toggle('hidden', !el.parentNode.textContent.trim() && !cat);
+}
+// on the line of the box: the category starts again from all the categories; the sub-category shows all of them again
+$('kindPick').addEventListener('click', e => {
+  if (e.target.closest('.sumcat')) { resetAddPanel(); openTileCats('all'); return; }
+  if (e.target.closest('[data-sumsub]')) { const on = document.querySelector('#tileCats [data-picksub].on'); if (on) on.click(); }
+});
+// the measures: an «i» with how to say them (filled once the page is ready)
+setTimeout(() => { if ($('dimsTipBtn')) { $('dimsTipBtn').innerHTML = tipBtn('dims'); $('dimsTip').innerHTML = tipHtml('dims', 'Premi il microfono e pronuncia le tre misure in quest\'ordine: <b>larghezza, profondità, altezza</b>.'); } }, 0);
 function drawKindPick() {
   const box = $('kindPick'), ownReady = sellWhat() === 'miei' || (askAgain && (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner)));
   box.classList.toggle('hidden', !ownReady);
@@ -1275,8 +1376,8 @@ function drawKindPick() {
   if (addPick.done) {     // a line of text on top, the categories under it; box and lot can be rewritten, no way back
     $('ownPick').classList.add('hidden'); $('addGroup').classList.add('phase2');
     const own = addPick.own === 'conto' && addPick.owner ? '<span>' + esc(addPick.owner) + '</span>' : '';
-    const parts = [own, addPick.box ? '<span class="ed" data-ed="Box">scatola ' + esc(addPick.box) + '</span>' : '', addPick.lot ? '<span class="ed" data-ed="Lot">lotto ' + esc(addPick.lot) + '</span>' : ''].filter(Boolean);
-    box.innerHTML = parts.length ? '<div class="sum">' + parts.join(' · ') + '</div>' : '';
+    const parts = [own, addPick.box ? '<span class="ed" data-ed="Box">scatola ' + esc(addPick.box) + '</span>' : '', addPick.lot ? (addPick.lot === addPick.box ? '<span>tutta la scatola</span>' : '<span class="ed" data-ed="Lot">lotto ' + esc(addPick.lot) + '</span>') : ''].filter(Boolean);
+    box.innerHTML = '<div class="sum">' + parts.join(' · ') + '<span id="sumCat"></span></div>';     // category and sub-category come here, on the same line
     box.classList.toggle('hidden', !parts.length);
     openTileCats('all'); return;
   }
@@ -1288,12 +1389,21 @@ function drawKindPick() {
       (dflt ? ['1', '0'] : ['0', '1']).map(x => '<button type="button" data-yn="' + f + ':' + x + '"' + ((x === '1' && on) || (x === '0' && !on) ? ' class="on"' : '') + '>' + (x === '1' ? 'Sì' : 'No') + '</button>').join('') +
       '<input id="' + id + '" list="dl' + f + '" placeholder="' + ph + '" value="' + esc(v || '') + '" style="visibility:' + (on ? 'visible' : 'hidden') + '"></div>';
   };
+  // the box: its title, then two lines in two halves: on the left Sì / No (aligned to the middle), on the right the name or number, or «Oggetti grandi»
+  // one line: «Scatola tuo magazzino» [Sì] [number] [No] Oggetti grandi
+  const rowBox = () => { const v = addPick.box, on = addPick.Box === undefined ? true : addPick.Box;
+    return '<div class="kpone"><span class="kpt">Scatola del tuo magazzino<small>(utile a ritrovare i tuoi oggetti)</small></span><button type="button" data-yn="Box:1"' + (on ? ' class="on"' : '') + '>Sì</button>' +
+      '<input id="kpBox" list="dlBox" inputmode="numeric" placeholder="nr." value="' + esc(v || '') + '"' + (on ? '' : ' disabled') + '>' +
+      '<button type="button" data-yn="Box:0"' + (on ? '' : ' class="on"') + '>No</button><span class="kpno">Oggetti grandi</span></div>'; };     // the box is only for your storeroom: no price
+  // the price: each piece on its own, or the whole box at one price (then the box is sold as a lot, with the same number)
+  const rowLot = () => { const box = addPick.Box === undefined ? true : addPick.Box, whole = !!addPick.Lot && box;
+    return box ? '<div class="kpone"><span class="kpt">Prezzo</span><button type="button" data-pz="one"' + (whole ? '' : ' class="on"') + '>Singolo articolo</button>' +
+      '<button type="button" data-pz="box"' + (whole ? ' class="on"' : '') + '>Tutta la scatola</button></div>' : ''; };     // a whole box for sale = a lot
   box.innerHTML = '<div class="kpd">' +
-      row('Box', 'Scatola del tuo magazzino', 'kpBox', 'nr.', addPick.box, true) + row('Lot', 'Lotto', 'kpLot', 'nome o nr.', addPick.lot, false) +
+      rowBox() + rowLot() +
       dl('dlBox', prev('box')) + dl('dlLot', prev('lot')) +
-      '<p class="step" style="margin:0 0 6px;font-size:13px;line-height:1.3">Utile a ritrovare i tuoi oggetti o a dare un prezzo all\'intera scatola o all\'intero lotto (es. sgombero garage Rossi).</p>' +
     '</div>' +
-    '<div style="display:flex;justify-content:flex-end"><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px">Avanti</button></div>';
+    '<div style="display:flex;justify-content:flex-end"><button type="button" id="kpOk" style="margin:0;width:auto;padding:8px 22px">Avanti</button></div>';
 }
 // «Non chiedermelo più» (chosen at the top): your pieces / conto vendita and Articolo / Scatola / Lotto are kept
 function saveAsk() { if (askAgain !== '0' || !addPick.own) return; const p = addPrefs(); p.own = addPick.own; localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
@@ -1321,16 +1431,18 @@ $('kindPick').addEventListener('click', e => {     // «scatola 1» on top: a ta
     const i = $('sum' + f); i.focus(); i.addEventListener('blur', () => { if (!i.value.trim()) i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); i.outerHTML = '<span class="ed" data-ed="' + f + '">' + esc(i.value.trim()) + '</span>'; });
     return; }
   const keep = () => { if ($('kpBox')) addPick.box = $('kpBox').value.trim(); if ($('kpLot')) addPick.lot = $('kpLot').value.trim(); };
+  const pz = e.target.closest('[data-pz]'); if (pz) { keep(); addPick.Lot = pz.dataset.pz === 'box'; drawKindPick(); return; }
   const yn = e.target.closest('[data-yn]');
   if (yn) { keep(); const [f, x] = yn.dataset.yn.split(':');
     addPick[f] = x === '1';
     if (!addPick[f]) addPick[f === 'Box' ? 'box' : 'lot'] = '';
+    if (f === 'Box' && !addPick.Box) addPick.Lot = false;     // no box: no whole-box price
     drawKindPick(); return; }
   if (e.target.id !== 'kpOk') return;
   keep();
   if ((addPick.Box === undefined || addPick.Box) && !addPick.box) { $('kpBox').focus(); return; }
   try { localStorage.setItem('ribello.lastBox', addPick.box || ''); } catch (err) {}     // suggested next time
-  if (addPick.Lot && !addPick.lot) { $('kpLot').focus(); return; }
+  addPick.lot = addPick.Lot ? addPick.box : '';     // the whole box at one price: the lot has the number of the box
   addPick.done = true; drawKindPick();
 });
 $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) startAdd(); else { resetAddPanel(); $('addGroup').classList.remove('phase2'); $('tileCats').classList.add('hidden'); } });
@@ -1351,6 +1463,7 @@ $('tileCats').addEventListener('click', e => {
   if (ps) { const want = ps.dataset.picksub, on = !ps.classList.contains('on');
     document.querySelectorAll('#tileCats [data-picksub]').forEach(x => x.classList.toggle('on', x === ps && on));
     ps.closest('.tilesubs').classList.toggle('one', on);     // one chosen: the others go away (tap it again to see them all)
+    { const c = document.querySelector('#sumCat .sumcat'); if (c) drawSumCat(c.textContent, on ? want : ''); }
     const k = [...document.querySelectorAll('#kindSubs [data-kindsub]')].find(x => x.dataset.kindsub === want);
     if (k && (session.sub === want) !== on) k.click(); return; }
   const sb = e.target.closest('[data-tilesub]');
@@ -1364,9 +1477,10 @@ $('tileCats').addEventListener('click', e => {
     pickedCat = b.dataset.tilecat; pickedSub = subs[0] || ''; tileSubsShown = []; }
   } else pickedSub = sb.dataset.tilesub;
   const shownSub = pickedCat === 'libri' ? '' : pickedSub;     // books show their own chip above the camera
-  if (pickedCat === 'libri' && pickedSub) { try { localStorage.setItem('ribello.bookSub', pickedSub.toLowerCase()); } catch (err) {} pickedSub = ''; bookSubOpen = false; }
+  if (pickedCat === 'libri' && pickedSub) { try { localStorage.setItem('ribello.bookSub', pickedSub.toLowerCase()); } catch (err) {} pickedSub = ''; bookSubOpen = false; bookSubPicked = true; }
   // category and sub-category stay on top, above the camera
-  $('tileCats').innerHTML = '<div class="tilesubs picked"><button type="button" class="tilecat on" data-tilereset="1">' + window.RIBELLO_CAT[pickedCat][2] + '</button>' + (tileSubsShown.length ? '<div>' + tileSubsShown.map(n => '<button type="button" data-picksub="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div><p class="subhint">Se non trovi la sottocategoria, ricordati di scriverla nel titolo dell\'annuncio.</p>' : shownSub ? '<div><button type="button" class="on">' + esc(shownSub) + '</button></div>' : '') + '</div>'; $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
+  $('tileCats').innerHTML = '<div class="tilesubs picked"><button type="button" class="tilecat on" data-tilereset="1">' + window.RIBELLO_CAT[pickedCat][2] + '</button>' + (tileSubsShown.length ? '<span class="tiprow">' + tipBtn('subhint') + '</span>' : '') + (tileSubsShown.length ? '<div>' + tileSubsShown.map(n => '<button type="button" data-picksub="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' + tipHtml('subhint', '<b>Se non trovi la sottocategoria, ricordati di scriverla nel titolo dell\'annuncio.</b>') : shownSub ? '<div><button type="button" class="on">' + esc(shownSub) + '</button></div>' : '') + '</div>'; $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
+  drawSumCat(window.RIBELLO_CAT[pickedCat][2], shownSub || (pickedCat === 'libri' ? '' : ''));
   inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = ''; tileMode = 'all';
   // what was chosen at the start: the box number, the lot, how it is sold (piece / whole box / lot), whose it is
   document.body.classList.toggle('grouped', !!(addPick.box || addPick.lot));
@@ -1457,7 +1571,7 @@ async function openCamera(placeId, step) {
     } catch (e) {
       camStream = null;
       $('shoot').classList.add('hidden');
-      return showMessage('Non riesco ad aprire la fotocamera nella pagina. Tocca «Passa alla fotocamera dell\'iPhone».', true);
+      return showMessage('Non riesco ad aprire la fotocamera nella pagina. Tocca «Usa quella del telefono», sotto.', true);
     }
   }
   // the camera moved to another page (cover -> back): on iPhone a moved video must be restarted,
@@ -1555,7 +1669,8 @@ function drawDiscFmt() {
   $('discFmt').classList.toggle('hidden', !disc || camStep === 'defect');
   const books = session.kind === 'libri' && session.mode === 'many' && camStep === 'cover';
   $('bookSub').classList.toggle('hidden', !books);
-  $('bookSub').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.sub === bookSub()); b.classList.toggle('hidden', !bookSubOpen && b.dataset.sub !== bookSub()); });     // only the chosen one; tap it: all
+  // like the other categories: all the sub-categories, none chosen at first (the books still work as Moderni); one tapped: only that one, tap it again to see them all
+  $('bookSub').querySelectorAll('button').forEach(b => { b.classList.toggle('on', bookSubPicked && b.dataset.sub === bookSub()); b.classList.toggle('hidden', bookSubPicked && b.dataset.sub !== bookSub()); });     // only the chosen one; tap it: all
   $('shotShape').classList.toggle('hidden', !single);
   $('shotShape').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.shape === shotShape()));
   $('discFmt').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.fmt === discFmt()));
@@ -1657,11 +1772,11 @@ $('shotShape').addEventListener('click', e => {
   drawDiscFmt();
 });
 // books: modern (ISBN), old (no code: another catalogue) or comics. Kept for the next pieces
-var bookSubOpen = false;
+var bookSubOpen = false, bookSubPicked = false;     // nothing chosen until you tap one
 function bookSub() { try { return ['moderni', 'antichi', 'fumetti'].includes(localStorage.getItem('ribello.bookSub')) ? localStorage.getItem('ribello.bookSub') : 'moderni'; } catch (e) { return 'moderni'; } }
 $('bookSub').addEventListener('click', e => {
   const b = e.target.closest('[data-sub]'); if (!b) return;
-  if (b.dataset.sub === bookSub()) bookSubOpen = !bookSubOpen; else bookSubOpen = false;
+  if (bookSubPicked && b.dataset.sub === bookSub()) bookSubPicked = false; else bookSubPicked = true;
   try { localStorage.setItem('ribello.bookSub', b.dataset.sub); } catch (err) {}
   drawDiscFmt();
 });
@@ -2522,18 +2637,21 @@ let listCat = '';
 function renderRows() {
   const list = loadList().filter(x => !listCat || (x.category || 'libri') === listCat);
   const words = plain($('searchBox').value).split(/\s+/).filter(Boolean);
-  const shown = list.slice().reverse().filter(x => {
+  // in category order (then box, then title); a thin line with the category name where it changes
+  const catName = x => ((window.RIBELLO_CAT || {})[x.category || 'libri'] || [])[1] || 'Altro';
+  const shown = list.slice().sort((a, b) => catName(a).localeCompare(catName(b), 'it') || ((Number(a.box) || 9999) - (Number(b.box) || 9999)) || String(a.title || '').localeCompare(String(b.title || ''), 'it')).filter(x => {
     const text = plain([x.title, x.author, x.genre, x.isbn, x.publisher].join(' '));
     return words.every(w => text.includes(w));
   });
   $('searchCount').textContent = words.length
     ? (shown.length ? shown.length + (shown.length === 1 ? ' libro trovato' : ' libri trovati') : 'Nessun libro trovato')
     : '';
-  $('listBody').innerHTML = shown.map(x =>
-    '<tr data-id="' + x.id + '" style="cursor:pointer"><td>' + (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x.cover || '') ? '<img src="' + x.cover + '" alt="">' : '') + '</td>' +
-    '<td><strong>' + clean(x.title) + '</strong><br>' + clean(x.author) + '<br><span style="color:#555">' + clean(x.condition) + (x.genre ? ' · ' + clean(x.genre) : '') + '</span></td>' +
-    '<td><strong>' + clean(x.box) + '</strong></td><td>' + (x.price ? clean(x.price.replace('.', ',')) + ' €' : '') + '</td>' +
-    '<td><button class="sold" data-sold="' + x.id + '">Venduto</button></td></tr>').join('');
+  $('listBody').innerHTML = shown.map((x, i) => (i === 0 || catName(shown[i - 1]) !== catName(x) ? '<tr class="catsep"><td colspan="3">' + clean(catName(x)) + '</td></tr>' : '') +
+    '<tr data-id="' + x.id + '" style="cursor:pointer">' +
+    // just the title, its box and lot if any, and the price (tap the row to open it)
+    '<td><strong>' + clean(String(x.title || '').replace(/ · lotto unico$/, '')) + '</strong></td>' +
+    '<td>' + [x.box ? 'Scatola ' + clean(x.box) : '', x.lotNo ? 'Lotto ' + clean(x.lotNo) : '', (x.lotOf || []).length ? 'tutta insieme' : ''].filter(Boolean).join(' · ') + '</td>' +
+    '<td style="white-space:nowrap">' + (x.saleType === 'regalo' ? 'Regalo' : x.price ? clean(String(x.price).replace('.', ',')) + ' €' : '') + '</td></tr>').join('');
 }
 $('searchBox').addEventListener('input', renderRows);
 
@@ -2661,7 +2779,7 @@ function drawOrders() {
   const euro = x => esc(String(x).replace('.', ',')) + ' €';
   // offers first: they have no market day yet
   const offers = orders.filter(o => o.offer).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
-  const offersHtml = !offers.length ? '' : '<h3 class="oday">Offerte</h3>' + offers.map(o => {
+  const offersHtml = !offers.length ? '' : '<h3 class="oday">Offerte ricevute</h3>' + offers.map(o => {
     const st = o.status === 'ok' ? ['#2a81cb', 'Accettata'] : (OSTATE[o.status] || OSTATE.new), wa = String(o.phone || '').replace(/[^0-9]/g, '');
     const waNum = wa.length <= 10 ? '39' + wa : wa;
     const what = (o.items || []).length > 1 ? o.items.map(x => '"' + x.title + '"').join(', ') : '"' + o.title + '"';
@@ -2680,12 +2798,14 @@ function drawOrders() {
       '</div></div>';
   }).join('');
   orders.filter(o => !o.offer).sort((a, b) => a.date.localeCompare(b.date)).forEach(o => (groups[o.date + '|' + o.market] = groups[o.date + '|' + o.market] || []).push(o));
-  $('ordersList').innerHTML = offersHtml + Object.entries(groups).map(([k, list]) => {
+  // the next market first: what to bring on Saturday at Bastia, then the following ones; the past ones and the offers at the end
+  const gk = Object.keys(groups), next = gk.filter(k => k.split('|')[0] >= today).sort(), past = gk.filter(k => k.split('|')[0] < today).sort().reverse();
+  $('ordersList').innerHTML = [...next, ...past].map(k => [k, groups[k]]).map(([k, list]) => {
     const [date, market] = k.split('|');
     const d = new Date(date + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     const open = list.filter(o => o.status === 'new' || o.status === 'ok').length;
-    return '<h3 class="oday">' + d[0].toUpperCase() + d.slice(1) + ' · ' + esc(marketName(market)) + (date < today ? ' <span class="step">(passato)</span>' : '') +
-      (open ? ' · <span style="color:#c2410c">da portare: ' + open + '</span>' : '') + '</h3>' +
+    return '<h3 class="oday">' + (date < today ? '' : '🧺 ') + d[0].toUpperCase() + d.slice(1) + ' · ' + esc(MARKET_TOWN[market] || marketName(market)) + (date < today ? ' <span class="step">(passato)</span>' : '') +
+      (open ? '<br><span style="color:#c2410c;font-size:15px">Da portare: ' + open + (open === 1 ? ' ordine' : ' ordini') + '</span>' : '') + '</h3>' +
       list.map(o => {
         const st = OSTATE[o.status] || OSTATE.new, wa = String(o.phone || '').replace(/[^0-9]/g, '');
         const waNum = wa.length <= 10 ? '39' + wa : wa;
@@ -2703,7 +2823,7 @@ function drawOrders() {
             '<button type="button" data-ost="cancelled" data-oid="' + o.id + '" style="background:#fff;color:#333;border:1px solid #d1d5db">Annulla</button>' : '') +
           '</div></div>';
       }).join('');
-  }).join('');
+  }).join('') + offersHtml;
 }
 // the three menus on the first page open one at a time, under the buttons (a cascade, no page change)
 function closeMenus(keep) {
@@ -2773,7 +2893,7 @@ $('listBody').addEventListener('click', e => {
     if (item) { openList(); showMessage('Venduto: ' + item.title + '. Tolto dal catalogo.'); }
     return;
   }
-  const row = e.target.closest('tr');
+  const row = e.target.closest('tr[data-id]');     // not the category lines
   if (row) openEdit(row.dataset.id);
 });
 // the edit card goes back where it was opened from: the inventory or the list
@@ -3346,10 +3466,15 @@ function drawSale(k) {
   if (dated && !st.u) st.u = inDays(7);
   const multi = k !== 'edit' && (session.mode === 'many' || session.mode === 'single');     // big objects can be part of a lot too
   const forBox = multi && (saleFor[k] === 'scatola' || saleFor[k] === 'lotto'), isLot = saleFor[k] === 'lotto', bx = isLot ? lotOf(k) : boxOf(k), lotWord = isLot ? 'del lotto' : 'della scatola';
-  box.innerHTML = (k === 'edit' && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px">' + boxSaleNote(k) + '</p>' : '') + (multi ? [['scatola', 'alla scatola', 'boxOf'], ['lotto', 'al lotto', 'lotOf']].filter(x => { try { const n = (x[2] === 'boxOf' ? boxOf : lotOf)(k); if (!n) return false; const done = k !== 'edit' && boxSales()[(x[0] === 'lotto' ? 'L' : '') + n]; return !done || saleFor[k] === x[0]; } catch (e) { return false; } }).map(([v, n]) =>     // the article has its price; a box or lot price only if asked
+  box.innerHTML = (k === 'edit' && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px">' + boxSaleNote(k) + '</p>' : '') + (multi ? [['lotto', 'al lotto', 'lotOf']].filter(x => { try { const n = (x[2] === 'boxOf' ? boxOf : lotOf)(k); if (!n) return false; const done = k !== 'edit' && boxSales()[(x[0] === 'lotto' ? 'L' : '') + n]; return !done || saleFor[k] === x[0]; } catch (e) { return false; } }).map(([v, n]) =>     // the article has its price; a box or lot price only if asked
       '<div class="forask"><span>Vuoi dare un prezzo ' + n + '?</span><button type="button" data-salefor="' + v + '"' + (saleFor[k] === v ? ' class="on"' : '') + '>Sì</button><button type="button" data-salefor="pezzo"' + (saleFor[k] !== v ? ' class="on"' : '') + '>No</button></div>').join('') +
       (!forBox && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px;text-align:center">' + boxSaleNote(k) + ' Questo pezzo ha anche il suo prezzo.</p>' : '') +
-      (forBox ? '<p class="step" style="margin:0 0 6px;text-align:center">' + (bx ? 'Vale per tutto ' + (isLot ? 'il contenuto del lotto ' : 'il contenuto della scatola ') + esc(bx) + '.' : 'Scrivi qui sotto il numero ' + lotWord + '.') + '</p>' : '') : '') +
+      (forBox ? '<p class="step" style="margin:0 0 6px;text-align:center">' + (bx ? 'Vale per tutto ' + (isLot ? 'il contenuto del lotto ' : 'il contenuto della scatola ') + esc(bx) + '.' : 'Scrivi qui sotto il numero ' + lotWord + '.') + '</p>' : '') +
+      // with the price of the whole box: also a line of yours for it, if you like (the buyers read it)
+      (forBox && bx ? (() => { const nk = (isLot ? 'L' : '') + bx, cat = catOf() || '';
+        const hints = noteHints(cat);
+        return '<div class="boxnote" style="margin:0 0 8px"><span class="step" style="margin:0">Vuoi aggiungere una frase ' + lotWord + '? <i>(facoltativo)</i></span><textarea data-boxnote="' + esc(nk) + '" rows="2" maxlength="200" placeholder="es. ' + esc(hints[0]) + '">' + esc(boxNotes()[nk] || '') + '</textarea>' +
+          '<div class="bnhints">' + hints.map(h => '<button type="button" data-bnhint="' + esc(h) + '">' + esc(h) + '</button>').join('') + '</div></div>'; })() : '') : '') +
     '<div class="chips">' + SALE.map(([v, n]) => '<button type="button" data-salet="' + v + '"' + (st.t === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
     (dated ? '<div class="until"><span>' + (st.t === 'asta' ? 'L\'asta chiude il' : 'Entro il') + '</span><input type="date" data-saleu value="' + st.u + '" min="' + inDays(1) + '"></div>' : '');
   // the price box: «Prezzo» for Prezzo fisso, «Base d'asta» for Asta; none for Offerta libera and Regalo
@@ -3372,7 +3497,9 @@ document.querySelectorAll('.salerow').forEach(box => {
       if (was && was.price) { saleState[k] = { t: was.t, u: was.u || '' }; $(PRICE_OF[k]).value = was.price; }     // an old box with no price never wipes what you wrote
       drawSale(k); return;
     }
+    const hn = e.target.closest('[data-bnhint]'); if (hn) { const t = box.querySelector('[data-boxnote]'); if (t) { t.value = hn.dataset.bnhint; t.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     const b = e.target.closest('[data-salet]'); if (!b) return; saleState[k].t = b.dataset.salet; drawSale(k); });
+  box.addEventListener('input', e => { const t = e.target.closest('[data-boxnote]'); if (!t) return; const n = boxNotes(); n[t.dataset.boxnote] = t.value.trim(); try { localStorage.setItem('ribello.boxNotes', JSON.stringify(n)); } catch (err) {} });
   box.addEventListener('change', e => { if (e.target.matches('[data-saleu]')) saleState[k].u = e.target.value; });
   drawSale(k);
 });
@@ -3433,7 +3560,9 @@ const SIZES = { adulto: ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'Taglia unica'], scar
   bambino: ['0-6 mesi', '6-12 mesi', '1-2 anni', '3-4 anni', '5-6 anni', '7-8 anni', '9-10 anni', '11-12 anni', '13-14 anni'] };
 function drawSize() {
   const on = $('objCategory').value === 'abbigliamento' && !['Borse', 'Accessori'].includes(subPick.objCategory);
-  $('sizeBox').classList.toggle('hidden', !on); $('measures').classList.toggle('hidden', on);
+  // no measures where nobody needs them: clothes (the size instead), jewels, books, comics, records, films, video games
+  const noDims = ['gioielli', 'libri', 'fumetti', 'dischi', 'film', 'videogiochi'].includes($('objCategory').value);
+  $('sizeBox').classList.toggle('hidden', !on); $('measures').classList.toggle('hidden', on || noDims);
   if (!on) { objSize = ''; return; }
   const shoes = subPick.objCategory === 'Scarpe', kid = (subFor.objCategory || {}).per === 'Bambino';
   const list = shoes ? (kid ? ['20', '22', '24', '26', '28', '30', '32', '34', '35', '36', '37', '38'] : SIZES.scarpe) : kid ? SIZES.bambino : SIZES.adulto;     // children's shoes: small numbers, in order
@@ -3559,6 +3688,10 @@ function avatarHtml(src, name, cls) {
   return okImg(src) ? '<img class="avatar ' + cls + '" src="' + src + '" alt="">'
     : '<div class="avatar ' + cls + '">' + esc((String(name || '').trim()[0] || '🙂').toUpperCase()) + '</div>';
 }
+// a YouTube link → its id, so the video plays here inside the page
+function ytId(u) { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,15})/); return m ? m[1] : ''; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-vid]'); if (!b) return;
+  b.outerHTML = '<div class="vidbox"><iframe src="https://www.youtube-nocookie.com/embed/' + b.dataset.vid + '?autoplay=1&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>'; });
 // owner: preview of the public card on top of the seller page
 function renderOwnerCard() {
   const s = loadSeller();
@@ -3567,9 +3700,14 @@ function renderOwnerCard() {
   $('ownerCard').innerHTML = '<div class="ownerhead"><div class="avatarcol">' + avatarHtml(s.avatar, s.name, '') +
       '</div>' +
     '<div style="min-width:0"><h2 style="margin:4px 0 2px">' + esc(s.name || 'Il tuo banco') + '</h2>' +
+      (s.motto ? '<p class="motto">«' + esc(s.motto) + '»</p>' : '') +
       (s.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(s.passion) + '</p>' : '') +
-      '<p class="step" style="margin:6px 0 0">' + (s.code ? '🟢 Il tuo inventario è online e si aggiorna da solo.'
-        : s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p></div></div>' +
+      (ytId(s.video) ? '<button type="button" class="vidbtn" data-vid="' + ytId(s.video) + '">▶ Il mio video</button>' : /instagram\.com\//.test(s.video || '') ? '<a class="vidbtn" href="' + esc(s.video) + '" target="_blank" rel="noopener">▶ Il mio video</a>' : '') +
+      // who you follow, who follows you, your markets: three small counters, like on the social networks
+      (() => { let nf = 0; try { nf = (JSON.parse(localStorage.getItem('ribello.follow') || '[]') || []).length; } catch (e) {}
+        const nm = (s.markets || []).length, nby = Number(s.followers) || 0;
+        return '<div class="socrow"><a href="profilo.html#contatti"><b>' + nf + '</b> Segui</a><a href="profilo.html#contatti"><b>' + nby + '</b> Ti seguono</a><a href="profilo.html#contatti"><b>' + nm + '</b> Mercatini</a></div>'; })() +
+      (s.code ? '' : '<p class="step" style="margin:6px 0 0">' + (s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p>') + '</div></div>' +
     '';
   if ($('manageList')) $('manageList').remove();
   $('invCol').insertAdjacentHTML('afterbegin', '<button type="button" class="addbtn small" id="manageList">Inventario (' + local.items.length + ')</button>');
@@ -3585,8 +3723,27 @@ function openInventory(keep) {
   drawInventory();
   show('screenInventory');
 }
+// two words of yours on a box (or a lot): the buyers read them; a few ready lines to start from, by what is inside
+function boxNotes() { try { return JSON.parse(localStorage.getItem('ribello.boxNotes') || '{}') || {}; } catch (e) { return {}; } }
+// ready lines: one for what is inside (books → someone who reads them…), and a saying about reuse, sharing, not wasting
+var NOTE_CAT = { libri: 'Mi piange il cuore, ma li lascio a qualcuno che li legga davvero.', fumetti: 'Letti e riletti: ora tocca a qualcun altro sfogliarli.', dischi: 'Hanno suonato tanto per me, adesso suonano per te.', film: 'Visti e rivisti: che li guardi qualcun altro.',
+  abbigliamento: 'Mi piange il cuore, ma li do a qualcuno che li indossi.', casa: 'Hanno arredato casa mia, ora possono arredare la tua.', cucina: 'Hanno cucinato tanto: meritano un\'altra cucina.', giochi: 'Hanno fatto giocare i miei, ora possono far giocare i tuoi.',
+  hobby: 'Attrezzi che hanno ancora tanto da fare, nelle mani giuste.', sport: 'Hanno ancora voglia di muoversi: portali fuori tu.' };
+var NOTE_SAYS = ['Nulla si crea, nulla si distrugge, tutto si trasforma.', 'Il rifiuto migliore è quello che non si produce.', 'Una cosa vive finché qualcuno la usa.', 'Chi riusa non spreca.', 'Usato non vuol dire finito.',
+  'Quello che non serve a me può servire a te.', 'Ogni oggetto merita una seconda vita.', 'Condividere è il modo più semplice di non sprecare.', 'Meno cose nuove, più cose buone.', 'Le cose belle non scadono.'];
+function noteHints(cat) { const say = NOTE_SAYS[Math.floor(Math.random() * NOTE_SAYS.length)]; return [NOTE_CAT[cat] || 'Mi piange il cuore, ma li do via a qualcuno che li usi.', say]; }
+function boxNoteHtml(key, items) {
+  const cats = {}; items.forEach(x => cats[x.category || 'altro'] = (cats[x.category || 'altro'] || 0) + 1);
+  const top = Object.keys(cats).sort((a, b) => cats[b] - cats[a])[0] || '';
+  const hints = noteHints(top);
+  return '<div class="boxnote"><span class="bpsum">Due parole su questa scatola (le legge chi compra)</span><textarea id="boxNoteText" data-boxnote="' + clean(key) + '" rows="2" maxlength="200" placeholder="es. ' + clean(hints[0]) + '">' + clean(boxNotes()[key] || '') + '</textarea>' +
+    '<div class="bnhints">' + hints.map(h => '<button type="button" data-bnhint="' + clean(h) + '">' + clean(h) + '</button>').join('') + '</div></div>';
+}
 function drawInventory() {
   const all = loadList();
+  const drafts = all.filter(x => x.draft);
+  $('invDrafts').innerHTML = drafts.length ? '<details class="draftbox"><summary>📝 Bozze da finire <b>' + drafts.length + '</b></summary>' +
+    drafts.map(x => '<div class="irow thin" data-draft="' + x.id + '">' + (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<span class="noimg"></span>') + '<span class="tt">' + clean(x.title || 'Senza titolo') + '</span><span class="bl">' + (x.box ? 'Scatola ' + clean(x.box) : '') + '</span><span class="p">Finisci →</span></div>').join('') + '</details>' : '';
   const boxes = [...new Set(all.map(x => String(x.box || '')).filter(Boolean))].sort((a, b) => (Number(a) - Number(b)) || a.localeCompare(b));
   if (invBox && !boxes.includes(invBox)) invBox = '';
   const chip = (v, t) => '<button type="button" class="invchip' + (invBox === v ? ' on' : '') + '" data-invbox="' + clean(v) + '">' + t + '</button>';
@@ -3599,35 +3756,40 @@ function drawInventory() {
   if (invBox) {
     const pieces = items.filter(x => !(x.lotOf || []).length), lot = items.find(x => (x.lotOf || []).length);
     const sum = pieces.reduce((a, x) => a + (Number(x.price) || 0), 0);
-    panel = '<div class="boxpanel"><strong>Scatola ' + clean(invBox) + '</strong> · ' + pieces.length + (pieces.length === 1 ? ' pezzo' : ' pezzi') + (sum ? ' · prezzi singoli ' + sum.toFixed(2).replace('.', ',') + ' €' : '') +
+    panel = '<div class="boxpanel"><span class="bpsum">' + pieces.length + (pieces.length === 1 ? ' pezzo' : ' pezzi') + (sum ? ' · prezzi singoli ' + sum.toFixed(2).replace('.', ',') + ' €' : '') + '</span>' +
       (lot ? '<p style="margin:6px 0 0">📦 In vendita anche tutta insieme a <strong>' + clean(String(lot.price).replace('.', ',')) + ' €</strong>' + (lot.until ? ' fino al ' + clean(lot.until.split('-').reverse().join('/')) : '') + '. Per cambiare il prezzo tocca il lotto qui sotto.</p>'
-        : pieces.length >= 2 ? '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><span>Tutta a</span><input id="invLotPrice" inputmode="decimal" value="' + (sum ? Math.round(sum * 0.6) : '') + '" style="width:80px;margin:0"><span>€</span><button type="button" id="invLotGo" style="margin:0;flex:1">Vendi la scatola intera</button></div>' : '') + '</div>';
+        : '')     // the box has no price any more: to sell it whole, make it a lot + '</div>';
   }
-  $('invBoxPanel').innerHTML = invView === 'box' && invOpen ? panel : '';
+  $('invBoxPanel').innerHTML = '';     // the box panel now sits inside the open box, between its heading and its pieces
   // the list in groups (category, box or lot): a heading with how many, tap it and the pieces open in rows, like the Preferiti
   const keyOf = x => invView === 'box' ? String(x.box || '') : invView === 'lot' ? String(x.lotNo || '') : (x.category || 'altro');
   const nameOf = k => invView === 'box' ? (k ? 'Scatola ' + k : 'Senza scatola') : invView === 'lot' ? (k ? 'Lotto ' + k : 'Senza lotto') : ((window.RIBELLO_CAT[k] || [])[1] || 'Altro');
   const groups = {}; all.forEach(x => { (groups[keyOf(x)] = groups[keyOf(x)] || []).push(x); });
   const keys = Object.keys(groups).sort((a, b) => (a === '') - (b === '') || (Number(a) - Number(b)) || nameOf(a).localeCompare(nameOf(b)));
-  const row = x => '<div class="irow" data-edit="' + x.id + '">' + (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<span class="noimg"></span>') +
+  const thin = x => '<div class="irow thin' + (invSel && invSel.has(String(x.id)) ? ' sel' : '') + '" data-edit="' + x.id + '">' + (invSel ? '<span class="selbox">' + (invSel.has(String(x.id)) ? '✓' : '') + '</span>' : '') + (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<span class="noimg"></span>') + '<span class="tt">' + clean(String(x.title || '').replace(/ · lotto unico$/, '')) + '</span><span class="bl">' + [x.box && invView !== 'box' ? 'Scatola ' + clean(x.box) : '', x.lotNo && invView !== 'lot' ? 'Lotto ' + clean(x.lotNo) : ''].filter(Boolean).join(' · ') + '</span>' +
+    '<span class="p">' + (x.saleType === 'regalo' ? 'Regalo' : x.price ? clean(String(x.price).replace('.', ',')) + ' €' : '') + '</span>' + (invSel ? '' : '<button type="button" class="thinsold" data-thinsold="' + x.id + '">Venduto</button>') + '</div>';
+  const row = x => true ? thin(x) : '<div class="irow" data-edit="' + x.id + '">'     /* the same thin row everywhere: photo, title, box and lot on the right, price, Venduto */ + (okImg(x.cover) ? '<img src="' + x.cover + '" alt="">' : '<span class="noimg"></span>') +
     '<div class="t"><strong>' + clean(x.title) + '</strong><span class="step">' + clean(x.author || '') + '</span></div>' +
     '<span class="p">' + ((x.lotOf || []).length ? '📦 ' : '') + (x.saleType === 'regalo' ? 'Regalo' : x.price ? clean(String(x.price).replace('.', ',')) + ' €' : '') + '</span></div>';
   const inner = list => {     // by category: the pieces divided by box; by box or lot: just the rows
-    if (invView !== 'cat') return list.map(row).join('');
+    if (true) return list.map(row).join('');     // the box is on each row, on the right: no more «Scatola N» lines above
     const bx = {}; list.forEach(x => { (bx[String(x.box || '')] = bx[String(x.box || '')] || []).push(x); });
     const ks = Object.keys(bx).sort((a, b) => (a === '') - (b === '') || (Number(a) - Number(b)) || a.localeCompare(b));
     return ks.map(k => (ks.length > 1 || k ? '<p class="isub">' + (k ? 'Scatola ' + clean(k) : 'Senza scatola') + '</p>' : '') + bx[k].map(row).join('')).join('');
   };
-  $('invRows').innerHTML = all.length ? keys.map(k => '<div class="igroup' + (invOpen === k ? ' open' : '') + '"><button type="button" class="ihead" data-invopen="' + clean(k) + '"><span>' + clean(nameOf(k)) + '</span><b>' + groups[k].length + (groups[k].length === 1 ? ' articolo' : ' articoli') + '</b></button>' +
-    (invOpen === k ? '<div class="ibody">' + inner(groups[k]) + '</div>' : '') + '</div>').join('') : '<p class="step">Ancora vuoto: torna indietro e tocca "Aggiungi".</p>';
+  $('invRows').innerHTML = all.length ? keys.map(k => '<div class="igroup' + (invAllOpen || invOpen === k ? ' open' : '') + '"><button type="button" class="ihead" data-invopen="' + clean(k) + '"><span>' + clean(nameOf(k)) + '</span><b>' + groups[k].length + (groups[k].length === 1 ? ' articolo' : ' articoli') + '</b></button>' +
+    (invAllOpen || invOpen === k ? '<div class="ibody">' + (invView === 'box' && k && !invAllOpen ? panel : '') + inner(groups[k]) + '</div>' : '') + '</div>').join('') : '<p class="step">Ancora vuoto: torna indietro e tocca "Aggiungi".</p>';
 }
 let invView = 'cat', invOpen = null;
-$('invView').addEventListener('click', e => { const b = e.target.closest('[data-invview]'); if (!b) return; invView = b.dataset.invview; invOpen = null; invBox = '';
+$('invView').addEventListener('click', e => { const b = e.target.closest('[data-invview]'); if (!b) return; invView = b.dataset.invview; invOpen = null; invBox = ''; invAllOpen = false; $('invAll').textContent = 'Vedi tutto in elenco';
   $('invView').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawInventory(); });
 $('invRows').addEventListener('click', e => { const h = e.target.closest('[data-invopen]'); if (!h) return; e.stopPropagation();
+  if (invAllOpen) { invAllOpen = false; $('invAll').textContent = 'Vedi tutto in elenco'; invOpen = null; }
   invOpen = invOpen === h.dataset.invopen ? null : h.dataset.invopen; invBox = invView === 'box' && invOpen ? invOpen : ''; drawInventory(); }, true);
 $('invBoxes').addEventListener('click', e => { const b = e.target.closest('[data-invbox]'); if (!b) return; invBox = b.dataset.invbox; drawInventory(); });
-$('invBoxPanel').addEventListener('click', e => {
+$('invRows').addEventListener('input', e => { const t = e.target.closest('[data-boxnote]'); if (!t) return; const n = boxNotes(); n[t.dataset.boxnote] = t.value.trim(); try { localStorage.setItem('ribello.boxNotes', JSON.stringify(n)); } catch (err) {} });
+$('invRows').addEventListener('click', e => { const h = e.target.closest('[data-bnhint]'); if (!h) return; const t = $('boxNoteText'); if (!t) return; t.value = h.dataset.bnhint; t.dispatchEvent(new Event('input', { bubbles: true })); });
+$('invRows').addEventListener('click', e => {
   if (e.target.id !== 'invLotGo') return;
   const price = $('invLotPrice').value.trim().replace(',', '.');
   if (price === '' || isNaN(Number(price))) { $('invLotPrice').focus(); return showMessage('Scrivi il prezzo della scatola intera.', true); }
@@ -3643,7 +3805,8 @@ $('invBoxPanel').addEventListener('click', e => {
   showMessage('Scatola ' + invBox + ' in vendita anche tutta insieme.');
   drawInventory();
 });
-$('invBack').addEventListener('click', () => { renderOwnerCard(); show('screenStart'); });
+$('invDrafts').addEventListener('click', e => { const r = e.target.closest('[data-draft]'); if (r) openEdit(Number(r.dataset.draft)); });
+$('invBack').addEventListener('click', () => { if (invSel) $('invSelBtn').click(); renderOwnerCard(); show('screenStart'); });
 // search the inventory and tick "Venduto" on a single piece
 function drawInvFound() {
   const q = $('invSearch').value.trim().toLowerCase();
@@ -3659,6 +3822,51 @@ function drawInvFound() {
     '<div class="acts"><button type="button" data-invsell="' + x.id + '" style="background:#1f9d55">✔ Venduto</button></div></div>').join('');
 }
 $('invSearch').addEventListener('input', drawInvFound);
+// --- Seleziona: tick pieces, then «Sposta in scatola» or «Fai un lotto» (a lot: one price for all of them, e.g. sgombero garage sig. Rossi)
+var invSel = null;     // null = not selecting; a Set of ids while selecting
+function drawSelBar(panel) {
+  const bar = $('invSelBar'); bar.classList.toggle('hidden', !invSel);
+  if (!invSel) return;
+  const n = invSel.size, boxes = [...new Set(loadList().map(x => String(x.box || '')).filter(Boolean))].sort((a, b) => (Number(a) - Number(b)) || a.localeCompare(b));
+  bar.innerHTML = '<div class="sbtop"><b>' + (n ? n + (n === 1 ? ' selezionato' : ' selezionati') : 'Tocca gli articoli') + '</b><button type="button" data-selx="1" aria-label="Chiudi">✕</button></div>' +
+    (n ? '<div class="sbacts"><button type="button" data-selpanel="move"' + (panel === 'move' ? ' class="on"' : '') + '>📦 Sposta in scatola</button><button type="button" data-selpanel="lot"' + (panel === 'lot' ? ' class="on"' : '') + '>🏷️ Fai un lotto</button></div>' : '') +
+    (n && panel === 'move' ? '<div class="sbpanel">' + boxes.map(b => '<button type="button" data-moveto="' + clean(b) + '">Scatola ' + clean(b) + '</button>').join('') +
+      '<span class="sbnew"><input id="selNewBox" inputmode="numeric" placeholder="nuova"><button type="button" data-moveto="*">Sposta</button></span></div>' : '') +
+    (n && panel === 'lot' ? '<div class="sbpanel"><input id="selLotName" maxlength="60" placeholder="Nome del lotto (es. sgombero garage sig. Rossi)"><span class="sbnew"><input id="selLotPrice" inputmode="decimal" placeholder="prezzo"><span>€ per tutto</span><button type="button" data-mklot="1">Crea il lotto</button></span></div>' : '');
+}
+$('invSelBtn').addEventListener('click', () => { invSel = invSel ? null : new Set(); $('invSelBtn').classList.toggle('on', !!invSel); $('invSelBtn').textContent = invSel ? 'Fine' : '☑ Seleziona';
+  if (invSel && !invAllOpen) $('invAll').click(); else drawInventory(); drawSelBar(); });
+$('invRows').addEventListener('click', e => {     // while selecting, a tap on a row ticks it (it does not open it)
+  if (!invSel) return; const r = e.target.closest('.irow[data-edit]'); if (!r) return;
+  e.stopPropagation(); const id = String(r.dataset.edit); invSel.has(id) ? invSel.delete(id) : invSel.add(id); drawInventory(); drawSelBar();
+}, true);
+$('invSelBar').addEventListener('click', e => {
+  if (e.target.closest('[data-selx]')) { $('invSelBtn').click(); return; }
+  const pn = e.target.closest('[data-selpanel]'); if (pn) { drawSelBar(pn.classList.contains('on') ? '' : pn.dataset.selpanel); return; }
+  const mv = e.target.closest('[data-moveto]');
+  if (mv) { const to = mv.dataset.moveto === '*' ? $('selNewBox').value.trim() : mv.dataset.moveto; if (!to) { $('selNewBox').focus(); return; }
+    const list = loadList(); let n = 0; list.forEach(x => { if (invSel.has(String(x.id))) { x.box = to; n++; } }); saveList(list);
+    showMessage(n + (n === 1 ? ' articolo spostato' : ' articoli spostati') + ' nella scatola ' + to + '.'); invSel = new Set(); drawInventory(); drawSelBar(); return; }
+  if (e.target.closest('[data-mklot]')) {
+    const name = $('selLotName').value.trim(), price = $('selLotPrice').value.trim().replace(',', '.');
+    if (!name) { $('selLotName').focus(); return; } if (price === '' || isNaN(Number(price))) { $('selLotPrice').focus(); return; }
+    const list = loadList(), pcs = list.filter(x => invSel.has(String(x.id)) && !(x.lotOf || []).length);
+    const cats = {}; pcs.forEach(x => cats[x.category || 'altro'] = (cats[x.category || 'altro'] || 0) + 1);
+    pcs.forEach(x => { x.lotNo = name; });     // the pieces now belong to this lot (Per lotto shows them together)
+    list.push({ id: Date.now() * 1000 + 998, date: new Date().toISOString().slice(0, 10), box: '', lotNo: name,
+      title: name + ' · ' + pcs.length + ' pezzi', author: pcs.slice(0, 4).map(x => x.title).join(', ') + (pcs.length > 4 ? '…' : ''),
+      category: Object.entries(cats).sort((a, b) => b[1] - a[1])[0][0], condition: 'Buono', price, cover: (pcs.find(x => x.cover) || {}).cover || '', pics: 0,
+      lotOf: pcs.map(x => String(x.id)), until: untilDate() });
+    saveList(list); showMessage('Lotto «' + name + '» creato: ' + pcs.length + ' pezzi a ' + price.replace('.', ',') + ' €.'); invSel = new Set(); drawInventory(); drawSelBar();
+  }
+});
+// «Venduto» right in the thin rows of «Vedi tutto in elenco», with Annulla
+$('invRows').addEventListener('click', e => {
+  const sb = e.target.closest('[data-thinsold]');
+  if (sb) { e.stopPropagation(); const it = sellNow(sb.dataset.thinsold); if (!it) return; drawInventory();
+    $('invRows').insertAdjacentHTML('afterbegin', '<div class="undo"><span>✔ Venduto: <strong>' + clean(it.title) + '</strong></span><button type="button" id="invRowsUndo">Annulla</button></div>'); return; }
+  if (e.target.id === 'invRowsUndo') { e.stopPropagation(); undoSold(); drawInventory(); }
+}, true);
 $('invFound').addEventListener('click', e => {
   const b = e.target.closest('[data-invsell]');
   if (b) {
@@ -3671,7 +3879,9 @@ $('invFound').addEventListener('click', e => {
   if (e.target.id === 'invUndo') { undoSold(); drawInvFound(); return; }
   const r = e.target.closest('[data-edit]'); if (r) openEdit(r.dataset.edit);
 });
-$('invAll').addEventListener('click', () => { listCat = ''; $('searchBox').value = ''; openList(); });
+// «Vedi tutto in elenco»: stays here, every group opens at once, the pieces in thin rows (title, box / lot, price); tap again to close them
+var invAllOpen = false;
+$('invAll').addEventListener('click', () => { invAllOpen = !invAllOpen; invOpen = null; invBox = ''; $('invAll').textContent = invAllOpen ? 'Chiudi l\'elenco' : 'Vedi tutto in elenco'; drawInventory(); });
 $('invRows').addEventListener('click', e => {
   const c = e.target.closest('[data-cat]');
   if (c) { listCat = c.dataset.cat; $('searchBox').value = ''; return openList(); }
@@ -3754,9 +3964,12 @@ async function openPublicProfile(code) {
       (own ? '' : '<div id="buyBox">') +
       // one tap: the next market this seller goes to; name from the profile; the answer arrives in Messaggi (no WhatsApp)
       // two ways, both brought to the market: «Lo compro» and «Vorrei vederlo»; then the day (the seller's next market days)
-      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" id="wishBtn" class="heartsq" aria-label="Preferiti"></button><button type="button" class="wantbtn hidden" data-want="buy">Lo prendo</button><button type="button" class="wantbtn hidden" data-want="see">Me lo porti? Vorrei vederlo</button></div>' +
-          '<p id="wantNote" class="wantnote"></p>' + '<div id="dayPick" class="hidden"><div id="addMore"></div><div class="dayqrow"><p class="dayq">Me lo puoi portare? Scegli mercatino e giorno</p><button type="button" id="daySend" disabled>Invia</button></div><div class="daychips">' +
-          nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small></button>').join('')     /* the next 2 days of each market: market and day in one tap */ + '</div>' + '<button type="button" class="banco" id="shipAsk" style="margin:12px 0 4px">Oppure abito lontano, chiedo la spedizione</button>' + '</div>' : '') +
+      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" id="wishBtn" class="heartsq" aria-label="Preferiti"></button><button type="button" class="wantbtn hidden" data-want="buy">Lo prendo sicuramente</button><button type="button" class="wantbtn hidden" data-want="see">Me lo porti? Vorrei vederlo</button></div>' + '<button type="button" id="shareFriend" class="sharefr">📤 Segnala a un amico</button>' +
+          '<p id="wantNote" class="wantnote"></p>' + '<div id="dayPick" class="hidden"><div id="addMore"></div><div class="howrow"><button type="button" data-how="mk" class="on">🛍️ Al mercatino</button><button type="button" data-how="ship">📦 Spedito</button><button type="button" data-how="ride" hidden>🚗 Un passaggio</button></div>' +     /* how you get it: at the market, posted, or (later) a lift from somebody who goes that way */
+          '<div class="dayline" id="howMk"><span class="dayq">Me lo puoi portare</span><select id="daySel"><option value="">scegli mercatino e giorno…</option>' +
+          nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<option value="' + isoDayLocal(d) + '|' + id + '">' + esc(MARKET_TOWN[id] || marketName(id)) + ' · ' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</option>').join('') + '</select></div>' +
+          '<div class="daychips" hidden>' +
+          nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small></button>').join('')     /* kept hidden: the wheel above picks them */ + '</div>' + '<button type="button" class="banco" id="shipAsk" hidden>Spedito</button>' + '</div>' : '') +
         '<span id="askOpen" class="hidden"></span>' +
         '<div id="askForm" class="hidden" style="display:flex;gap:8px;align-items:center"><input id="aText" maxlength="500" style="margin:0;flex:1" placeholder="es. è ancora disponibile?"><button type="button" id="askSend" style="margin:0">Invia</button></div>' +
         '<div id="nameAsk" class="hidden"><label for="bName">Il tuo nome (lo vede il venditore)</label><input id="bName" maxlength="80"></div>' +
@@ -3767,6 +3980,13 @@ async function openPublicProfile(code) {
         '<button id="pClose" style="margin:0">Chiudi</button>' +
         '</div>';
     // "La mia lista": things to pick up, from many sellers
+    // «Segnala a un amico»: the link to this piece, by WhatsApp or whatever the phone offers
+    if ($('shareFriend')) $('shareFriend').addEventListener('click', async () => {
+      const url = location.origin + location.pathname + '?v=' + encodeURIComponent(code) + '&i=' + encodeURIComponent(b.id);
+      const text = 'Ho visto questo su Ribello e ho pensato a te: ' + b.title + (b.price ? ' (' + String(b.price).replace('.', ',') + ' €)' : '') + (nextMk ? ', ' + marketName(nextMk[1]) : '') + '.';
+      try { if (navigator.share) { await navigator.share({ title: b.title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+      location.href = 'https://wa.me/?text=' + encodeURIComponent(text + ' ' + url);
+    });
     if ($('wishBtn')) {
       const inWish = () => loadWish().some(x => x.seller === code && String(x.item) === String(b.id));
       const drawWish = () => {
@@ -3798,11 +4018,26 @@ async function openPublicProfile(code) {
         const r = await fetch(API + '/order/' + encodeURIComponent(code), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: b.id, name, ...extra }) });
         const d = await r.json(); if (!r.ok) throw new Error(r.status);
         // kept on this phone: the conversation opens from Messaggi
-        try { const l = JSON.parse(localStorage.getItem('ribello.myOrders')) || []; l.unshift({ shop: code, shopName: p.name || code, id: d.id, token: d.token, title: b.title, cover: b.pics ? API + '/img/' + code + '/' + b.id + '/0' : '', at: Date.now() }); localStorage.setItem('ribello.myOrders', JSON.stringify(l.slice(0, 100))); } catch (err) {}
+        try { const l = JSON.parse(localStorage.getItem('ribello.myOrders')) || []; l.unshift({ shop: code, shopName: p.name || code, id: d.id, token: d.token, title: b.title, market: extra.market || '', date: extra.date || '', n: (extra.items || []).length || 1, cover: b.pics ? API + '/img/' + code + '/' + b.id + '/0' : '', at: Date.now() }); localStorage.setItem('ribello.myOrders', JSON.stringify(l.slice(0, 100))); } catch (err) {}
         $('nameAsk').classList.add('hidden');
         $('buyMsg').innerHTML = '<span style="font-weight:700;color:#1f9d55">✓ ' + done + '</span> La risposta arriva in <a href="messaggi.html" style="color:#c2410c">💬 Messaggi</a>.';
       } catch (err) { $('buyMsg').textContent = 'Non riesco a inviare adesso, riprova tra poco.'; }
     };
+    // before anything goes: the message to read again, and change if you like; «Invia» sends it
+    const preview = (extra, done, text) => {
+      let pv = $('msgPv'); if (!pv) { pv = document.createElement('div'); pv.id = 'msgPv'; pv.className = 'msgpv'; $('buyMsg').before(pv); }
+      pv.innerHTML = '<div class="step">Rileggi il messaggio, se vuoi cambialo:</div><textarea rows="4" maxlength="500"></textarea>' +
+        '<div class="pvrow"><button type="button" class="grey" data-pvx="1">Annulla</button><button type="button" data-pvgo="1">Invia</button></div>';
+      pv.querySelector('textarea').value = text;
+      pv.onclick = e => {
+        if (e.target.closest('[data-pvx]')) { pv.remove(); return; }
+        if (!e.target.closest('[data-pvgo]')) return;
+        const t = pv.querySelector('textarea').value.trim(); if (!t) return;
+        pv.remove(); send(extra.ask ? { ...extra, text: t } : { ...extra, msg: t }, done);
+      };
+      pv.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    };
+    const GG = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'], MM = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
     let want = '';
     // «C'è altro che ti può interessare?»: pieces of the same seller, the same category first, that bring the total to a round figure
     // (5, 10, 15…): together a little less. With second-hand, a little more money buys much more.
@@ -3835,19 +4070,30 @@ async function openPublicProfile(code) {
         const on = added.has(String(x.id)), base = num(b.price) + others.filter(o => added.has(String(o.id)) && String(o.id) !== String(x.id)).reduce((a, o) => a + num(o.price), 0);
         const others2 = new Set([...added].filter(id => id !== String(x.id))), withX = new Set([...others2, String(x.id)]);
         const cut = disc ? num(x.price) - (bundle(withX) - bundle(others2)) : 0;     // what this piece really adds
-        return '<div class="addit' + (on ? ' in' : '') + '" data-peek="' + esc(String(x.id)) + '"><button type="button" data-tog="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button>' +
-          '<span><small class="addcat">' + esc((window.RIBELLO_CAT[x.category] || [])[2] || '') + '</small><strong>' + esc(x.title) + '</strong><span class="pr">' + (cut > 0 ? '<s>' + eu(num(x.price)) + '</s> <b>' + eu(num(x.price) - cut) + '</b>' : eu(num(x.price))) + '</span></span></div>';
+        const pic = x.pics ? API + '/img/' + code + '/' + x.id + '/0' : okImg(x.cover) ? x.cover : '';
+        const hearted = loadWish().some(w => w.seller === code && String(w.item) === String(x.id));
+        return '<div class="addit' + (on ? ' in' : '') + '" data-peek="' + esc(String(x.id)) + '">' + (pic ? '<img class="addimg" src="' + pic + '" alt="">' : '<span class="addimg"></span>') +
+          '<span><small class="addcat">' + esc((window.RIBELLO_CAT[x.category] || [])[2] || '') + '</small><strong>' + esc(x.title) + '</strong><span class="pr">' + (cut > 0 ? '<s>' + eu(num(x.price)) + '</s> <b>' + eu(num(x.price) - cut) + '</b>' : eu(num(x.price))) + '</span></span>' +
+          '<button type="button" class="addheart" data-heart="' + esc(String(x.id)) + '" aria-label="Preferiti">' + (hearted ? '❤️' : '🤍') + '</button>' +
+          '<button type="button" data-tog="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button></div>';
       };
       const tot = disc ? bundle(added) : t;
-      $('addMore').innerHTML = (suggList.length ? '<p class="addq">Se li prendi insieme, posso darti anche…</p>' + suggList.map(rowOf).join('') + (suggAll.length > 1 && !added.size ? '<button type="button" class="addlink" data-sgnext="1" style="font-size:14px;color:#7c3aed">↻ Proponimi un altro</button>' : '') : '') +
+      $('addMore').innerHTML = (suggList.length ? '<p class="addq"><span class="addbadge">%</span>Compra di più e ottieni uno sconto</p>' + suggList.map(rowOf).join('') + (suggAll.length > 1 && !added.size ? '<button type="button" class="sgnext" data-sgnext="1">↻ Proponi altro</button>' : '') : '') +
         (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
-        '<button type="button" class="addq addlink" data-goall="1">Oppure guarda il mio banco per cercare altro</button>';
+        '<button type="button" class="goall" data-goall="1"><span>🛍️</span>Guarda tutto il mio banco<small>altri pezzi, stesso venditore</small></button>';
     }
     $('pCard').querySelectorAll('.wantbtn').forEach(x => x.addEventListener('click', () => { want = x.dataset.want;
-      $('wantNote').textContent = want === 'buy' ? 'Articolo prenotato: il venditore lo tiene per te e non lo vende ad altri.' : 'Senza impegno: te lo porta e decidi al banco. Se nel frattempo arriva qualcun altro, potrebbe venderlo.'; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x)); $('dayPick').classList.remove('hidden'); drawMore(); }));
+      $('wantNote').textContent = want === 'buy' ? 'Articolo prenotato: il venditore lo tiene per te e non lo vende ad altri.' : 'Senza impegno: te lo porta e decidi al banco. Se nel frattempo arriva qualcun altro, potrebbe venderlo.'; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x)); $('dayPick').classList.remove('hidden'); drawMore();
+      if (typeof pickedDay !== 'undefined' && pickedDay) pickedDay.click(); }));     // a day already chosen: the message with the new words
     if ($('addMore')) $('addMore').addEventListener('click', e => {
       const g = e.target.closest('[data-tog]');     // + adds it (highlighted), a second tap takes it away
       if (g) { added.has(g.dataset.tog) ? added.delete(g.dataset.tog) : added.add(g.dataset.tog); drawMore(); return; }
+      const hz = e.target.closest('[data-heart]');
+      if (hz) { const x = others.find(o => String(o.id) === hz.dataset.heart); if (!x) return; let l = loadWish();
+        if (l.some(w => w.seller === code && String(w.item) === String(x.id))) l = l.filter(w => !(w.seller === code && String(w.item) === String(x.id)));
+        else l.push({ seller: code, sellerName: p.name || code, whatsapp: p.whatsapp || '', markets: (p.markets || []).map(m => [m, marketName(m)]), item: x.id, title: x.title, author: x.author || '', price: x.price, cover: x.pics ? API + '/img/' + code + '/' + x.id + '/0' : '', added: Date.now() });
+        try { localStorage.setItem('ribello.wish', JSON.stringify(l)); } catch (err) {} drawMore(); return; }
+      if (e.target.closest('[data-pknext]')) { suggAt = (suggAt + 1) % suggAll.length; suggList = null; drawMore(); const nx = $('addMore').querySelector('[data-peek]'); if (nx) nx.click(); return; }     // «Sfoglia»: the next proposal, already open
       if (e.target.closest('[data-sgnext]')) { suggAt = (suggAt + 1) % suggAll.length; suggList = null; drawMore(); return; }
       // a tap on the row (not on +): a look at that piece first, then back here (and «Aggiungi» if you want it)
       const pk = e.target.closest('[data-pkadd],[data-pkback]');
@@ -3858,20 +4104,40 @@ async function openPublicProfile(code) {
         r.outerHTML = '<div class="peek"><div class="pphotos">' + pics.map(u => '<figure><img src="' + u + '" alt=""></figure>').join('') + '</div>' +
           '<strong>' + esc(x.title) + '</strong><p class="step" style="margin:2px 0 6px">' + esc([x.author, x.condition].filter(Boolean).join(' · ')) + '</p>' +
           '<div style="display:flex;gap:8px"><button type="button" data-pkback="1" class="banco" style="flex:1;margin:0">Indietro</button>' +
+          (suggAll.length > 1 ? '<button type="button" data-pknext="1" class="banco" style="flex:1;margin:0;color:#6d28d9;border-color:#6d28d9">Sfoglia ›</button>' : '') +
           (added.has(String(x.id)) ? '' : '<button type="button" data-pkadd="' + esc(String(x.id)) + '" style="flex:1;margin:0">＋ Aggiungi</button>') + '</div></div>';
         return; }
       if (e.target.closest('[data-goall]')) { fromHomeItem = false; $('pSheet').style.display = 'none'; const g = document.querySelector('#screenPublic .pgrid, #screenPublic .items, #screenPublic h3'); (g || $('screenPublic')).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }     // the sheet closes: the seller's whole stall is under it
     });
     // the day is only chosen; «Invia» (next to the question) sends the request
     let pickedDay = null;
+    // the wheel of the days: choosing one taps the hidden day, and the message shows; «Spedito»: the shipping request
+    if ($('daySel')) $('daySel').addEventListener('change', () => { const v = $('daySel').value; const c = v && $('dayPick').querySelector('[data-day="' + v + '"]'); if (c) c.click(); });
+    if ($('dayPick')) $('dayPick').addEventListener('click', e => { const h = e.target.closest('[data-how]'); if (!h) return;
+      $('dayPick').querySelectorAll('[data-how]').forEach(x => x.classList.toggle('on', x === h)); $('howMk').classList.toggle('hidden', h.dataset.how !== 'mk');
+      if ($('msgPv')) $('msgPv').remove();
+      if (h.dataset.how === 'ship') $('shipAsk').click(); else if ($('daySel').value) $('daySel').dispatchEvent(new Event('change')); });
     if ($('dayPick')) $('dayPick').addEventListener('click', e => { const d = e.target.closest('[data-day]');
-      if (d) { pickedDay = d; $('dayPick').querySelectorAll('[data-day]').forEach(y => y.classList.toggle('on', y === d)); if ($('daySend')) $('daySend').disabled = false; return; }
-      if (e.target.id !== 'daySend' || !pickedDay || !want) return;
+      if (!d) return;
+      pickedDay = d; $('dayPick').querySelectorAll('[data-day]').forEach(y => y.classList.toggle('on', y === d));
+      if (!want) return;     // the day is chosen: the message to send shows at once (read it, change it, Invia)
       const [date, market] = pickedDay.dataset.day.split('|');
       // with other pieces: all of them, and the round figure proposed for all (the seller accepts or not)
       const t = sumOf(added), extra = added.size ? { items: [String(b.id), ...added], offer: String(bundle(added)) } : {};
-      send({ want, market, date, ...extra }, (added.size ? (added.size + 1) + ' pezzi, ' + euro(bundle(added)) + '. ' : '') + (want === 'see' ? 'Richiesta inviata: te lo porta e decidi al banco.' : 'Richiesta inviata.')); });
-    if ($('shipAsk')) $('shipAsk').addEventListener('click', () => send({ ask: true, text: (want === 'see' ? 'Mi interessa' : 'Lo prendo') + ': me lo puoi spedire? Quanto costa la spedizione?' + (added.size ? ' Insieme ad altri ' + added.size + ' pezzi.' : '') }, 'Richiesta di spedizione inviata.'));
+      // the same words the server would write, ready to change
+      const dd = new Date(date + 'T12:00'), many = added.size > 0, lo = many ? 'li' : 'lo';
+      const where = ' al mercatino di ' + GG[dd.getDay()] + ' ' + dd.getDate() + ' ' + MM[dd.getMonth()] + ' (' + marketName(market) + ')';
+      const withOthers = many ? ' Insieme a ' + others.filter(o => added.has(String(o.id))).map(o => '«' + o.title + '»').join(', ') + ': ' + euro(bundle(added)) + ' tutto' + (t > bundle(added) ? ' invece di ' + euro(t) : '') + '.' : '';
+      const text = want === 'see' ? 'Ciao, mi interessa' + (many ? 'no' : '') + ', ma ' + (many ? 'vorrei vederli' : 'vorrei vederlo') + ' di persona: me ' + lo + ' puoi portare' + where + '?' + withOthers
+        : 'Ciao, vorrei prendere ' + (many ? 'questi articoli' : 'questo articolo') + '. Me ' + lo + ' puoi portare' + where + '?' + withOthers;
+      preview({ want, market, date, marketName: marketName(market), ...extra }, (added.size ? (added.size + 1) + ' pezzi, ' + euro(bundle(added)) + '. ' : '') + (want === 'see' ? 'Richiesta inviata: te lo porta e decidi al banco.' : 'Richiesta inviata.'), text); });
+    if ($('shipAsk')) $('shipAsk').addEventListener('click', () => {
+      // the CAP goes with the request, so the seller can tell the cost: from the profile, or asked once here
+      let pr = {}; try { pr = JSON.parse(localStorage.getItem('ribello.seller') || '{}') || {}; } catch (e) {}
+      let cap = String(pr.zip || '').trim();
+      if (!/^\d{5}$/.test(cap)) { cap = (window.prompt('Il tuo CAP, per calcolare la spedizione:') || '').trim(); if (!/^\d{5}$/.test(cap)) return; try { pr.zip = cap; localStorage.setItem('ribello.seller', JSON.stringify(pr)); } catch (e) {} }
+      preview({ ask: true }, 'Richiesta di spedizione inviata.', 'Ciao, ' + (want === 'see' ? 'mi interessa' : 'vorrei prendere') + ' questo articolo: me lo puoi spedire? Quanto costa la spedizione? CAP ' + cap + (pr.town ? ' (' + pr.town + ')' : '') + '.' + (added.size ? ' Insieme ad altri ' + added.size + ' pezzi.' : ''));
+    });
     if ($('askOpen')) {
       $('askOpen').addEventListener('click', () => { $('askForm').classList.remove('hidden'); $('askOpen').classList.add('hidden'); $('aText').focus(); });
       $('askSend').addEventListener('click', () => { const t = $('aText').value.trim(); if (t.length < 2) { $('aText').focus(); return; } send({ ask: true, text: t }, 'Messaggio inviato.'); });
@@ -3922,6 +4188,7 @@ $('shotSend').addEventListener('click', async () => {
 });
 prepShotBox();
 if (location.hash === '#foto') setTimeout(() => $('shotBox').scrollIntoView({ behavior: 'smooth' }), 300);
+if (location.hash === '#ordini') setTimeout(() => { if ($('ordersButton') && !$('ordersButton').classList.contains('open')) $('ordersButton').click(); }, 600);     // from the Home «Ordini»: the orders open at once
 // reminder on market day: "you're at the market today, take a photo of your stall"
 (function shotReminder() {
   let mine = [], last = '';
@@ -4040,7 +4307,7 @@ const CAT_HINTS = [
   ['libri', /book|novel|libro|fumett|comic/i],
   ['collezionismo', /coin|stamp|banknote|medal|postcard|figurin|moneta|francoboll|cartolin/i],
   ['antiquariato', /antique|vintage furniture|porcelain|ceramic|silver|brass|bronze|antic|porcellan|argento|ottone/i],
-  ['elettronica', /television|tv\b|monitor|computer|laptop|phone|radio|camera|speaker|headphone|electronic|televisor|telefon|computer|fotocamera|cuffie|stereo/i],
+  ['elettronica', /television|tv\b|monitor|computer|laptop|notebook|macbook|ipad|iphone|portatil|tablet|console|phone|radio|camera|speaker|headphone|electronic|televisor|telefon|computer|fotocamera|cuffie|stereo/i],
   ['sport', /bicycle|bike|ski|tennis|racket|football|ball|golf|fishing|tent|camping|sport|bicicl|sci\b|pesca|tenda|pallone/i],
   ['casa', /lamp|light|chair|table|furniture|vase|mirror|clock|kitchen|sofa|shelf|lampad|sedia|tavol|mobil|vaso|specchio/i],
 ];
@@ -4060,16 +4327,28 @@ async function askVision(img) {
 const FURNITURE = /furniture|table|chair|sofa|couch|cabinet|cupboard|desk|shelf|shelving|drawer|wardrobe|bookcase|sideboard|bed\b|mobil|tavol|sedia|divano|armadio|credenza|comò|scrivania|poltrona|madia/i;
 function applyVision(d) {
   // the brand (logo seen by Google) goes in the title: «Philips radio a valvole»
-  const brand = (d.logos || [])[0] || '', base = d.guess || (d.entities || [])[0] || d.words[0] || '';
-  if (!$('objTitle').value) $('objTitle').value = brand && !plain(base).includes(plain(brand)) ? (brand + ' ' + base.charAt(0).toLowerCase() + base.slice(1)).trim() : base;
+  // the title: the word that fits the category (and sub-category) chosen above the camera wins over the first word Google says
+  // (a laptop on a table: «Computer portatile», not «Tavolo», when you chose Elettronica)
+  const cat = $('objCategory').value, catRe = (CAT_HINTS.find(c => c[0] === cat) || [])[1], sub = plain(session.sub || '');
+  const itW = [d.guess, ...(d.entities || []), ...(d.labels || [])], enW = d.en && d.en.length === itW.filter(Boolean).length ? d.en : [];
+  const cands = itW.filter(Boolean).map((w, i) => ({ w, en: enW[i] || '', i }));
+  const score = c => { const t = c.w + ' ' + c.en; let n = 0;
+    if (sub && sub.split(/\s+/).some(x => x.length > 3 && plain(t).includes(x.slice(0, -1)))) n += 3;
+    if (catRe && catRe.test(t)) n += 2;
+    if (cat && CAT_HINTS.some(([k, re]) => k !== cat && re.test(t)) && !(catRe && catRe.test(t))) n -= 2;     // a word of another category: down
+    if (/\d|[A-Z][a-z]+[A-Z]/.test(c.w) || /^[A-Z]/.test(c.en) && c.i > 0 && c.i <= (d.entities || []).length) n += 3;     // a model name (MacBook Pro, iPhone 8)
+    return n; };
+  const best = cands.length ? cands.slice().sort((x, y) => score(y) - score(x) || x.i - y.i)[0].w : '';
+  const brand = (d.logos || [])[0] || '', base = best || d.guess || (d.entities || [])[0] || d.words[0] || '';
+  if (!$('objTitle').value) $('objTitle').value = brand && !plain(base).includes(plain(brand)) ? (brand + ' ' + (/^[A-Z][a-z]+[A-Z]|\d/.test(base) ? base : base.charAt(0).toLowerCase() + base.slice(1))).trim() : base;
   const all = (d.all || d.words).join(' ') + ' ' + (d.text || '').slice(0, 200);
   const hit = CAT_HINTS.find(([, re]) => re.test(all));
   // the category chosen above the camera stays: a different one is only offered, tap to change
   if (hit && hit[0] !== $('objCategory').value && !$('objSuggest').querySelector('[data-sg^="' + hit[0] + '|"]'))
     $('objSuggest').insertAdjacentHTML('beforeend', '<button type="button" data-sg="' + hit[0] + '|">' + RIBELLO_CAT[hit[0]][2] + '?<span class="sgx" data-sgx="1">✕</span></button>');
-  $('objGuess').textContent = 'Mi sembra: ' + (d.guess || d.words[0]) + '. Controlla e correggi se serve.';
+  $('objGuess').textContent = 'Mi sembra: ' + (base || d.guess || d.words[0]) + '. Controlla e correggi se serve.';
   if (d.trError) $('objGuess').textContent += ' (In inglese: la traduzione di Google non è attiva — ' + d.trError + ')';
-  if (FURNITURE.test([...(d.entities || []), ...(d.labels || []), ...(d.en || [])].join(' '))) {
+  if ((!cat || cat === 'casa' || cat === 'antiquariato') && FURNITURE.test([...(d.entities || []), ...(d.labels || []), ...(d.en || [])].join(' '))) {     // measures only for furniture categories
     $('measures').classList.add('big');
     $('dictateMsg').textContent = 'È un mobile: aggiungi le misure.';
   }
@@ -4166,7 +4445,7 @@ $('dictate').addEventListener('click', () => {
   r.lang = 'it-IT'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
   let asked = '';
   const ask = () => { const n = next(); $('dictateMsg').innerHTML = n ? '🎤 <b style="font-size:22px;color:#c2410c">' + n[1] + '?</b> (in centimetri)' : ''; steps.forEach(([id]) => $(id).classList.toggle('listen', !!n && n[0] === id));
-    if (n && asked !== n[0]) { asked = n[0]; speak(n[1] + '?'); } };
+    if (n && asked !== n[0]) { asked = n[0]; } };     // «Detta»: nothing said aloud (on iPhone it stopped the microphone), the question is only on screen
   // the question said aloud: while the phone speaks, what the microphone hears is ignored (its own voice);
   // on iPhone the speaking can stop the microphone: then it starts again by itself (see onend)
   let speaking = false, userStop = false, restarts = 0;
@@ -4202,7 +4481,7 @@ $('dictate').addEventListener('click', () => {
     // stopped by the phone's own voice, with measures still missing: listen again by itself (a few times at most)
     if (!userStop && next() && restarts < 6 && !/^(mic|dict|busy)$/.test(failed)) { restarts++; try { setTimeout(() => { try { r.start(); } catch (e) { userStop = true; r.onend(); } }, speaking ? 900 : 150); return; } catch (e) {} }
     clearTimeout(idle); dimsRec = null;
-    $('dictate').textContent = '🎤 Chiedimi';
+    $('dictate').textContent = '🎤 Detta';
     steps.forEach(([id]) => $(id).classList.remove('listen'));
     const n = next();
     $('dictateMsg').textContent = failed === 'mic' ? 'Il telefono non mi fa usare il microfono: controlla il permesso, o scrivi le misure.'
@@ -4341,7 +4620,7 @@ function nextMarketsHtml(ids, name, code) {
   l.forEach(([d, id]) => { if (seen.has(id)) return; seen.add(id);
     rows.push('<p class="nextmk" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;letter-spacing:-.1px;margin:4px 0 0"><strong>' + esc(MARKET_TOWN[id] || marketName(id)) + '</strong> · ' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'long' }) + ', poi ' + ruleWords(MARKET_RULES[id]) + '</p>'); });
   if (!rows.length) return '';
-  return (name ? '<p class="selwill"><a href="venditore.html?v=' + encodeURIComponent(code || '') + '">' + esc(name) + '</a> sarà a:</p>' : '') + rows.join('');
+  return (name ? '<p class="selwill"><a href="venditore.html?v=' + encodeURIComponent(code || '') + '" style="text-decoration:underline">' + esc(String(name).trim().split(/\s+/)[0]) + '</a> sarà a:</p>' : '') + rows.join('');
 }
 
 // «Scrivi al venditore» on a seller's profile: a message in Messaggi (no piece)

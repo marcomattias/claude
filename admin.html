@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Ribello – Organizzatore</title>
+<title>Ribello – Gestione partecipazioni</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -41,8 +41,21 @@
     td, th { font-size: 13px; }
   }
   .mkname { margin: 8px 0 0; font-size: 24px; }
+  .mkhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }     /* market name, and the big + beside it */
+  .mkadd { width: 48px; height: 48px; border-radius: 50%; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-size: 28px; line-height: 1; padding: 0; flex: none; }
+  .mknew { border: 2px solid #c2410c; border-radius: 12px; padding: 8px; margin: 6px 0 10px; display: flex; flex-direction: column; gap: 6px; }
+  .mknew input { font-size: 16px; }
+  .mknew .on { background: #c2410c; color: #fff; }
+  #nkList div { padding: 4px 0; border-top: 1px solid #eee; }
   .mksub { margin: 2px 0 10px; color: #555; font-weight: 600; }
   .daypick { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
+  .daysum { flex: 1; align-self: stretch; border: 2px solid #c2410c; border-radius: 12px; padding: 6px 9px; font-size: 14px; line-height: 1.35; display: flex; flex-direction: column; justify-content: flex-start; }
+  .daysum .dsh { color: #c2410c; font-size: 15px; }
+  .daysum > div:first-child { display: flex; justify-content: space-between; gap: 6px; }     /* the day on the left, the expected takings on the right */
+  .daysum .dscash { color: #15803d; font-size: 15px; white-space: nowrap; }
+  .daysum .dsfull { color: #b91c1c; }
+  .daysum > div:last-child:has(.dsav, .dsfull) { margin-top: auto; padding-top: 4px; }     /* counts up top, availability at the foot */
+  .daysum .dsav { font-weight: 700; }
   .daypick > button { flex: none; width: 40px; height: 48px; margin: 0; padding: 0; font-size: 22px; border-radius: 12px; }
   .daypick .calbadge { flex: none; align-self: stretch; display: flex; flex-direction: column; }     /* as tall as Conferma + buttons + Salva */
   .daypick .calbadge .n { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0; }
@@ -61,12 +74,12 @@
   #bTable .nr { width: 22px; padding-right: 2px; color: #6b7280; }
   #bTable .pres { width: 96px; text-align: left; }
   #bTable input[type=checkbox] { padding: 0; box-sizing: border-box; flex: none; }
-  #bTable .ticks { display: inline-flex; align-items: flex-end; gap: 10px; }     /* small ticks lined up with the bottom of the big one */
-  #bTable .rminis { display: inline-flex; gap: 1px; }
-  #bTable .rmini { display: inline-block; text-align: center; width: 13px; }
+  #bTable .ticks { display: inline-flex; align-items: flex-end; gap: 8px; white-space: nowrap; flex-wrap: nowrap; }     /* small ticks lined up with the bottom of the big one */
+  #bTable .rminis { display: inline-flex; gap: 0; align-items: flex-end; }
+  #bTable .rmini { display: inline-block; text-align: center; width: 12px; line-height: 0; }
   #bTable .rmini input:disabled { opacity: .3; }
   #bTable .rmini small { display: block; font-size: 10px; line-height: 1; color: #6b7280; margin-bottom: 2px; }
-  #bTable .rmini input { width: 12px !important; height: 12px; margin: 2px 0 0; accent-color: #16a34a; }     /* the letter above, the box at the bottom */
+  #bTable .rmini input { width: 11px !important; height: 11px; margin: 0; accent-color: #16a34a; }     /* the letter above, the box at the bottom */
   #bTable .presbox { width: 22px; height: 22px; accent-color: #16a34a; margin: 0; }
   #bTable .okbtn { padding: 4px 10px; font-size: 13px; margin: 4px 0 0; width: auto; }
   .bsum p { margin: 10px 0 6px; font-size: 16px; }
@@ -101,6 +114,18 @@
   .rentsw .step { margin: 0; font-weight: 400; font-size: 13px; }
   /* no rentals: no B R O columns, ticks, totals or boxes for them */
   .stockrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: -4px 0 12px; font-size: 14px; }
+  .rentsw { margin: 0 0 12px; }
+  .rentsw .stockrow { margin: 8px 0 0; font-weight: 400; }
+  #peopleHead { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #peopleHead .cfarr { margin-left: auto; color: #c2410c; transition: transform .2s; }
+  #peopleHead.open .cfarr { transform: rotate(180deg); }
+  #peopleList { font-weight: 400; margin-top: 6px; }
+  #peopleList .prow { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid #eee; font-size: 14px; }
+  #peopleList .prow a { color: #15803d; font-weight: 700; white-space: nowrap; text-decoration: none; }
+  #confBox #bConfPick { border: 0 !important; padding: 0 !important; margin: 8px 0 0 !important; }
+  #confHead { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #confHead .cfarr { margin-left: auto; color: #c2410c; transition: transform .2s; }
+  #confHead.open .cfarr { transform: rotate(180deg); }     /* inside the noleggi frame */
   .stockrow > span { font-weight: 700; flex-basis: 100%; }
   .stockrow label { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 600; }
   .stockrow input { width: 52px; margin: 0; text-align: center; padding: 6px 2px; }
@@ -123,7 +148,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Organizzatore (v44) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Gestione partecipazioni (v45) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -134,22 +159,35 @@
 
 <div id="panel" style="display:none">
   <section id="bookings">
-    <h2 class="mkname">Car Boot Sale Umbria</h2>
+    <div class="mkhead"><h2 class="mkname">Car Boot Sale Umbria</h2><button type="button" id="mkAdd" class="mkadd noprint" aria-label="Aggiungi un mercatino o un evento">＋</button></div>
+    <div id="mkNew" class="mknew noprint" style="display:none">
+      <div class="cprow"><button type="button" data-nk="mercatino" class="on">Nuovo mercatino</button><button type="button" data-nk="evento">Evento fuori calendario</button></div>
+      <input id="nkName" maxlength="60" placeholder="Nome">
+      <input id="nkTown" maxlength="40" placeholder="Comune">
+      <input id="nkDate" type="date" style="display:none">
+      <button type="button" id="nkSave">Salva</button>
+      <div id="nkList"></div>
+    </div>
     <h3 class="mksub">Gestione prenotazioni</h3>
-    <label class="sw rentsw noprint" for="bRent">Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span><input type="checkbox" id="bRent" checked style="width:auto;margin:0"></label>
-    <div class="stockrow noprint" id="stockRow"><span>Quanti ne hai?</span><label>Brandine <input id="sBrandina" inputmode="numeric" placeholder="∞"></label><label>Relle <input id="sRella" inputmode="numeric" placeholder="∞"></label><label>Ombrelloni <input id="sOmbrellone" inputmode="numeric" placeholder="∞"></label><small class="step">Finiti quelli, non si possono più chiedere. Vuoto = senza limite.</small></div>
-    <div class="daypick noprint">
-      <button class="grey" id="dPrev" aria-label="Data prima">&larr;</button>
-      <label class="calbadge" id="bBadge"><span class="d"></span><span class="n"></span><span class="mo"></span><input type="date" id="bDate"></label>     <!-- the calendar badge, like on the Mercatini map; tap it to pick any date -->
-      <button class="grey" id="dNext" aria-label="Data dopo">&rarr;</button>
-      <div class="confpick" id="bConfPick"><span class="cptitle">Conferma manuale o automatica</span><div class="cprow"><button type="button" data-auto="0">Manuale</button><button type="button" data-auto="1">Automatica</button></div><button type="button" id="bSaveCfg" class="savecfg">Salva</button></div>     <!-- beside the calendar: one above the other -->
+    <div class="rentsw noprint">     <!-- one frame: «Offri noleggi?» and, when ticked, «Quanti ne hai?» inside it -->
+    <label class="sw" for="bRent" style="margin:0">Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span><input type="checkbox" id="bRent" checked style="width:auto;margin:0"></label>
+    <div class="stockrow noprint" id="stockRow"><span>Quanti ne hai?</span><label>Brandine <input id="sBrandina" inputmode="numeric" placeholder="∞"></label><label>Relle <input id="sRella" inputmode="numeric" placeholder="∞"></label><label>Ombrelloni <input id="sOmbrellone" inputmode="numeric" placeholder="∞"></label></div>
+    </div>
+    <div class="rentsw noprint" id="confBox">     <!-- one frame: tap the title, it opens with the two choices, and closes after one -->
+    <div class="sw" id="confHead" role="button">Conferma richieste di partecipazione <span class="step" id="confNow"></span><span class="cfarr">▾</span></div>
+    <div class="confpick" id="bConfPick" style="display:none"><div class="cprow"><button type="button" data-auto="0">Manuale</button><button type="button" data-auto="1">Automatica</button></div><button type="button" id="bSaveCfg" class="savecfg">Salva</button></div>
+    </div>
+    <div class="daypick">
+      <button class="grey noprint" id="dPrev" aria-label="Data prima">&larr;</button>
+      <label class="calbadge noprint" id="bBadge"><span class="d"></span><span class="n"></span><span class="mo"></span><input type="date" id="bDate"></label>     <!-- the calendar badge, like on the Mercatini map; tap it to pick any date -->
+      <button class="grey noprint" id="dNext" aria-label="Data dopo">&rarr;</button>
+      <div id="bTotals" class="daysum"></div>     <!-- the day's summary, beside the calendar -->
     </div>
     <div class="row noprint">
       <input type="checkbox" id="bOpen" checked hidden>     <!-- always open: bookings stop by themselves when the places are full -->
       <input type="checkbox" id="bAuto" checked hidden>
     </div>
     <h3 id="bHead"></h3>
-    <p id="bTotals"></p>
     <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc rc" title="Brandine">B</th><th class="nc rc" title="Relle">R</th><th class="nc rc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="nc pres"></th></tr></thead><tbody></tbody><tfoot></tfoot></table>
     <div id="bSum" class="bsum"></div>     <!-- the summary at the foot: confirmed, bookings, rentals -->
     <div class="row noprint">
@@ -173,6 +211,14 @@
     <div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" id="newsSend" style="width:auto">Invia</button></div>
     <div id="newsList"></div>
   </section>
+  <!-- who the message goes to: exhibitors and visitors, tap the title to open -->
+  <section id="peopleBox" class="rentsw noprint" style="margin-top:12px">
+    <div class="sw" id="peopleHead" role="button">👥 Elenco iscritti <span class="step" id="peopleNow"></span><span class="cfarr">▾</span></div>
+    <div id="peopleBody" style="display:none">
+      <div class="confpick" id="peopleTabs" style="flex-direction:row;margin:8px 0 0"><button type="button" data-pt="espositori" class="on">Espositori</button><button type="button" data-pt="visitatori">Visitatori</button></div>
+      <div id="peopleList"></div>
+    </div>
+  </section>
   <div class="noprint">
   <div hidden>     <!-- no checking by hand: with 3 confirmations from local people a place goes on the map by itself -->
   <h2 style="margin-top:28px">Segnalazioni da controllare (<span id="nPending">0</span>)</h2>
@@ -188,7 +234,7 @@
   <h2 style="margin-top:28px">Suggerimenti sull'app (<span id="nFeedback">0</span>)</h2>
   <div id="feedback"></div>
     </div>
-  <button class="grey" id="logout">Esci</button>
+  <button class="grey" id="logout">Esci da Cloudflare</button>
   </div>
 </div>
 
@@ -251,9 +297,13 @@ async function loadBookings() {
   const sum = {}; active.forEach(b => Object.entries(b.rentals || {}).forEach(([k, n]) => sum[k] = (sum[k] || 0) + n));
   const cash = active.reduce((s, b) => s + total(b), 0);
   const present = active.filter(b => b.status === 'present').length;
-  $('bTotals').textContent = active.length + (active.length === 1 ? ' espositore' : ' espositori') + (present ? ' · pagati ' + present : '') +
-    (Object.keys(sum).length ? ' · noleggio: ' + rentText(sum) : '') + ' · incasso previsto ' + cash + ' €'
-    + (d.limit ? (active.length >= d.limit ? ' · TUTTO ESAURITO: prenotazioni chiuse' : ' · posti liberi ' + (d.limit - active.length) + ' di ' + d.limit) : '');
+  const esc2 = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
+  const dayName = DAYS[dt.getDay()]; const lines = [];
+  lines.push('<b class="dsh">' + esc2(dayName.charAt(0).toUpperCase() + dayName.slice(1) + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()]) + '</b><b class="dscash">' + cash + ' €</b>');
+  lines.push('Espositori ' + active.length + (present ? ' · presenti ' + present : ''));
+  [['brandina', 'Brandine'], ['rella', 'Relle'], ['ombrellone', 'Ombrelloni']].forEach(([k, n]) => { if (sum[k]) lines.push(n + ' ' + sum[k]); });     // no takings here: just people and rentals
+  if (d.limit) lines.push(active.length >= d.limit ? '<b class="dsfull">TUTTO ESAURITO: prenotazioni chiuse</b>' : '<span class="dsav">Disponibilità ' + (d.limit - active.length) + ' di ' + d.limit + '</span>');
+  $('bTotals').innerHTML = lines.map(l => '<div>' + l + '</div>').join('');
   const msg = encodeURIComponent('Ciao, sono Marco del Car Boot Sale Umbria: ci sei ' + DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' a Bastia? Rispondi sì o no, grazie!');
   // alphabetical by surname and name; cancelled ones at the bottom. B R O = brandine, relle, ombrelloni (numbers only).
   // Status as a traffic light: green = confirmed (or present), yellow = waiting for confirmation, red = absent, grey = cancelled
@@ -269,16 +319,16 @@ async function loadBookings() {
       (b.status === 'booked' ? '<br><button class="okbtn noprint" data-s="confirmed">Conferma</button>' : '') + '</td>' +
       '<td class="nc rc">' + num(b, 'brandina') + '</td><td class="nc rc">' + num(b, 'rella') + '</td><td class="nc rc">' + num(b, 'ombrellone') + '</td>' +
       '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
-      '<td class="nc pres">' + (b.status === 'cancelled' ? '' : '<span class="ticks"><input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Pagato">' +
+      '<td class="nc pres">' + (b.status === 'cancelled' ? '' : '<span class="ticks"><input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Presente">' +
         // always three small ticks (brandina, rella, ombrellone) almost touching; the ones not booked are faded and can't be ticked
         '<span class="rminis">' + ['brandina', 'rella', 'ombrellone'].map(k => '<span class="rmini"><input type="checkbox" data-rent="' + b.id + '|' + k + '"' + (num(b, k) ? '' : ' disabled') + (rentPaid()[$('bDate').value + '|' + b.id + '|' + k] ? ' checked' : '') + ' aria-label="' + k + '"></span>').join('') + '</span></span>') + '</td></tr>'
   ).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';
   $('bTable').querySelector('tfoot').innerHTML = '';
   // the summary: confirmed and bookings, then a small card with the rentals
   const conf = active.filter(b => b.status === 'confirmed' || b.status === 'present').length;
-  // two columns: on the left Prenotati and Confermati (and Pagati), one under the other; on the right the rentals, right-aligned
+  // two columns: on the left Prenotati and Confermati (and Presenti), one under the other; on the right the rentals, right-aligned
   const pay = active.filter(b => b.status === 'present').length;
-  $('bSum').innerHTML = list.length ? '<div class="sumcols"><div class="sumleft"><span>Prenotati: <strong>' + active.length + '</strong></span><span><span class="light green"></span> Confermati: <strong>' + conf + '</strong></span>' + (pay ? '<span>Pagati: <strong>' + pay + '</strong></span>' : '') + '</div>' +
+  $('bSum').innerHTML = list.length ? '<div class="sumcols"><div class="sumleft"><span>Prenotati: <strong>' + active.length + '</strong></span><span><span class="light green"></span> Confermati: <strong>' + conf + '</strong></span>' + (pay ? '<span>Presenti: <strong>' + pay + '</strong></span>' : '') + '</div>' +
     '<div class="rentcard"><span>Brandine: <strong>' + (sum.brandina || 0) + '</strong></span><span>Relle: <strong>' + (sum.rella || 0) + '</strong></span><span>Ombrelloni: <strong>' + (sum.ombrellone || 0) + '</strong></span></div></div>' : '';
 }
 function rentPaid() { try { return JSON.parse(localStorage.getItem('ribello.rentPaid') || '{}') || {}; } catch (e) { return {}; } }
@@ -309,7 +359,7 @@ $('bTable').addEventListener('click', async e => {
   // the small rental ticks (kept on this phone for now)
   const rb = e.target.closest('[data-rent]');
   if (rb) { const m = rentPaid(), key = $('bDate').value + '|' + rb.dataset.rent; if (rb.checked) m[key] = 1; else delete m[key]; try { localStorage.setItem('ribello.rentPaid', JSON.stringify(m)); } catch (x) {} return; }
-  // «Pagato»: the tick on the morning of the market, when they pay (kept as «present»; untick: back to confirmed)
+  // «Presente»: the tick on the morning of the market, when they turn up (kept as «present»; untick: back to confirmed)
   const pb = e.target.closest('[data-pres]');
   if (pb) { await api('/admin/bookings/' + MARKET + '/' + $('bDate').value + '/' + pb.dataset.pres + '/' + (pb.checked ? 'present' : 'confirmed'), 'POST'); loadBookings(); return; }
   const b = e.target.closest('button[data-s]');
@@ -320,8 +370,9 @@ $('bTable').addEventListener('click', async e => {
   loadBookings();
 });
 // «Conferma automatica» (who books is in at once) or «Conferma manuale» (bookings wait for the organiser's yes)
-function drawConfPick() { $('bConfPick').querySelectorAll('button[data-auto]').forEach(b => b.classList.toggle('on', (b.dataset.auto === '1') === $('bAuto').checked)); }
-$('bConfPick').addEventListener('click', e => { const b = e.target.closest('button[data-auto]'); if (!b) return; $('bAuto').checked = b.dataset.auto === '1'; drawConfPick(); $('bSaveCfg').click(); });     // the choice is saved at once
+function drawConfPick() { $('bConfPick').querySelectorAll('button[data-auto]').forEach(b => b.classList.toggle('on', (b.dataset.auto === '1') === $('bAuto').checked)); $('confNow').textContent = '(' + ($('bAuto').checked ? 'automatica' : 'manuale') + ')'; }
+$('confHead').addEventListener('click', () => { const o = $('bConfPick').style.display === 'none'; $('bConfPick').style.display = o ? 'flex' : 'none'; $('confHead').classList.toggle('open', o); });
+$('bConfPick').addEventListener('click', e => { const b = e.target.closest('button[data-auto]'); if (!b) return; $('bAuto').checked = b.dataset.auto === '1'; drawConfPick(); $('bSaveCfg').click(); $('bConfPick').style.display = 'none'; $('confHead').classList.remove('open'); });     // the choice is saved at once
 drawConfPick();
 ['sBrandina', 'sRella', 'sOmbrellone'].forEach(id => $(id).addEventListener('change', () => $('bSaveCfg').click()));     // the stock is saved when you leave the box
 $('bRent').addEventListener('change', () => { document.body.classList.toggle('norent', !$('bRent').checked); $('bSaveCfg').click(); });     // saved at once
@@ -345,6 +396,7 @@ async function loadAccounts() {
   const { status, d } = await api('/admin/accounts');
   if (status !== 200) return;
   $('nAccounts').textContent = d.accounts.length;
+  PEOPLE = d.accounts; drawPeople();
   const day = x => x ? new Date(x).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
   // closed card: «Cognome Nome, Comune, Provincia» (the e-mail if the registration is not complete); tap to open the rest
   const who = a => a.profile ? [(a.profile.last + ' ' + a.profile.first).trim(), a.profile.town, a.profile.prov].filter(Boolean).join(', ') : a.email;
@@ -446,6 +498,40 @@ document.body.addEventListener('click', async e => {
 });
 
 if (key) load();
+
+// the big +: a new market, or an event outside the calendar (kept on this phone for now)
+(() => {
+  const box = document.getElementById('mkNew'); let kind = 'mercatino';
+  const KEY = 'ribello.myEvents';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const draw = () => { document.getElementById('nkList').innerHTML = load().map(x => '<div>' + (x.kind === 'evento' ? '📌 ' : '🏪 ') + x.name.replace(/</g,'&lt;') + (x.town ? ' · ' + x.town.replace(/</g,'&lt;') : '') + (x.date ? ' · ' + x.date : '') + '</div>').join(''); };
+  document.getElementById('mkAdd').addEventListener('click', () => { box.style.display = box.style.display === 'none' ? 'flex' : 'none'; draw(); });
+  box.addEventListener('click', e => { const b = e.target.closest('[data-nk]'); if (!b) return;
+    kind = b.dataset.nk; box.querySelectorAll('[data-nk]').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('nkDate').style.display = kind === 'evento' ? '' : 'none'; });
+  document.getElementById('nkSave').addEventListener('click', () => {
+    const name = document.getElementById('nkName').value.trim(); if (!name) { document.getElementById('nkName').focus(); return; }
+    const all = load(); all.push({ kind, name, town: document.getElementById('nkTown').value.trim(), date: kind === 'evento' ? document.getElementById('nkDate').value : '' });
+    try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) {}
+    ['nkName','nkTown','nkDate'].forEach(id => document.getElementById(id).value = ''); draw(); });
+})();
+
+// the list of subscribers, split into exhibitors (who sell) and visitors (everybody else)
+let PEOPLE = [], peopleTab = 'espositori';
+function drawPeople() {
+  const isSeller = a => !!((a.profile && a.profile.seller) || a.seller);
+  const exp = PEOPLE.filter(isSeller), vis = PEOPLE.filter(a => !isSeller(a));
+  $('peopleNow').textContent = '(' + exp.length + ' espositori · ' + vis.length + ' visitatori)';
+  $('peopleTabs').querySelectorAll('[data-pt]').forEach(b => { b.classList.toggle('on', b.dataset.pt === peopleTab); b.textContent = (b.dataset.pt === 'espositori' ? 'Espositori ' + exp.length : 'Visitatori ' + vis.length); });
+  const name = a => a.profile ? ((a.profile.last || '') + ' ' + (a.profile.first || '')).trim() || a.email : a.email;
+  const list = (peopleTab === 'espositori' ? exp : vis).slice().sort((x, y) => name(x).localeCompare(name(y), 'it', { sensitivity: 'base' }));
+  $('peopleList').innerHTML = list.length ? list.map(a => { const w = a.profile && a.profile.whatsapp ? String(a.profile.whatsapp).replace(/[^0-9+]/g, '') : '';
+    return '<div class="prow"><span>' + clean(name(a)) + (a.profile && a.profile.town ? ' <span class="step">· ' + clean(a.profile.town) + '</span>' : '') + '</span>' +
+      (w ? '<a href="https://wa.me/' + clean(w.replace(/^\+/, '').replace(/^(?!39)(3\d{8,9})$/, '39$1')) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>'; }).join('')
+    : '<p class="step">Ancora nessuno.</p>';
+}
+$('peopleHead').addEventListener('click', () => { const o = $('peopleBody').style.display === 'none'; $('peopleBody').style.display = o ? '' : 'none'; $('peopleHead').classList.toggle('open', o); });
+$('peopleTabs').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b) return; peopleTab = b.dataset.pt; drawPeople(); });
 </script>
 </body>
 </html>

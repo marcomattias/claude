@@ -14,7 +14,7 @@
   header a.back { color: #c2410c; font-size: 24px; text-decoration: none; font-weight: 800; margin-right: 6px; }
   h1 { color: #c2410c; margin: 0; font-size: 28px; font-family: -apple-system, system-ui, sans-serif; }
   .sub { margin: 2px 0 0; font-size: 14px; color: #555; }
-  #map { flex: none; height: 50vh; min-height: 260px; position: relative; }     /* half the page */
+  #map { flex: none; height: 36vh; min-height: 220px; position: relative; }     /* half the page */
   body.bigmap #map { height: 85vh; }
   .mapbig { position: absolute; right: 10px; bottom: 22px; z-index: 1000; width: 44px; height: 44px; padding: 0; margin: 0; font-size: 22px; border-radius: 10px; background: #fff; color: #1f2937; border: 2px solid rgba(0,0,0,.25); }
   .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #fdf0e4; border-top: 2px solid #c9946f; }
@@ -26,11 +26,15 @@
   #undo { font-size: 26px; font-weight: 900; line-height: 1; padding: 4px 14px; }     /* a round arrow: one move back */
   .sizepick { flex: 1 1 100%; margin-bottom: 4px; font-size: 15px !important; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
   .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  #limRow[hidden] { display: none !important; }
   #selMode.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
   #lock.on { background: #1f2937; border-color: #1f2937; color: #fff; }
   #multi.on { background: #c2410c; color: #fff; }
   .fixlist { flex: 1 1 100%; background: #fff; border: 2px solid #c9946f; border-radius: 12px; padding: 6px 10px; }
   .fixlist summary { font-weight: 800; cursor: pointer; }
+  .fixfind { position: relative; display: block; margin: 8px 0 6px; }     /* one lens only, on the right */
+  .fixfind input { width: 100%; box-sizing: border-box; padding: 10px 40px 10px 12px; font-size: 17px; font-weight: 700; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  .fixfind i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 18px; pointer-events: none; }
   .fixlist .fr { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
   .fixlist .fr b { width: 34px; text-align: center; padding: 6px 0; border-radius: 8px; color: #fff; background: #16a34a; }
   .fixlist .fr b.taken { background: #dc2626; }
@@ -56,6 +60,7 @@
   .fixrow label { flex: none; font-weight: 800; font-size: 14px; }
   .fixrow input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 15px; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   .limrow { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0 0; padding: 10px 14px; background: #fdf0e4; border: 2px solid #c9946f; border-radius: 16px; gap: 6px 10px; }     /* stile Banco, as it was in the Organizzatore */
+  .limhint { font-weight: 400; font-size: 12.5px; color: #6b4f3a; }
   .limrow label { margin: 0; font-weight: 800; font-size: 17px; color: #1f2937; }
   .limrow input { width: 90px; margin: 0; padding: 6px 10px; font-size: 20px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   .limrow .step { flex: 1 1 100%; font-size: 12.5px; color: #6b4f3a; }
@@ -78,17 +83,17 @@
 <body>
 <header>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="admin.html" aria-label="Torna all'Organizzatore" class="backbox">&larr;</a>I miei spazi</h1>     <!-- like Acquisti: orange arrow, red title -->
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v43)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v44)</p>
   <p class="legend" style="margin:4px 0 0"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
 </header>
 <div id="map"><button id="mapBig" class="mapbig" type="button" aria-label="Ingrandisci la mappa">⤢</button></div>
 <div class="bar">
-  <div class="limrow" style="flex:1 1 100%;margin:0 0 4px" id="limRow" hidden><label for="bLimit">Posti massimi</label><input id="bLimit" inputmode="numeric" placeholder="es. 40"><span class="step">Prenotazioni disponibili fino al raggiungimento dei posti massimi. Vuoto = senza limite. <b id="limHint"></b></span></div>
   <button id="buildBtn" class="buildbtn">Gestione spazi ▾</button>
   <span class="count" id="count">0 spazi</span>
   <div id="build" class="build hidden">     <!-- building the ground: done once, so it stays folded -->
   <p class="hint" style="margin:0;font-weight:700;color:#1f2937">Stabilisci la grandezza del tuo spazio.</p>
   <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
+  <span class="sizepick" id="limRow" hidden>Spazi, numero massimo <input id="bLimit" inputmode="numeric" placeholder="∞" aria-label="Numero massimo di spazi"> <b id="limHint" class="limhint"></b></span>     <!-- right after the size of the space -->
   <p class="hint" id="saveMsg" style="margin:0"></p>
   <button id="lock" hidden>🔓 Blocca mappa</button>
   <button id="multi" hidden>☐ Più spazi</button>
@@ -112,7 +117,7 @@
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" placeholder="Cognome e nome" autocomplete="off"></div>
   <div id="nameSug" class="namesug hidden"></div>
   <p class="hint hidden" id="nameWarn" style="flex:1 1 100%;margin:0;color:#b45309;font-weight:700">Non è tra gli iscritti né tra chi ha prenotato: sceglilo dai suggerimenti, così si collega al suo profilo. Oppure <a id="inviteWa" target="_blank" rel="noopener" style="color:#15803d">invitalo su WhatsApp</a>.</p>
-  <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><input id="fixFind" type="search" placeholder="🔍 Cerca numero o nome" autocomplete="off" style="margin:6px 0"><div id="fixRows"></div></details>
+  <details class="fixlist" id="fixList"><summary>Elenco posti fissi: numero → espositore</summary><span class="fixfind"><input id="fixFind" type="text" enterkeyhint="search" placeholder="Cerca numero o nome" autocomplete="off"><i aria-hidden="true">🔍</i></span><div id="fixRows"></div></details>
   <div id="fixPeek" class="fixpeek"></div>     <!-- closed: the first two and «…»; a touch opens it -->
   <div id="fixReqBox" class="fixreq" hidden><b>Richieste di posto fisso in attesa di conferma</b><div id="fixReqRows"></div></div>     <!-- asked from the booking form -->
   <p id="fixTot" class="fixtot"></p>     <!-- totals, always visible -->

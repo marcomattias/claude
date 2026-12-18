@@ -12,6 +12,13 @@
   .tabs { display: flex; gap: 6px; margin: 10px 0 12px; }
   .tabs button { flex: 1; padding: 10px; border-radius: 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 15px; font-family: inherit; }
   .tabs button.on { background: #c2410c; color: #fff; }
+  /* like the Vendite buttons: the button, and when open its box hangs from it, joined */
+  .secbtn { display: flex; align-items: center; gap: 8px; width: 100%; margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 800; font-size: 17px; font-family: inherit; text-align: left; }
+  .secbtn > span:first-child { flex: 1; } .secbtn .cnt { font-weight: 600; font-size: 14px; opacity: .8; } .secbtn .arr { font-size: 14px; }
+  .secbtn.open { background: #c2410c; color: #fff; border-radius: 12px 12px 0 0; }
+  .secbtn.open .dot { background: #fff; color: #c2410c; }
+  .secbox { border: 2px solid #c2410c; border-top: 0; border-radius: 0 0 12px 12px; padding: 8px; background: #fffaf5; }
+  .secbox .th:last-child { margin-bottom: 0; }
   .th { border: 1px solid #e5e7eb; border-radius: 14px; padding: 10px; margin: 0 0 10px; }
   .th.new { border: 2px solid #c2410c; }
   .head { display: flex; gap: 10px; align-items: center; cursor: pointer; }
@@ -19,6 +26,10 @@
   .head .t { flex: 1; min-width: 0; }
   .head .t strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .head .who { color: #555; font-size: 13px; }
+  .head .pv { display: block; color: #374151; font-size: 13.5px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }     /* the last message, also when the thread is closed */
+  .head .pv i { color: #9ca3af; font-style: normal; font-size: 12px; }
+  .replypv { margin-top: 8px; } .replypv textarea { width: 100%; box-sizing: border-box; font-size: 16px; font-family: inherit; padding: 8px; border: 2px solid #c2410c; border-radius: 10px; margin-top: 4px; }
+  .head .tg { font-weight: 700; font-size: 11px; color: #c2410c; }
   .dot { display: inline-block; min-width: 20px; height: 20px; border-radius: 10px; background: #c2410c; color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 20px; padding: 0 4px; }
   .body { margin-top: 10px; }
   .msg { max-width: 82%; padding: 8px 11px; border-radius: 14px; margin: 4px 0; font-size: 15px; line-height: 1.35; }
@@ -44,9 +55,8 @@
 </head>
 <body>
 <h1 style="display:flex;align-items:center;gap:10px"><a href="index.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>Messaggi</h1>
-<p class="step">Messaggi (v4)</p>
+<p class="step">Messaggi (v6)</p>
 <!-- two kinds: what you asked (as a buyer) and what was asked to you (as a seller) -->
-<div class="tabs" id="tabs"><button type="button" data-tab="s">Ricevuti</button><button type="button" data-tab="b">Inviati</button></div>
 <div id="list"></div>
 
 <script>
@@ -62,6 +72,8 @@ let mine = [], recv = [];     // mine: [{shop, shopName, id, token, title, cover
 // read up to: the time of the last message seen, per conversation (only on this phone)
 const seen = load('ribello.msgSeen', {});
 const markSeen = (key, at) => { seen[key] = at; try { localStorage.setItem('ribello.msgSeen', JSON.stringify(seen)); } catch (e) {} };
+const REPLY_YES = 'Ciao {nome}, grazie! Sì, te lo porto: ci vediamo al mercatino. Intanto fai pure un giro nel mio banco: se vedi altro, sono ben felice di portartelo.';     // same words as in the profile
+const REPLY_NO = 'Ciao {nome}, grazie del messaggio. Purtroppo questa volta non posso. Fai pure un giro nel mio banco: magari trovi altro che ti piace.';
 const lastAt = o => ((o.msgs || []).slice(-1)[0] || {}).at || o.created || '';
 // new: the last message is from the other side and came after the last look
 const isNew = (o, key, me) => { const l = (o.msgs || []).slice(-1)[0]; return !!l && l.by !== me && l.at > (seen[key] || ''); };
@@ -80,9 +92,8 @@ async function loadAll() {
     try { const r = await fetch(API + '/orders/' + seller.code, { headers: { Authorization: 'Bearer ' + seller.secret } }); if (r.ok) recv = (await r.json()).orders || []; } catch (e) {}
   }
   // opened from a link to one of my stall's orders: that tab
-  if (open && recv.some(o => o.id === open)) tab = 's'; else if (open && mine.some(x => x.id === open)) tab = 'b';
+  if (open && recv.some(o => o.id === open)) secOpen.s = true; else if (open && mine.some(x => x.id === open)) secOpen.b = true;
   const nr = recv.filter(o => isNew(o, 's:' + o.id, 's')).length, nb = mine.filter(x => isNew(x.order, 'b:' + x.shop + ':' + x.id, 'b')).length;
-  $('tabs').children[0].innerHTML = 'Ricevuti' + (nr ? ' <span class="dot">' + nr + '</span>' : ''); $('tabs').children[1].innerHTML = 'Inviati' + (nb ? ' <span class="dot">' + nb + '</span>' : '');
   draw();
 }
 
@@ -92,15 +103,16 @@ function thread(o, key, me, extra) {
   const nw = isNew(o, key, me);
   let h = '<div class="th' + (nw ? ' new' : '') + '" data-key="' + esc(key) + '" data-id="' + esc(o.id) + '">' +
     '<div class="head" data-open="' + esc(o.id) + '">' + (extra.cover ? '<img src="' + esc(extra.cover) + '" alt="">' : '<div class="noimg"></div>') +
-    '<div class="t"><strong>' + esc(o.title) + '</strong><span class="who">' + esc(extra.who) + ' · ' + esc(kind) + '</span></div>' + (nw ? '<span class="dot">1</span>' : '') + '</div>';
+    '<div class="t"><strong>' + esc(o.title) + '</strong><span class="who">' + (extra.tag ? '<b class="tg">' + extra.tag + '</b> ' : '') + esc(extra.who) + ' · ' + esc(kind) + '</span>' +
+      (isOpen ? '' : (() => { const l = (o.msgs || []).slice(-1)[0]; return l ? '<span class="pv">' + (l.by === me ? 'Tu: ' : '') + (l.img && !l.text ? '📷 Foto' : esc(String(l.text || '').slice(0, 90))) + ' <i>· ' + when(l.at) + '</i></span>' : ''; })()) + '</div>' + (nw ? '<span class="dot">1</span>' : '') + '</div>';
   if (isOpen) {
     h += '<div class="body">' + (o.msgs || []).map(m => m.state ? '<p class="state' + (m.state === 'refused' || m.state === 'cancelled' ? ' no' : '') + '">' + esc(m.text) + ' · <span style="font-weight:400;color:#888">' + when(m.at) + '</span></p>'
       : '<div class="msg ' + (m.by === me ? 'mine' : 'theirs') + '">' + (m.img ? '<img class="mimg" src="' + API + '/msgimg/' + esc(extra.shop) + '/' + esc(o.id) + '/' + esc(m.img) + '" alt="foto">' : '') + esc(m.text) + '<small>' + when(m.at) + '</small></div>').join('');
     // the seller answers with one tap: accept / refuse an offer, «te lo porto», sold
     if (me === 's') {
       const a = [];
-      if (o.status === 'new' && o.offer) a.push(['ok', 'Accetta'], ['refused', 'Rifiuta']);
-      else if (o.status === 'new' && !o.ask) a.push(['ok', 'Te lo porto'], ['cancelled', 'Non posso']);
+      if (o.status === 'new' && o.offer) a.push(['ok', '✓ Sì, accetto'], ['refused', '✗ No']);
+      else if (o.status === 'new' && !o.ask) a.push(['ok', '✓ Sì, te lo porto'], ['cancelled', '✗ No']);
       if (o.status === 'ok') a.push(['done', o.offer ? 'Venduto' : 'Consegnato']);
       if (a.length) h += '<div class="acts">' + a.map(([s, l]) => '<button type="button" class="btn' + (s === 'refused' || s === 'cancelled' ? ' w' : s === 'done' ? ' g' : '') + '" data-st="' + s + '">' + l + '</button>').join('') + '</div>';
     }
@@ -109,27 +121,38 @@ function thread(o, key, me, extra) {
   return h + '</div>';
 }
 
+var secOpen = { s: true, b: true };     // Ricevuti on top, Inviati below: both open at first, each its own box hanging from its button
 function draw() {
-  $('tabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
-  if (!tab) { $('list').innerHTML = ''; return; }
-  const rows = tab === 'b'
-    ? mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order))).map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover, shop: x.shop }))
-    : recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))).map(o => thread(o, 's:' + o.id, 's', { who: o.name, shop: seller.code, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' }));
-  $('list').innerHTML = rows.join('') || '<p class="empty">' + (tab === 'b' ? 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Me lo porti? Vorrei vederlo»: la risposta arriva qui.' : 'Nessun messaggio ricevuto.') + '</p>';
+  const sortS = recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))), sortB = mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order)));
+  const nr = recv.filter(o => isNew(o, 's:' + o.id, 's')).length, nb = mine.filter(x => isNew(x.order, 'b:' + x.shop + ':' + x.id, 'b')).length;
+  const sec = (k, label, n, count, rows, empty) => '<button type="button" class="secbtn' + (secOpen[k] ? ' open' : '') + '" data-sec="' + k + '"><span>' + label + '</span>' + (n ? '<span class="dot">' + n + '</span>' : '') + '<span class="arr">' + (secOpen[k] ? '▴' : '▾') + '</span></button>' +
+    (secOpen[k] ? '<div class="secbox">' + (rows.join('') || '<p class="empty">' + empty + '</p>') + '</div>' : '');
+  $('list').innerHTML =
+    sec('s', '📥 Ricevuti', nr, recv.length, sortS.map(o => thread(o, 's:' + o.id, 's', { who: o.name, shop: seller.code, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' })), 'Nessun messaggio ricevuto.') +
+    sec('b', '📤 Inviati', nb, mine.length, sortB.map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover, shop: x.shop })), 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Me lo porti? Vorrei vederlo»: la risposta arriva qui.');
   // the open one counts as read
   const t = document.querySelector('.th .body') && document.querySelector('.th .body').closest('.th');
   if (t) { const o = find(t); if (o) markSeen(t.dataset.key, lastAt(o)); t.classList.remove('new'); const d = t.querySelector('.dot'); if (d) d.remove(); }
 }
 function find(el) { const k = el.dataset.key; return k.startsWith('s:') ? recv.find(o => 's:' + o.id === k) : ((mine.find(x => 'b:' + x.shop + ':' + x.id === k) || {}).order); }
 
-$('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = tab === b.dataset.tab ? '' : b.dataset.tab; open = ''; draw(); });     // tap again: it closes
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; secOpen[b.dataset.sec] = !secOpen[b.dataset.sec]; draw(); });     // tap the button: its box opens or closes     // tap again: it closes
 $('list').addEventListener('click', async e => {
   const th = e.target.closest('.th'); if (!th) return;
   if (e.target.closest('[data-open]')) { open = open === th.dataset.id ? '' : th.dataset.id; draw(); const i = document.querySelector('.say input'); if (i) i.scrollIntoView({ block: 'nearest' }); return; }
   const key = th.dataset.key, id = th.dataset.id;
+  if (e.target.closest('[data-pvno]')) { const pv = th.querySelector('.replypv'); if (pv) pv.remove(); return; }
   const say = e.target.closest('[data-say]'), st = e.target.closest('[data-st]');
   const image = th.dataset.img || '';
   if (!say && !st) return;
+  if (st && !st.dataset.go && ['ok', 'refused', 'cancelled'].includes(st.dataset.st) && key.startsWith('s:')) {     // first the preview, the seller can change it
+    const o = find(th); const tpl = st.dataset.st === 'ok' ? (seller.replyYes || REPLY_YES) : (seller.replyNo || REPLY_NO);
+    const txt = tpl.replace(/\{nome\}/g, String((o && o.name) || '').trim().split(/\s+/)[0] || '').replace(/\s+,/g, ',').trim();
+    let pv = th.querySelector('.replypv'); if (!pv) { pv = document.createElement('div'); pv.className = 'replypv'; st.closest('.acts').after(pv); }
+    pv.innerHTML = '<div class="step">Rileggi il messaggio, se vuoi cambialo:</div><textarea rows="4" maxlength="500">' + esc(txt) + '</textarea>' +
+      '<div class="acts"><button type="button" class="btn w" data-pvno="1">Annulla</button><button type="button" class="btn" data-st="' + st.dataset.st + '" data-go="1">Invia</button></div>';
+    pv.querySelector('textarea').focus(); return;
+  }
   const btn = say || st; btn.disabled = true;
   try {
     let r;
@@ -137,7 +160,14 @@ $('list').addEventListener('click', async e => {
       if (say) { const t = th.querySelector('.say input:not([type=file])').value.trim(); if (!t && !image) { btn.disabled = false; return; }
         r = await fetch(API + '/orders/' + seller.code + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + seller.secret }, body: JSON.stringify({ text: t, image }) }); }
       else r = await fetch(API + '/orders/' + seller.code + '/' + id + '/' + st.dataset.st, { method: 'POST', headers: { Authorization: 'Bearer ' + seller.secret } });
-      if (r.ok) { const o = (await r.json()).order; recv = recv.map(x => x.id === id ? o : x); }
+      if (r.ok) { let o = (await r.json()).order;
+        // Sì / No: the seller's ready answer (from the profile) goes with it, with the buyer's name
+        if (st && ['ok', 'refused', 'cancelled'].includes(st.dataset.st)) {
+          const ta = th.querySelector('.replypv textarea'); const txt = ta ? ta.value.trim() : '';
+          if (txt) try { const r2 = await fetch(API + '/orders/' + seller.code + '/' + id + '/say', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + seller.secret }, body: JSON.stringify({ text: txt }) });
+            if (r2.ok) o = (await r2.json()).order; } catch (e2) {}
+        }
+        recv = recv.map(x => x.id === id ? o : x); }
     } else {
       const x = mine.find(m => 'b:' + m.shop + ':' + m.id === key), t = th.querySelector('.say input:not([type=file])').value.trim();
       if (!t && !image) { btn.disabled = false; return; }

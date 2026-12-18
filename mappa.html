@@ -212,12 +212,40 @@
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
   .nextlab { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: .4px; }
   .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
+  .favmk { margin: 0 0 8px; position: relative; }
+  .favmk .favtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .favmk .favhead { width: auto; margin: 0; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #f9a8d4; background: #fff; color: #9d174d; font-weight: 700; font-size: 13px; }
+  .favmk .favarr { display: inline-block; transition: transform .2s; }
+  .favmk.open .favarr { transform: rotate(180deg); }
+  .favmk .favtog { width: auto; margin: 0; padding: 2px 6px; border: 0; background: none; font-size: 22px; line-height: 1; }
+  .favmk .favdrop { position: absolute; left: 0; top: 100%; margin-top: 4px; z-index: 500; min-width: 230px; max-width: 92vw; background: #fff; border: 1.5px solid #f9a8d4; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.15); padding: 4px; }
+  .favmk .favdrop button { display: block; width: 100%; text-align: left; margin: 0; padding: 8px 10px; border: 0; border-radius: 8px; background: #fff; color: #1f2937; font-size: 14px; font-weight: 600; }
+  .favmk .favdrop button.cur { background: #f0fdf4; color: #15803d; }
+  .favmk .favdrop .step { padding: 8px 10px; }
+  .favlist { margin: 0 0 6px; }
+  .favlab { font-weight: 800; font-size: 14px; color: #9d174d; margin: 4px 0 6px; }
+  .favlab.other { color: #374151; margin-top: 12px; }
+  .favrow { border: 2px solid #f9a8d4; border-radius: 12px; background: #fff; margin: 0 0 6px; overflow: hidden; }
+  .favrow .favline { display: flex; align-items: center; gap: 10px; padding: 5px 10px 5px 5px; cursor: pointer; }
+  .favrow .favline .calbadge { float: none; margin: 0; flex: none; width: 50px; }
+  .favrow .favname { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .favrow .favname b { font-size: 16px; }
+  .favrow .favname span { font-size: 13.5px; color: #4b5563; }
+  .favrow .favarr2 { color: #db2777; transition: transform .2s; }
+  .favrow.open .favarr2 { transform: rotate(180deg); }
+  .favrow .favmore { display: none; padding: 2px 12px 10px 65px; font-size: 14px; line-height: 1.45; }
+  .favrow.open .favmore { display: block; }
+  .favrow.open, .favrow.open .favname b { color: #1f2937; }
+  .favrow .favnote { white-space: pre-line; color: #6b4f3a; margin-top: 4px; font-size: 13px; }
+  .favrow .favopen { width: auto; margin: 8px 0 0; padding: 6px 14px; border-radius: 999px; font-size: 14px; }
+  .favrow .pickup { flex: none; padding: 3px 8px; border-radius: 999px; background: #1f9d55; color: #fff; font-size: 13px; font-weight: 800; }
+  .pickbox { margin: 4px 0; padding: 6px 8px; border-radius: 10px; background: #f0fdf4; border: 1px solid #86efac; font-size: 13.5px; }
 </style>
 </head>
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v93)</p>
+  <p class="step">Mercatini (v96)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -385,6 +413,7 @@
   <!-- Market page: exhibitors and their items (buyer's view) -->
   <section id="detail" style="display:none">
     <button type="button" id="backToList" class="backbox" aria-label="Tutti i mercatini" style="display:none">&larr;</button>     <!-- the arrow at the top is enough -->
+    <div id="favMk"></div>     <!-- your favourite markets: jump from one to another; the heart adds or removes this one -->
     <div id="detailHead"></div>
     <div id="bookArea"></div>
     <h2 style="margin-top:20px">Espositori</h2>
@@ -392,7 +421,7 @@
   </section>
 
 <div id="sheet"><div class="card" id="sheetCard"></div></div>
-<script src="categorie.js?v=71"></script>
+<script src="categorie.js?v=72"></script>
 <script>
 // --- The markets -------------------------------------------------------------------
 // rule.type 'weekly': every week on rule.weekdays (0 = domenica ... 6 = sabato)
@@ -661,20 +690,40 @@ function drawFilters() {
 
 // --- List, soonest first -------------------------------------------------------------
 const hours = m => m.start ? m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '';
+var favRowOpen = new Set();     // the favourite tabs left open
+function myPickups(id, day) {     // the pieces you asked to be brought to this market on this day (from Lo prendo / Me lo porti)
+  try { return (JSON.parse(localStorage.getItem('ribello.myOrders')) || []).filter(o => o.market === id && (!day || o.date === day)); } catch (e) { return []; }
+}
+const isoD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 function renderCards() {
   if (typeof drawFilters === 'function') drawFilters();
   const sorted = (typeOn.mercatino ? nearMarkets() : []).map(m => ({ m, w: whenInRange(m) })).filter(x => x.w)
     .sort((a, b) => (a.w.n.daysAway - b.w.n.daysAway) || ((kmFrom(a.m.lat, a.m.lng) || 0) - (kmFrom(b.m.lat, b.m.lng) || 0)));
   const shown = new Set(sorted.map(x => x.m.id));
+  // favourites first, as thin tabs: the date on the left, name and town; tap to open the rest
+  const fav = new Set(typeof favIds === 'function' ? favIds() : []);
+  const favRows = sorted.filter(x => fav.has(x.m.id)), others = sorted.filter(x => !fav.has(x.m.id));
+  const favHtml = favRows.length ? '<div class="favlist"><div class="favlab">❤️ I tuoi preferiti</div>' + favRows.map(({ m, w }) => {
+    const k = kmFrom(m.lat, m.lng), op = favRowOpen.has(m.id);
+    return '<div class="favrow' + (op ? ' open' : '') + '" data-favrow="' + m.id + '"><div class="favline">' + calBadge(w) +
+      '<div class="favname"><b>' + clean(m.name) + '</b><span>' + clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + '</span></div>' +
+      (() => { const pk = myPickups(m.id, w.n ? isoD(w.n.date) : ''); return pk.length ? '<span class="pickup" title="Da ritirare">🧺 ' + pk.reduce((a, o) => a + (o.n || 1), 0) + '</span>' : ''; })() + '<span class="favarr2">▾</span></div>' +
+      '<div class="favmore">' + (hours(m) ? '<div>🕘 ' + hours(m) + (k !== null ? ' · ' + Math.round(k) + ' km' : '') + '</div>' : '') +
+      (m.place ? '<div>📍 ' + clean(m.place) + '</div>' : '') +
+      (() => { const pk = myPickups(m.id, w.n ? isoD(w.n.date) : ''); return pk.length ? '<div class="pickbox">🧺 <b>Da ritirare qui:</b> ' + pk.map(o => clean(o.title) + ' <span class="step">(' + clean(o.shopName || '') + ')</span>').join(', ') + '</div>' : ''; })() +
+      '<div class="cats" data-cats="' + m.id + '"></div>' +
+      (m.note ? '<div class="favnote">' + clean(m.note) + '</div>' : '') +
+      '<button type="button" class="favopen" data-favopenmk="' + m.id + '">Apri il mercatino →</button></div></div>';
+  }).join('') + '</div>' + (others.length ? '<div class="favlab other">Altri mercatini</div>' : '') : '';
   // short card in the list: name, town, day and time; everything else is in the market page
-  document.getElementById('cards').innerHTML = sorted.length ? sorted.map(({ m, w }) => {
+  document.getElementById('cards').innerHTML = favHtml + (others.length ? others.map(({ m, w }) => {
     const k = kmFrom(m.lat, m.lng);
     return '<div class="market short" data-id="' + m.id + '"><div class="side">' + calBadge(w) +
       (k !== null ? '<div class="km">' + Math.round(k) + ' km</div>' : '') + '</div><h2>' + clean(m.name) + '</h2>' +
       clean(m.city.replace(/\s*\([A-Z]{2}\)$/, '')) + (hours(m) ? ' · ' + hours(m) : '') + 
       (m.checked === 'ok' ? '' : ' <span class="tag check">Da verificare</span>') +
       '<div class="cats" data-cats="' + m.id + '"></div></div>';
-  }).join('') : !typeOn.mercatino ? '' : '<p class="step">Nessun mercatino' + (maxKm ? ' entro ' + maxKm + ' km' : '') + ' in questo periodo. Prova un periodo più lungo' + (maxKm ? ' o una distanza più grande' : '') + '.</p>';
+  }).join('') : favRows.length || !typeOn.mercatino ? '' : '<p class="step">Nessun mercatino' + (maxKm ? ' entro ' + maxKm + ' km' : '') + ' in questo periodo. Prova un periodo più lungo' + (maxKm ? ' o una distanza più grande' : '') + '.</p>');
   if (typeof markers !== 'undefined') MARKETS.forEach(m => {
     const mk = markers[m.id]; if (!mk) return;
     if (!typeOn.mercatino) { if (map.hasLayer(mk)) mk.remove(); return; }
@@ -775,6 +824,7 @@ async function openMarket(id) {
   const m = MARKETS.find(x => x.id === id);
   if (!m) return;
   shownMarket = m;
+  drawFavMk();
   const w = nextText(m);
   document.getElementById('detailHead').innerHTML =
     (w.n && !w.open ? '<p class="nextlab">Prossimo</p>' : '') + '<div class="nextbar' + (w.open ? ' open' : '') + '">' + (w.n ? (w.open ? 'Aperto adesso · fino alle ' + (m.end || '').replace(':', '.') :
@@ -1446,6 +1496,7 @@ async function loadAllSellers() {
   return allSellers;
 }
 let searchTipo = 'articoli', searchProv = '', searchWhen = '', searchGenre = '';
+var searchFrom = [];     // only these sellers (codes): «solo chi seguo» in a saved search
 // the kind of market, read from its description (usato, antiquariato, collezionismo…)
 const GENRE_RE = { usato: /usat|svuota|cantin|pulci|rigatt|second|riuso|baratt/, antiquariato: /antiq/, collezionismo: /collez|monet|francob|numism/,
   vintage: /vintage|modernariato|retro/, artigianato: /artigian|creativ|fatto a mano/, hobbistica: /hobb/ };
@@ -1590,7 +1641,7 @@ async function runSearch(q) {
   // --- Espositori: by what they are expert in, by zone (their markets), and the name ---
   if (searchTipo === 'espositori') {
     const re = cats().map(k => (RIBELLO_CATS.find(c => c[0] === k) || [])[4]).filter(Boolean);
-    const ss = sellers.filter(sellerNear).filter(x => (!words.length || words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words)) &&
+    const ss = sellers.filter(sellerNear).filter(x => !searchFrom.length || searchFrom.includes(x.seller)).filter(x => (!words.length || words.every(w => plain(x.name).includes(w)) || matchesAll(x.passion || '', words)) &&
       (!re.length || re.some(r => r.test(plain(x.passion || '')))) &&
       (!searchProv || (x.markets || []).some(id => inProv((MARKETS.find(m => m.id === id) || {}).city))));
     document.getElementById('searchSellers').innerHTML = ss.map(x =>
@@ -1601,14 +1652,14 @@ async function runSearch(q) {
     return;
   }
   // --- Articoli: the categories, the words in title, author, genre, code ---
-  if (!words.length && !searchSubs.length) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere.'; return; }
+  if (!words.length && !searchSubs.length && !searchFrom.length && !searchCat) { info.textContent = 'Scrivi cosa cerchi: un titolo, un autore, un genere.'; return; }
   // where and when (from the Home): the seller goes to a market of that zone, open in those days
   const nowA = new Date(), satA = new Date(nowA.getFullYear(), nowA.getMonth(), nowA.getDate() + ((6 - nowA.getDay() + 7) % 7));
   const untilA = searchWhen === 'weekend' ? new Date(satA.getFullYear(), satA.getMonth(), satA.getDate() + 1) : searchWhen === '30' ? new Date(nowA.getTime() + 30 * 86400000) : null;
   const sellerWhere = s => (!searchProv && !untilA) || (s.markets || []).some(id => { const m = MARKETS.find(x => x.id === id); if (!m || !inProv(m.city)) return false;
     if (!untilA) return true; const n = nextOpening(m); return !!(n && n.date <= untilA); });
   const hits = [];
-  sellers.filter(sellerNear).filter(sellerWhere).forEach(s => s.items.forEach(b => {
+  sellers.filter(sellerNear).filter(sellerWhere).filter(s => !searchFrom.length || searchFrom.includes(s.seller)).forEach(s => s.items.forEach(b => {
     const txt = [b.title, b.author, b.genre, b.isbn, b.format, b.sub, b.kind, b.notes, b.note, (CATS[b.category] || [])[1]].join(' ');
     // the chosen words split by row: specialties (Scarpe), for whom (Uomo), style (Vintage): one of each row must match
     const rows = [searchSubs.filter(x => !Object.values(window.RIBELLO_FACETS || {}).flat().some(f => f[1].includes(x)))]
@@ -1629,7 +1680,7 @@ function drawSaveSearch() {
   let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}
   const has = l.some(x => (typeof x === 'string' ? { q: x, cat: '' } : x).q.toLowerCase() === q.toLowerCase() && (x.cat || '') === searchCat && (x.tipo || 'articoli') === searchTipo);
   b.style.display = q.length > 1 || searchTipo !== 'articoli' ? '' : 'none';
-  b.textContent = has ? '⭐ Salvata in Acquisti' : '⭐ Salva questa ricerca'; b.disabled = has;
+  b.textContent = has ? '⭐ Salvata nei Preferiti' : '⭐ Salva questa ricerca'; b.disabled = has;
   // «Chiedi ai venditori»: articles only, when there is something written or a sub-category
   const ask = document.getElementById('askSellers');
   ask.style.display = searchTipo === 'articoli' && (q.length > 1 || searchSubs.length) ? '' : 'none';
@@ -1700,6 +1751,7 @@ function openSearch(q) {
   const parts = String(q || '').split('&'), get = k => (parts.find(x => x.startsWith(k + '=')) || '').slice(k.length + 1);
   q = parts[0];
   searchProv = get('prov'); searchWhen = ''; searchGenre = '';     // genres removed
+  searchFrom = decodeURIComponent(get('da')).split(',').map(x => x.trim()).filter(Boolean);
   searchSubs = decodeURIComponent(get('sub')).split(',').map(x => x.trim()).filter(Boolean);
   searchTown = decodeURIComponent(get('comune'));
   document.querySelectorAll('#genreChips .fchip').forEach(x => x.classList.toggle('on', x.dataset.genere === searchGenre));
@@ -1804,6 +1856,9 @@ document.getElementById('calDays').addEventListener('click', e => {
 renderCalendar();
 
 document.getElementById('list').addEventListener('click', e => {
+  const go = e.target.closest('[data-favopenmk]'); if (go) { openMarket(go.dataset.favopenmk); return; }
+  const fr = e.target.closest('[data-favrow]');
+  if (fr) { if (e.target.closest('.favmore')) return; const id = fr.dataset.favrow; favRowOpen.has(id) ? favRowOpen.delete(id) : favRowOpen.add(id); fr.classList.toggle('open', favRowOpen.has(id)); if (typeof loadMarketCats === 'function') loadMarketCats(); return; }
   const card = e.target.closest('.market');
   if (card) openMarket(card.dataset.id);
 });
@@ -1858,6 +1913,30 @@ zEl('zoomR').addEventListener('click', e => { e.stopPropagation(); zoomAt = (zoo
 zEl('zoom').addEventListener('click', e => { if (e.target.id !== 'zoomL' && e.target.id !== 'zoomR') zEl('zoom').classList.remove('on'); });
 // the awning of the chosen tab rolls up only while the options are open (on arrival all are closed)
 { const so = document.getElementById('searchOpts'), sf = document.getElementById('search'); const sync = () => sf.classList.toggle('open', !so.classList.contains('optsclosed')); new MutationObserver(sync).observe(so, { attributes: true, attributeFilter: ['class'] }); sync(); }
+
+// --- Favourite markets (the same list as «Quali mercatini frequenti?» in the profile) ---------
+function favIds() { try { return (JSON.parse(localStorage.getItem('ribello.seller') || '{}').markets || []).filter(id => MARKETS.some(m => m.id === id)); } catch (e) { return []; } }
+function setFav(id, on) {
+  let me = {}; try { me = JSON.parse(localStorage.getItem('ribello.seller') || '{}') || {}; } catch (e) {}
+  const l = (me.markets || []).filter(x => x !== id); if (on) l.push(id); me.markets = l;
+  try { localStorage.setItem('ribello.seller', JSON.stringify(me)); } catch (e) {}
+}
+var favOpen = false;     // var: openMarket can run before this line
+function drawFavMk() {
+  const box = document.getElementById('favMk'); if (!box || !shownMarket) return;
+  const ids = favIds(), on = ids.includes(shownMarket.id);
+  // one thin line: «❤️ Preferiti (N) ▾» opens a small drop-down; the heart on the right saves this market
+  box.innerHTML = '<div class="favmk' + (favOpen ? ' open' : '') + '"><div class="favtop"><button type="button" class="favhead" data-favopen>❤️ Preferiti' + (ids.length ? ' (' + ids.length + ')' : '') + ' <span class="favarr">▾</span></button>' +
+    '<button type="button" class="favtog' + (on ? ' on' : '') + '" data-favtog aria-label="' + (on ? 'Togli dai preferiti' : 'Salva tra i preferiti') + '">' + (on ? '❤️' : '🤍') + '</button></div>' +
+    (favOpen ? '<div class="favdrop">' + (ids.length ? ids.map(id => { const m = MARKETS.find(x => x.id === id);
+      return '<button type="button" data-favgo="' + clean(id) + '"' + (id === shownMarket.id ? ' class="cur"' : '') + '>' + clean(m.name) + ' <span class="step">· ' + clean(m.city) + '</span></button>'; }).join('')
+      : '<div class="step">Tocca 🤍 per salvare qui i mercatini che frequenti.</div>') + '</div>' : '') + '</div>';
+}
+document.getElementById('favMk').addEventListener('click', e => {
+  if (e.target.closest('[data-favopen]')) { favOpen = !favOpen; drawFavMk(); return; }
+  const t = e.target.closest('[data-favtog]'); if (t && shownMarket) { setFav(shownMarket.id, !favIds().includes(shownMarket.id)); drawFavMk(); return; }
+  const g = e.target.closest('[data-favgo]'); if (g && g.dataset.favgo !== (shownMarket || {}).id) { favOpen = false; openMarket(g.dataset.favgo); window.scrollTo(0, 0); }
+});
 </script>
 </body>
 </html>
