@@ -462,7 +462,13 @@
   .msgpv { margin: 10px 0 4px; padding: 8px; border: 2px solid #c2410c; border-radius: 12px; background: #fffaf5; }
   .msgpv textarea { width: 100%; box-sizing: border-box; font-size: 16px; font-family: inherit; padding: 8px; border: 1.5px solid #d4a88a; border-radius: 10px; margin-top: 4px; }
   .msgpv .pvrow { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; } .msgpv .pvrow button { width: auto; margin: 0; padding: 8px 18px; }
-  .socrow { display: flex; gap: 14px; margin: 6px 0 0; font-size: 13.5px; } .socrow a { color: #374151; text-decoration: none; display: flex; flex-direction: column; align-items: center; line-height: 1.2; } .socrow b { font-size: 17px; color: #111; }
+  .socrow { display: flex; gap: 14px; margin: 6px 0 0; font-size: 13.5px; } .socrow a, .socrow button { color: #374151; text-decoration: none; display: flex; flex-direction: column; align-items: center; line-height: 1.2; width: auto; margin: 0; padding: 2px 4px; background: none; border: 0; font-size: 13.5px; font-weight: 500; border-radius: 8px; } .socrow b { font-size: 17px; color: #111; }
+  .socrow button.on { background: #fff7ed; outline: 1.5px solid #c2410c; }
+  .socpanel { margin: 8px 0 0; padding: 8px; border: 1.5px solid #c2410c; border-radius: 12px; background: #fffaf5; }
+  .soctitle { margin: 0 0 6px; font-weight: 800; font-size: 14px; color: #c2410c; }
+  .socvia { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 13px; } .socvia span { flex: none; color: #6b7280; } .socvia button { flex: 1; width: auto; margin: 0; padding: 5px 4px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; } .socvia button.on { background: #c2410c; color: #fff; }
+  .socchips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; } .socchips button { width: auto; margin: 0; padding: 4px 9px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #c2410c; color: #fff; border: 0; }
+  .socpanel input, .socpanel select { width: 100%; box-sizing: border-box; margin: 0; font-size: 16px; } .sochit { display: block; width: 100%; margin: 4px 0 0; padding: 7px 10px; text-align: left; font-size: 14px; background: #fff; color: #c2410c; border: 1px solid #fdba74; border-radius: 10px; }
   .motto { margin: 2px 0 4px; font-style: italic; color: #4b5563; font-size: 14px; }
   .vidbtn { display: inline-block; width: auto; margin: 6px 0 0; padding: 5px 12px; font-size: 13px; font-weight: 700; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; text-decoration: none; }
   .vidbox { position: relative; width: 100%; aspect-ratio: 9 / 16; max-height: 60vh; margin-top: 8px; border-radius: 12px; overflow: hidden; background: #000; } .vidbox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
@@ -493,22 +499,42 @@
   .invselbar .sbpanel > input { width: 100%; margin: 0; font-size: 16px; } .invselbar .sbnew { display: flex; gap: 6px; align-items: center; flex: 1; } .invselbar .sbnew input { width: 80px; margin: 0; font-size: 16px; padding: 6px 8px; } .invselbar .sbnew button { width: auto; margin: 0 0 0 auto; padding: 7px 12px; font-size: 14px; }
   .draftbox { margin: 8px 0; border: 2px dashed #9ca3af; border-radius: 12px; padding: 6px 10px; background: #fff; } .draftbox summary { font-weight: 700; color: #4b5563; cursor: pointer; padding: 4px 0; } .draftbox summary b { background: #6b7280; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 13px; }
   .draftbox .irow.thin .p { color: #c2410c; font-size: 13px; }
-  .sharefr { display: block; width: auto; margin: 8px auto 0; padding: 6px 14px; font-size: 13.5px; font-weight: 700; border-radius: 999px; background: #fff; color: #15803d; border: 1.5px solid #15803d; }
+  .wantnote { font-size: 12.5px !important; }     /* it starts under the button you tapped (set when you tap) */
+  .sharefr { display: block; width: auto; margin: 0; padding: 5px 11px; white-space: nowrap; font-size: 13.5px; font-weight: 700; border-radius: 999px; background: #fff; color: #15803d; border: 1.5px solid #15803d; }
   /* «Compra di più»: a card of its own, a bit of colour */
   #addMore:not(:empty) { margin: 14px 0 0; padding: 4px 12px 12px; border-radius: 16px; background: linear-gradient(180deg, #f5f3ff 0%, #fff 70%); border: 1.5px solid #ddd6fe; }
   #addMore .addq { display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; font-size: 16px; color: #5b21b6; }
   #addMore .addbadge { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; transform: rotate(-12deg); }
   #addMore .addit { background: #fff; border: 1px solid #ede9fe; border-radius: 12px; padding: 7px 8px; margin: 0 0 6px; }
   #addMore .addit.in { background: #f0fdf4; border-color: #86efac; }
-  .goall { display: flex; flex-direction: column; align-items: center; width: 100%; margin: 10px 0 0; padding: 10px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; font-size: 15px; font-weight: 800; }
-  .goall span { font-size: 20px; line-height: 1; margin-bottom: 2px; } .goall small { font-weight: 500; color: #6b7280; font-size: 12px; }
+  .goall { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; width: auto; margin: 8px auto 0; padding: 6px 14px; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; font-size: 13.5px; font-weight: 800; }     /* smaller: one line */
+  .goall span { font-size: 15px; line-height: 1; } .goall small { display: none; }
+  .howrow [hidden], #dayPick .daychips[hidden] { display: none !important; }     /* «Un passaggio» and the old day buttons: really hidden */
   .howrow { display: flex; gap: 6px; margin: 14px 0 0; } .howrow button { flex: 1; margin: 0; padding: 9px 4px; font-size: 14px; font-weight: 800; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; } .howrow button.on { background: #c2410c; color: #fff; }
   #howMk { flex-wrap: wrap; } #howMk .dayq { font-size: 15px; } #daySel { flex: 1; min-width: 180px; margin: 0; font-size: 16px; font-weight: 700; padding: 9px 8px; border: 2px solid #1f9d55; border-radius: 12px; color: #14532d; background: #f0fdf4; }
+  .wheretags .expert { background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6; }
+  .wheretags { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 0; } .wheretags a, .wheretags span { padding: 3px 9px; border-radius: 999px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13px; font-weight: 700; text-decoration: none; }
+  .igcats { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; -webkit-overflow-scrolling: touch; } .igcats button { flex: none; width: auto; margin: 0; padding: 6px 12px; font-size: 13.5px; font-weight: 700; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; } .igcats button b { font-weight: 500; opacity: .75; } .igcats button.on { background: #c2410c; color: #fff; }
+  .iggrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .pitem.igtile { position: relative; border: 0; border-radius: 6px; padding: 0; overflow: hidden; background: #f3f4f6; font-size: 12px; }
+  .pitem.igtile img, .pitem.igtile .noimg { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; margin: 0; border-radius: 0; }
+  .igprice { position: absolute; right: 5px; top: 5px; padding: 2px 7px; border-radius: 999px; background: #c2410c; color: #fff; font-size: 15px; font-weight: 900; box-shadow: 0 2px 6px rgba(0,0,0,.25); } .igprice.gift { background: #15803d; font-size: 12px; }
+  .iglot { position: absolute; left: 5px; top: 5px; font-size: 16px; }
+  .igtitle { display: block; padding: 3px 5px 5px; background: #fff; font-weight: 600; line-height: 1.2; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .sgrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; } .sgrow .peek { grid-column: 1 / -1; }
+  .sgtile { position: relative; border-radius: 10px; overflow: hidden; background: #fff; border: 1px solid #ede9fe; cursor: pointer; } .sgtile.in { border: 2px solid #1f9d55; }
+  .sgtile img, .sgtile .noimg { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #f3f4f6; }
+  .sgprice { position: absolute; left: 4px; top: 4px; padding: 1px 6px; border-radius: 999px; background: #15803d; color: #fff; font-size: 13px; font-weight: 900; } .sgprice s { font-weight: 500; opacity: .8; margin-right: 3px; font-size: 11px; }
+  .sgtile .sgadd { position: absolute; right: 4px; top: 4px; width: 28px; height: 28px; margin: 0; padding: 0; border-radius: 50%; background: #7c3aed; color: #fff; font-size: 18px; font-weight: 800; line-height: 1; border: 2px solid #fff; } .sgtile.in .sgadd { background: #1f9d55; }
+  .sgtitle { display: block; padding: 3px 5px 4px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #addMore .sgnext { margin: 4px 0 0 auto; padding: 3px 12px; font-size: 12.5px; }
+  .mkrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .mkrow .mkname { flex: 1; min-width: 0; font-weight: 800; color: #374151; font-size: 15px; }
+  .mkday { flex: none; width: auto; margin: 0; padding: 7px 10px; font-size: 14px; font-weight: 700; border-radius: 10px; background: #fff; color: #15803d; border: 2px solid #15803d; } .mkday.on { background: #15803d; color: #fff; }
 </style>
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v269)</p>
+  <p class="step">Vendite (v270)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -3346,7 +3372,7 @@ function openPublish() {
   // who you are comes from "Il mio Ribello"
   $('whoCard').innerHTML = '<div class="ownerhead">' + avatarHtml(s.avatar, s.name, '') + '<div style="min-width:0">' +
     (s.name ? '<strong style="font-size:18px">' + esc(s.name) + '</strong>' : '<strong style="color:#b91c1c">Manca il tuo nome</strong>') +
-    (s.passion ? '<br>Esperto di: ' + esc(s.passion) : '') +
+
     '<br><span class="step">' + [s.whatsapp ? 'WhatsApp ✓' : '', s.telegram ? 'Telegram ✓' : ''].filter(Boolean).join(' · ') + '</span>' +
     '<br><a href="profilo.html" style="color:#c2410c">Modifica in 👤 Il mio Ribello →</a></div></div>';
   showStallCode();
@@ -3636,11 +3662,13 @@ function profileHtml(p, isOwner, between) {
     (okImg(p.avatar) ? avatarHtml(p.avatar, p.name, 'sm') : '<div class="namephoto" data-np="1"></div>') +
     '<h2 style="margin:0 0 2px">' + esc(p.name || 'Venditore') + '</h2>' +
     (p.town ? '<p style="margin:0 0 4px;color:#555">' + esc(p.town) + '</p>' : '') +     // under the name, just the town
-    (p.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(p.passion) + '</p>' : '') +
-    (p.appraise ? '<p style="margin:2px 0">🔎 <strong>Disponibile a dare valutazioni</strong></p>' : '') +
+    // less text: no «Esperto di»; where to find them as small tags; the rest is the photos of the stall and the objects
+    (p.motto ? '<p class="motto">«' + esc(p.motto) + '»</p>' : '') +
+    (!isOwner && (p.markets || []).length ? '<div class="wheretags">' + p.markets.map(id => '<a href="mappa.html#mercato=' + encodeURIComponent(id) + '">📍 ' + esc((MARKET_TOWN[id] || marketName(id)).replace(/\s+sul\s+.*$/i, '')) + '</a>').join('') +
+      '</div>' : '') +
+    // «Esperto di» only for who said yes to «Daresti un parere dove sei esperto?» (the passions are not shown)
+    (p.appraise ? '<div class="wheretags"><span class="expert">🔎 ' + (p.passion ? 'Esperto di ' + esc(p.passion) + ' · dà valutazioni' : 'Disponibile a dare valutazioni') + '</span></div>' : '') +
     clearsHtml(p) +
-    (!isOwner && (p.markets || []).length ? '<h3 style="margin:10px 0 4px">Dove mi puoi trovare</h3><ul class="where">' +
-      p.markets.map(id => '<li><a href="mappa.html#mappa">' + esc(marketName(id)) + '</a></li>').join('') + '</ul>' : '') +
     // writing to the seller: inside Ribello (Messaggi), no WhatsApp
     (!isOwner ? '<button type="button" class="banco" id="profAskOpen" style="width:auto;margin:10px 0 0;padding:8px 16px;font-size:15px">💬 Scrivi al venditore</button>' +
       '<div id="profAsk" class="hidden" style="display:flex;gap:8px;margin-top:8px"><input id="profAskText" maxlength="500" placeholder="Scrivi il messaggio…" style="margin:0;flex:1"><button type="button" id="profAskSend" style="margin:0">Invia</button></div><p id="profAskMsg" class="step"></p>' : '') +
@@ -3680,6 +3708,23 @@ function itemsHtml(p, liked, owner) {
       (owner ? '<button type="button" class="link catopen" data-cat="' + esc(k) + '">Elenco →</button>' : '') + '</h3>' +
     '<div class="prow">' + list.map(b => itemCard(b, wa)).join('') + '</div>').join('');
 }
+// the public stall like Instagram: square photos three by three, the price big in a badge on the photo, the title small under; categories as chips on top
+function gridHtml(p, liked) {
+  const items = (p.items || []).filter(b => !b.draft && !b.sold), cats = {};
+  items.forEach(b => cats[b.category || 'altro'] = (cats[b.category || 'altro'] || 0) + 1);
+  const order = Object.keys(cats).sort((a, b) => ((liked || []).includes(b) - (liked || []).includes(a)) || cats[b] - cats[a]);
+  const pic = b => b.pics ? API + '/img/' + encodeURIComponent(p.code || '') + '/' + b.id + '/0' : okImg(b.cover) ? b.cover : '';
+  const eu = v => String(v).replace('.', ',') + ' €';
+  return '<div class="igcats"><button type="button" class="on" data-igcat="">Tutto <b>' + items.length + '</b></button>' + order.map(k => '<button type="button" data-igcat="' + esc(k) + '">' + esc(((window.RIBELLO_CAT || {})[k] || [])[1] || k) + ' <b>' + cats[k] + '</b></button>').join('') + '</div>' +
+    '<div class="iggrid">' + items.map(b => '<div class="pitem igtile" data-item="' + esc(String(b.id)) + '" data-cat="' + esc(b.category || 'altro') + '">' +
+      (pic(b) ? '<img src="' + pic(b) + '" alt="" loading="lazy">' : '<div class="noimg"></div>') +
+      (b.saleType === 'regalo' ? '<span class="igprice gift">Regalo</span>' : b.price != null && b.price !== '' && Number(String(b.price).replace(',', '.')) > 0 ? '<span class="igprice">' + esc(eu(b.price)) + '</span>' : '') +
+      ((b.lotOf || []).length ? '<span class="iglot">📦</span>' : '') +
+      '<span class="igtitle">' + esc(b.title) + '</span></div>').join('') + '</div>';
+}
+document.addEventListener('click', e => { const c = e.target.closest('[data-igcat]'); if (!c) return; const box = c.closest('.igcats'), grid = box.nextElementSibling;
+  box.querySelectorAll('[data-igcat]').forEach(x => x.classList.toggle('on', x === c));
+  grid.querySelectorAll('.igtile').forEach(t => { t.style.display = !c.dataset.igcat || t.dataset.cat === c.dataset.igcat ? '' : 'none'; }); });
 function bancoHtml(p) {
   const photos = (p.stallPhotos || []).filter(okImg);
   return photos.length ? '<h3 class="rowtitle">Foto del banco</h3><div class="strip stall">' + photos.map(u => '<img src="' + u + '" alt="">').join('') + '</div>' : '';
@@ -3688,6 +3733,34 @@ function avatarHtml(src, name, cls) {
   return okImg(src) ? '<img class="avatar ' + cls + '" src="' + src + '" alt="">'
     : '<div class="avatar ' + cls + '">' + esc((String(name || '').trim()[0] || '🙂').toUpperCase()) + '</div>';
 }
+// Segui · Ti seguono · Mercatini: a tap opens the list right here, to add (search) and take away (✕)
+function socFollow() { try { return (JSON.parse(localStorage.getItem('ribello.follow') || '[]') || []).map(x => typeof x === 'string' ? { name: x } : x); } catch (e) { return []; } }
+let socOpen = '';
+function drawSoc() {
+  const box = $('socPanel'); if (!box) return; box.classList.toggle('hidden', !socOpen);
+  document.querySelectorAll('[data-soc]').forEach(b => b.classList.toggle('on', b.dataset.soc === socOpen));
+  const s = loadSeller(), first = n => String(n || '').trim().split(/\s+/)[0];
+  if (socOpen === 'segui') box.innerHTML = '<p class="soctitle">Venditori</p><div class="socchips">' + (socFollow().map((x, i) => '<button type="button" data-unf="' + i + '" title="' + esc(x.name) + '">' + esc(first(x.name)) + ' ✕</button>').join('') || '<span class="step" style="margin:0">Non segui ancora nessuno.</span>') + '</div>' +
+    '<input id="socFind" placeholder="＋ Cerca un venditore da seguire" autocomplete="off"><div id="socHits"></div>' +
+    '<p class="soctitle" style="margin-top:12px">Mercatini</p><div class="socchips">' + ((s.markets || []).map(id => '<button type="button" data-unmk="' + esc(id) + '">' + esc((MARKET_TOWN[id] || marketName(id)).replace(/\s+sul\s+.*$/i, '')) + ' ✕</button>').join('') || '<span class="step" style="margin:0">Nessun mercatino.</span>') + '</div>' +
+    '<select id="socMk"><option value="">＋ Aggiungi un mercatino</option>' + MARKET_NAMES.filter(([id]) => !(s.markets || []).includes(id)).map(([id, l]) => '<option value="' + esc(id) + '">' + esc(l) + '</option>').join('') + '</select>' +
+    (() => { const v = localStorage.getItem('ribello.followVia') || 'whatsapp';     // how the news of who you follow reach you
+      return '<div class="socvia"><span>Le loro novità via</span>' + [['email', 'Email'], ['whatsapp', 'WhatsApp'], ['app', 'Notifiche']].map(([k, n]) => '<button type="button" data-via="' + k + '"' + (v === k ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>'; })();
+  if (socOpen === 'seguono') box.innerHTML = '<p class="soctitle">Seguito da</p><p class="step" style="margin:0">Ancora nessuno. Quando qualcuno ti segue, lo trovi qui.</p>';
+}
+let socTimer;
+document.addEventListener('click', async e => {
+  const t = e.target.closest('[data-soc]'); if (t) { socOpen = socOpen === t.dataset.soc ? '' : t.dataset.soc; drawSoc(); return; }
+  const vv = e.target.closest('#socPanel [data-via]'); if (vv) { try { localStorage.setItem('ribello.followVia', vv.dataset.via); } catch (err) {} drawSoc(); return; }
+  const u = e.target.closest('#socPanel [data-unf]'); if (u) { const l = socFollow(); l.splice(Number(u.dataset.unf), 1); try { localStorage.setItem('ribello.follow', JSON.stringify(l)); } catch (err) {} renderOwnerCard(); socOpen = 'segui'; drawSoc(); return; }
+  const m = e.target.closest('#socPanel [data-unmk]'); if (m) { const s = loadSeller(); s.markets = (s.markets || []).filter(x => x !== m.dataset.unmk); try { localStorage.setItem('ribello.seller', JSON.stringify(s)); } catch (err) {} renderOwnerCard(); socOpen = 'segui'; drawSoc(); return; }
+  const h = e.target.closest('#socPanel [data-fol]'); if (h) { const l = socFollow(); l.push({ seller: h.dataset.fol, name: h.dataset.name, town: h.dataset.town || '' }); try { localStorage.setItem('ribello.follow', JSON.stringify(l)); } catch (err) {} renderOwnerCard(); socOpen = 'segui'; drawSoc(); }
+});
+document.addEventListener('change', e => { if (e.target.id !== 'socMk' || !e.target.value) return; const s = loadSeller(); s.markets = [...(s.markets || []), e.target.value]; try { localStorage.setItem('ribello.seller', JSON.stringify(s)); } catch (err) {} renderOwnerCard(); socOpen = 'segui'; drawSoc(); });
+document.addEventListener('input', e => { if (e.target.id !== 'socFind') return; clearTimeout(socTimer); const q = e.target.value.trim();
+  socTimer = setTimeout(async () => { if (q.length < 2) { $('socHits').innerHTML = ''; return; } let l = []; try { l = (await (await fetch(API + '/sellers?q=' + encodeURIComponent(q))).json()).sellers || []; } catch (err) {}
+    const mine = socFollow().map(x => x.seller || x.name), me = loadSeller().code;
+    $('socHits').innerHTML = l.filter(x => !mine.includes(x.seller) && x.seller !== me).map(x => '<button type="button" class="sochit" data-fol="' + esc(x.seller) + '" data-name="' + esc(x.name) + '" data-town="' + esc(x.town || '') + '">＋ ' + esc(x.name) + (x.town ? ' · ' + esc(x.town) : '') + '</button>').join('') || '<p class="step" style="margin:4px 0 0">Nessuno con questo nome.</p>'; }, 300); });
 // a YouTube link → its id, so the video plays here inside the page
 function ytId(u) { const m = String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{6,15})/); return m ? m[1] : ''; }
 document.addEventListener('click', e => { const b = e.target.closest('[data-vid]'); if (!b) return;
@@ -3701,14 +3774,15 @@ function renderOwnerCard() {
       '</div>' +
     '<div style="min-width:0"><h2 style="margin:4px 0 2px">' + esc(s.name || 'Il tuo banco') + '</h2>' +
       (s.motto ? '<p class="motto">«' + esc(s.motto) + '»</p>' : '') +
-      (s.passion ? '<p style="margin:2px 0"><strong>Esperto di:</strong> ' + esc(s.passion) + '</p>' : '') +
+
       (ytId(s.video) ? '<button type="button" class="vidbtn" data-vid="' + ytId(s.video) + '">▶ Il mio video</button>' : /instagram\.com\//.test(s.video || '') ? '<a class="vidbtn" href="' + esc(s.video) + '" target="_blank" rel="noopener">▶ Il mio video</a>' : '') +
       // who you follow, who follows you, your markets: three small counters, like on the social networks
       (() => { let nf = 0; try { nf = (JSON.parse(localStorage.getItem('ribello.follow') || '[]') || []).length; } catch (e) {}
         const nm = (s.markets || []).length, nby = Number(s.followers) || 0;
-        return '<div class="socrow"><a href="profilo.html#contatti"><b>' + nf + '</b> Segui</a><a href="profilo.html#contatti"><b>' + nby + '</b> Ti seguono</a><a href="profilo.html#contatti"><b>' + nm + '</b> Mercatini</a></div>'; })() +
+        return '<div class="socrow"><button type="button" data-soc="segui"><b>' + (nf + nm) + '</b> Segui</button><button type="button" data-soc="seguono"><b>' + nby + '</b> Seguito da</button></div>'; })() +     // Segui: the sellers and the markets you follow, together
       (s.code ? '' : '<p class="step" style="margin:6px 0 0">' + (s.name ? 'Il tuo inventario va online da solo appena aggiungi un oggetto.' : 'Scrivi chi sei in 👤 Il mio Ribello: poi i tuoi oggetti vanno online da soli.') + '</p>') + '</div></div>' +
     '';
+  $('ownerCard').insertAdjacentHTML('beforeend', '<div id="socPanel" class="socpanel hidden"></div>');
   if ($('manageList')) $('manageList').remove();
   $('invCol').insertAdjacentHTML('afterbegin', '<button type="button" class="addbtn small" id="manageList">Inventario (' + local.items.length + ')</button>');
   $('manageList').addEventListener('click', openInventory);
@@ -3901,7 +3975,7 @@ async function openPublicProfile(code) {
   if (!p || !p.updated) { box.innerHTML = '<p>Questa scheda non esiste o non è ancora pubblicata.</p>'; return; }
   const own = loadSeller().code === code;
   box.innerHTML = '<button type="button" class="backbox" id="pubBack" aria-label="' + (own ? 'Torna al tuo profilo' : 'Indietro') + '">&larr;</button>' +
-    profileHtml(p, false, '<div id="shotsArea">' + bancoHtml(p) + '</div>' + itemsHtml(p, own ? [] : interestCats(loadSeller().passion))) +
+    profileHtml(p, false, '<div id="shotsArea">' + bancoHtml(p) + '</div>' + (own ? itemsHtml(p, []) : gridHtml(p, interestCats(loadSeller().passion)))) +
     '<div id="pSheet" class="psheet"><div class="pcard" id="pCard"></div></div>';
   // photos of the stall at the last markets, newest first
   fetch(API + '/catalog/' + encodeURIComponent(code) + '/stall').then(r => r.json()).then(d => {
@@ -3949,7 +4023,7 @@ async function openPublicProfile(code) {
       (lot.price != null && lot.price !== '' ? '<br>' + esc(String(lot.price).replace('.', ',')) + ' € tutto' : '') + (lotTill ? '<br><span>fino al ' + lotTill + '</span>' : '') + '</button>' : '';
     // title on the left, the price in the top right corner; photos with no captions; then where and when, and shipping
     $('pCard').innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><h2 style="margin:0">' + esc(b.title) + '</h2>' + esc(b.author) + '</div>' +
-      '<div style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px">' + lotBadge + '</div></div>' +     // the seller, top right
+      '<div style="flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button type="button" id="shareFriend" class="sharefr">📤 Segnala a un amico</button>' + lotBadge + '</div></div>' +     // top right, in line with the title: «Segnala a un amico»
       '<div class="pphotos">' + ph.map(x => '<figure><img src="' + x[1] + '" alt="' + x[0] + '"></figure>').join('') + '</div>' +
       // first thing under the photos: the price (shipping on the right), then where and when
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0 4px">' +
@@ -3964,12 +4038,14 @@ async function openPublicProfile(code) {
       (own ? '' : '<div id="buyBox">') +
       // one tap: the next market this seller goes to; name from the profile; the answer arrives in Messaggi (no WhatsApp)
       // two ways, both brought to the market: «Lo compro» and «Vorrei vederlo»; then the day (the seller's next market days)
-      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" id="wishBtn" class="heartsq" aria-label="Preferiti"></button><button type="button" class="wantbtn hidden" data-want="buy">Lo prendo sicuramente</button><button type="button" class="wantbtn hidden" data-want="see">Me lo porti? Vorrei vederlo</button></div>' + '<button type="button" id="shareFriend" class="sharefr">📤 Segnala a un amico</button>' +
-          '<p id="wantNote" class="wantnote"></p>' + '<div id="dayPick" class="hidden"><div id="addMore"></div><div class="howrow"><button type="button" data-how="mk" class="on">🛍️ Al mercatino</button><button type="button" data-how="ship">📦 Spedito</button><button type="button" data-how="ride" hidden>🚗 Un passaggio</button></div>' +     /* how you get it: at the market, posted, or (later) a lift from somebody who goes that way */
-          '<div class="dayline" id="howMk"><span class="dayq">Me lo puoi portare</span><select id="daySel"><option value="">scegli mercatino e giorno…</option>' +
-          nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<option value="' + isoDayLocal(d) + '|' + id + '">' + esc(MARKET_TOWN[id] || marketName(id)) + ' · ' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '</option>').join('') + '</select></div>' +
+      (own ? '' : (nextMk ? '<div class="wantrow"><button type="button" id="wishBtn" class="heartsq" aria-label="Preferiti"></button><button type="button" class="wantbtn hidden" data-want="buy">Lo prendo sicuramente</button><button type="button" class="wantbtn hidden" data-want="see">Me lo porti? Vorrei vederlo</button></div>' +
+          '<p id="wantNote" class="wantnote"></p>' + '<div id="dayPick" class="hidden"><div id="addMore"></div><div class="howrow"><button type="button" data-how="mk">Al mercatino</button><button type="button" data-how="ship">Me lo spedisci</button><button type="button" data-how="ride" hidden>Un passaggio</button></div>' +     /* how you get it: at the market, posted, or (later) a lift from somebody who goes that way */
+          '<div class="hidden" id="howMk">' + (() => {     // one row per market: the town, and beside it its next two dates; tap a date
+            const by = {}; nextMarketDays(p.markets, 62).forEach(([d, id]) => { (by[id] = by[id] || []); if (by[id].length < 2) by[id].push(d); });
+            return Object.entries(by).map(([id, ds]) => '<div class="mkrow"><span class="mkname">' + esc((MARKET_TOWN[id] || marketName(id)).replace(/\s+sul\s+.*$/i, '')) + '</span>' +
+              ds.map(d => '<button type="button" class="mkday" data-pickday="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + '</button>').join('') + '</div>').join(''); })() + '</div>' +
           '<div class="daychips" hidden>' +
-          nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small></button>').join('')     /* kept hidden: the wheel above picks them */ + '</div>' + '<button type="button" class="banco" id="shipAsk" hidden>Spedito</button>' + '</div>' : '') +
+          nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small></button>').join('')     /* kept hidden: the wheel above picks them */ + '</div>' + '<button type="button" class="banco hidden" id="shipAsk">Spedito</button>' + '</div>' : '') +
         '<span id="askOpen" class="hidden"></span>' +
         '<div id="askForm" class="hidden" style="display:flex;gap:8px;align-items:center"><input id="aText" maxlength="500" style="margin:0;flex:1" placeholder="es. è ancora disponibile?"><button type="button" id="askSend" style="margin:0">Invia</button></div>' +
         '<div id="nameAsk" class="hidden"><label for="bName">Il tuo nome (lo vede il venditore)</label><input id="bName" maxlength="80"></div>' +
@@ -4055,7 +4131,7 @@ async function openPublicProfile(code) {
       return p.roundDown !== false && t - r > 0 && t - r <= 1 ? r : t; };
     // the seller agreed (Il mio Ribello → «Sconto a cifra tonda?»): the extra piece shown with its discounted price
     const disc = true;     // the extra pieces always shown with their price struck and a lower one
-    let suggList = null, suggAll = [], suggAt = 0;
+    let suggList = null, suggAll = [], suggAt = 0; const rowAt = [];     // rowAt: where each row of proposals starts
     function drawMore() {
       const t = sumOf(added);
       if (!suggList) {     // chosen once, so the rows stay in place while you tick them
@@ -4078,12 +4154,25 @@ async function openPublicProfile(code) {
           '<button type="button" data-tog="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button></div>';
       };
       const tot = disc ? bundle(added) : t;
-      $('addMore').innerHTML = (suggList.length ? '<p class="addq"><span class="addbadge">%</span>Compra di più e ottieni uno sconto</p>' + suggList.map(rowOf).join('') + (suggAll.length > 1 && !added.size ? '<button type="button" class="sgnext" data-sgnext="1">↻ Proponi altro</button>' : '') : '') +
+      // the proposals like Instagram: rows of three square photos, the price on the photo; each row has its «Sfoglia» (it changes only that row)
+      const tileOf = x => { const on = added.has(String(x.id)), others2 = new Set([...added].filter(id => id !== String(x.id))), withX = new Set([...others2, String(x.id)]);
+        const cut = disc ? num(x.price) - (bundle(withX) - bundle(others2)) : 0, pic = x.pics ? API + '/img/' + code + '/' + x.id + '/0' : okImg(x.cover) ? x.cover : '';
+        return '<div class="sgtile' + (on ? ' in' : '') + '" data-peek="' + esc(String(x.id)) + '">' + (pic ? '<img src="' + pic + '" alt="" loading="lazy">' : '<span class="noimg"></span>') +
+          '<span class="sgprice">' + (cut > 0 ? '<s>' + eu(num(x.price)) + '</s>' + eu(num(x.price) - cut) : eu(num(x.price))) + '</span>' +
+          '<button type="button" class="sgadd" data-tog="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button>' +
+          '<span class="sgtitle">' + esc(x.title) + '</span></div>'; };
+      const ROWS = Math.max(1, Math.min(3, Math.floor(suggAll.length / 3)));     // no piece twice on screen
+      while (rowAt.length < ROWS) rowAt.push(rowAt.length * 3);
+      const rowsHtml = Array.from({ length: ROWS }, (_, r) => { const pick = []; for (let i = 0; i < 3 && i < suggAll.length; i++) pick.push(suggAll[(rowAt[r] + i) % suggAll.length]);
+        return '<div class="sgrow">' + pick.map(tileOf).join('') + '</div>' + (suggAll.length > 3 ? '<button type="button" class="sgnext" data-sgrow="' + r + '">↻ Sfoglia</button>' : ''); }).join('');
+      $('addMore').innerHTML = (suggAll.length ? '<p class="addq"><span class="addbadge">%</span>Compra di più e ottieni uno sconto</p>' + rowsHtml : '') +
         (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
-        '<button type="button" class="goall" data-goall="1"><span>🛍️</span>Guarda tutto il mio banco<small>altri pezzi, stesso venditore</small></button>';
+        '<button type="button" class="goall" data-goall="1"><span>🛍️</span>Aggiungi altro dal mio banco<small>altri pezzi, stesso venditore</small></button>';
     }
     $('pCard').querySelectorAll('.wantbtn').forEach(x => x.addEventListener('click', () => { want = x.dataset.want;
-      $('wantNote').textContent = want === 'buy' ? 'Articolo prenotato: il venditore lo tiene per te e non lo vende ad altri.' : 'Senza impegno: te lo porta e decidi al banco. Se nel frattempo arriva qualcun altro, potrebbe venderlo.'; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x)); $('dayPick').classList.remove('hidden'); drawMore();
+      $('wantNote').textContent = want === 'buy' ? 'Il venditore lo tiene per te e non lo vende ad altri.' : 'Te lo porta e poi decidi. Lui è libero di venderlo.'; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x));
+      // the words start right under the button you tapped («Lo prendo sicuramente»: one line; «Me lo porti?»: under it, as long as it needs)
+      { const row = x.closest('.wantrow'), off = x.getBoundingClientRect().left - row.getBoundingClientRect().left; $('wantNote').style.marginLeft = off + 'px'; $('wantNote').style.whiteSpace = want === 'buy' ? 'nowrap' : 'normal'; } $('dayPick').classList.remove('hidden'); drawMore();
       if (typeof pickedDay !== 'undefined' && pickedDay) pickedDay.click(); }));     // a day already chosen: the message with the new words
     if ($('addMore')) $('addMore').addEventListener('click', e => {
       const g = e.target.closest('[data-tog]');     // + adds it (highlighted), a second tap takes it away
@@ -4094,6 +4183,7 @@ async function openPublicProfile(code) {
         else l.push({ seller: code, sellerName: p.name || code, whatsapp: p.whatsapp || '', markets: (p.markets || []).map(m => [m, marketName(m)]), item: x.id, title: x.title, author: x.author || '', price: x.price, cover: x.pics ? API + '/img/' + code + '/' + x.id + '/0' : '', added: Date.now() });
         try { localStorage.setItem('ribello.wish', JSON.stringify(l)); } catch (err) {} drawMore(); return; }
       if (e.target.closest('[data-pknext]')) { suggAt = (suggAt + 1) % suggAll.length; suggList = null; drawMore(); const nx = $('addMore').querySelector('[data-peek]'); if (nx) nx.click(); return; }     // «Sfoglia»: the next proposal, already open
+      const sr = e.target.closest('[data-sgrow]'); if (sr) { const r = Number(sr.dataset.sgrow); rowAt[r] = (rowAt[r] + 3 * Math.max(1, rowAt.length)) % Math.max(1, suggAll.length); drawMore(); return; }     // «Sfoglia»: only that row changes
       if (e.target.closest('[data-sgnext]')) { suggAt = (suggAt + 1) % suggAll.length; suggList = null; drawMore(); return; }
       // a tap on the row (not on +): a look at that piece first, then back here (and «Aggiungi» if you want it)
       const pk = e.target.closest('[data-pkadd],[data-pkback]');
@@ -4107,16 +4197,18 @@ async function openPublicProfile(code) {
           (suggAll.length > 1 ? '<button type="button" data-pknext="1" class="banco" style="flex:1;margin:0;color:#6d28d9;border-color:#6d28d9">Sfoglia ›</button>' : '') +
           (added.has(String(x.id)) ? '' : '<button type="button" data-pkadd="' + esc(String(x.id)) + '" style="flex:1;margin:0">＋ Aggiungi</button>') + '</div></div>';
         return; }
-      if (e.target.closest('[data-goall]')) { fromHomeItem = false; $('pSheet').style.display = 'none'; const g = document.querySelector('#screenPublic .pgrid, #screenPublic .items, #screenPublic h3'); (g || $('screenPublic')).scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }     // the sheet closes: the seller's whole stall is under it
+      if (e.target.closest('[data-goall]')) { fromHomeItem = false; $('pSheet').style.display = 'none'; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }     // the sheet closes: the seller's page from the top, with the photo of the stall     // the sheet closes: the seller's whole stall is under it
     });
     // the day is only chosen; «Invia» (next to the question) sends the request
     let pickedDay = null;
     // the wheel of the days: choosing one taps the hidden day, and the message shows; «Spedito»: the shipping request
-    if ($('daySel')) $('daySel').addEventListener('change', () => { const v = $('daySel').value; const c = v && $('dayPick').querySelector('[data-day="' + v + '"]'); if (c) c.click(); });
+    if ($('howMk')) $('howMk').addEventListener('click', e => { const b = e.target.closest('[data-pickday]'); if (!b) return;
+      $('howMk').querySelectorAll('[data-pickday]').forEach(x => x.classList.toggle('on', x === b));
+      const c = $('dayPick').querySelector('[data-day="' + b.dataset.pickday + '"]'); if (c) c.click(); });
     if ($('dayPick')) $('dayPick').addEventListener('click', e => { const h = e.target.closest('[data-how]'); if (!h) return;
       $('dayPick').querySelectorAll('[data-how]').forEach(x => x.classList.toggle('on', x === h)); $('howMk').classList.toggle('hidden', h.dataset.how !== 'mk');
       if ($('msgPv')) $('msgPv').remove();
-      if (h.dataset.how === 'ship') $('shipAsk').click(); else if ($('daySel').value) $('daySel').dispatchEvent(new Event('change')); });
+      if (h.dataset.how === 'ship') $('shipAsk').click(); else { const on = $('howMk').querySelector('.mkday.on'); if (on) on.click(); } });
     if ($('dayPick')) $('dayPick').addEventListener('click', e => { const d = e.target.closest('[data-day]');
       if (!d) return;
       pickedDay = d; $('dayPick').querySelectorAll('[data-day]').forEach(y => y.classList.toggle('on', y === d));

@@ -71,13 +71,16 @@
   .cpanel { display: flex; flex-direction: column; gap: 4px; margin: -2px 0 4px; padding: 6px; border: 2px solid #c4b5fd; border-radius: 10px; background: #faf5ff; }     /* the sub-categories right under their category */
   .ccol .like .csum { display: block; font-size: 11px; font-weight: 400; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cpanel .like { padding: 5px 4px; font-size: 12.5px; margin: 0; } .cpanel .finput { margin: 2px 0 0; padding: 6px; font-size: 16px; }
+  .like.mini { padding: 4px 9px !important; font-size: 13px !important; }
+  #followChosen .like { padding: 4px 9px; font-size: 13px; }     /* the sellers you follow: small too */
+  .setup.plain { border: 0 !important; background: none !important; box-shadow: none !important; padding-top: 0 !important; }     /* only Salva left in it */
 </style>
 </head>
 <body>
 <h1 style="font-size:28px;display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v50)</p>
+<p class="step">Il mio Ribello (v51)</p>
 <!-- the community rule, in sight on the profile -->
-<p class="rules" style="margin:6px 0 12px;padding:10px 12px;border:2px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4"><strong>Su Ribello ci si tratta con rispetto, onestà, puntualità e cortesia.</strong><br>Chi si comporta in modo scorretto perde in reputazione e può essere sospeso.</p>
+<p class="rules" style="margin:6px 0 12px;padding:10px 12px;border:2px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4"><strong>Su Ribello ci si tratta con rispetto, onestà, puntualità e cortesia.<br>Chi si comporta in modo scorretto perde in reputazione e può essere sospeso.</strong></p>
 
 <!-- Access with an email: a code by email; the same stall and inventory on any phone -->
 <div class="setup" id="accesso">
@@ -200,8 +203,9 @@
 </div>
 
 <!-- Registration, screen 2: your interests (for everybody, also who only buys) -->
-<div class="setup" id="setup">
-  <h3 style="margin:0 0 8px" id="step2Title"><span id="contatti"></span>Mercatini e contatti</h3>     <!-- the title inside its box, like «I tuoi dati» -->
+<div class="setup plain" id="setup">
+  <h3 style="margin:0 0 8px" id="step2Title"><span id="contatti"></span>Contatti</h3>     <!-- the title inside its box, like «I tuoi dati» -->
+  <div hidden>     <!-- markets and sellers you follow: now in your seller card (Vendite: Segui · Mercatini), kept here out of sight -->
   <label class="flabel" for="mkSearch" style="margin-top:0">Quali mercatini frequenti?</label>
   <div class="likes" id="mkChosen" style="justify-content:flex-end;text-align:right"></div>     <!-- the ones chosen: aligned on the right -->
   <input class="finput" id="mkSearch" placeholder="Scrivi il nome o il paese, es. Bastia" autocomplete="off" style="margin-top:6px">
@@ -210,6 +214,7 @@
   <div class="likes" id="followChosen" style="justify-content:flex-end;text-align:right"></div>     <!-- the names chosen: on the right too -->
   <input class="finput" id="followInput" maxlength="60" placeholder="Nome e cognome" autocomplete="off" style="margin-top:6px">
   <div id="followFound"></div>
+  </div>
   <div id="followViaRow" style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="step" style="margin:0;flex:none">Preferisci</span>
     <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button><button type="button" class="like" data-via="app" style="flex:1">Notifiche</button></div><span class="step" style="margin:0;flex:none">?</span></div>
   <div class="hidden">     <!-- not asked any more: distance and place come from your town (searches go further in Acquisti); new markets: on by default, switch in Acquisti -->
@@ -390,8 +395,10 @@ const allMarkets = MARKET_NAMES.map(([id, label]) => ({ id, label }));
 fetch(API + '/places').then(r => r.json()).then(d => (d.places || []).filter(x => x.type === 'mercatino')
   .forEach(x => allMarkets.push({ id: 'p-' + x.id, label: x.name + (x.city ? ', ' + x.city : '') }))).catch(() => {});
 const labelOf = id => (allMarkets.find(m => m.id === id) || { label: id }).label;
+// short: only the town (after the comma), and «Campello sul Clitunno» → «Campello»
+const townOf = id => { const l = labelOf(id), t = l.includes(',') ? l.split(',').pop().trim() : l; return t.replace(/\s+sul\s+.*$/i, ''); };
 function drawChosen() {
-  $('mkChosen').innerHTML = myMarkets.map(id => '<button type="button" class="like on" data-rm="' + esc(id) + '">' + esc(labelOf(id)) + ' ✕</button>').join('') ||
+  $('mkChosen').innerHTML = myMarkets.map(id => '<button type="button" class="like on mini" data-rm="' + esc(id) + '" title="' + esc(labelOf(id)) + '">' + esc(townOf(id)) + ' ✕</button>').join('') ||
     '<span class="step" style="margin:0">Nessuno per ora.</span>';
 }
 function drawResults() {
@@ -421,10 +428,9 @@ function getFollow() {
 const followKey = x => x.seller || x.name;
 function drawFollow() {
   const f = getFollow(), by = localStorage.getItem('ribello.invitedBy') || '';
-  $('followChosen').innerHTML = f.map(x => '<button type="button" class="like on" data-unf="' + esc(followKey(x)) + '">' + esc(x.name) +
-    (x.town ? ' · ' + esc(x.town) : '') + (by && (by === x.seller || by === x.name) ? ' · ti ha invitato' : '') + ' ✕</button>').join('') ||
+  $('followChosen').innerHTML = f.map(x => '<button type="button" class="like on" data-unf="' + esc(followKey(x)) + '" title="' + esc(x.name + (x.town ? ' · ' + x.town : '')) + '">' + esc(String(x.name).trim().split(/\s+/)[0]) + ' ✕</button>').join('') ||
     '<span class="step" style="margin:0">Nessuno per ora.</span>';
-  $('followViaRow').classList.toggle('hidden', !f.length);     // email or WhatsApp: asked once you follow somebody
+  $('followViaRow').classList.add('hidden');     // email / WhatsApp / notifiche: asked in the seller card (Segui)
 }
 let followTimer, followHits = [];
 async function findSellers() {
@@ -687,7 +693,7 @@ $('step1Close').addEventListener('click', async () => {
 function drawSteps() {
   drawStep1(false);
   const two = !!(registered() || window.step2Open);
-  $('step2Title').classList.toggle('hidden', !two); $('setup').classList.toggle('hidden', !two);
+  $('step2Title').classList.add('hidden'); $('setup').classList.toggle('hidden', !two);     // markets and contacts are in the seller card now: here only Salva
   $('step1Next').classList.toggle('hidden', two);
 }
 $('step1Next').addEventListener('click', () => {

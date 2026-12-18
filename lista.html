@@ -68,29 +68,36 @@
   .nsbtns { display: flex; gap: 8px; margin-top: 8px; } .nsbtns button { flex: 1; margin: 0; padding: 10px; }
   .x.bell { font-size: 17px; }
   .rcvd { display: block; margin: 8px 0 12px; padding: 11px; text-align: center; border: 2px solid #c2410c; border-radius: 12px; color: #c2410c; font-weight: 800; text-decoration: none; }
+  .nsmore { margin-top: 8px; } .nsmore summary { font-size: 13px; color: #6b7280; cursor: pointer; }
+  .nscats { margin-top: 6px; } .nsgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .nsgrid button, .nspicked button, .nssubs button { width: auto; margin: 0; padding: 6px 4px; font-size: 12.5px; font-weight: 700; border-radius: 10px; background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; }
+  .nspicked button.on { background: #c2410c; color: #fff; padding: 6px 12px; } .nssubs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .nssubs button { background: #fff; color: #6d28d9; border-color: #c4b5fd; border-radius: 999px; padding: 5px 10px; }
+  .subtag { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 12px; }
 </style>
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
 <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a><span id="pageTitle">Preferiti</span></h1>
-<p class="step" id="pageSub">Preferiti (v13) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
+<p class="step" id="pageSub">Preferiti (v14) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
 <div id="list"></div>
 <!-- Preferiti: also the saved searches (as in the old Acquisti page), then the orders -->
 <div id="savedBox" class="hidden">
   <h2 style="margin:22px 0 4px">🔎 Ricerche salvate</h2>
-  <p class="step" style="margin:0 0 6px">Le cose che cerchi sempre: ti avvisiamo quando arriva qualcosa di nuovo.</p>
+  <p class="step" style="margin:0 0 6px">Si aggiornano da sole: quando arriva qualcosa di nuovo ti avvisiamo. Per aggiungerne una, cerca nella Home e salvala.</p>
   <div id="savedList"></div>
   <!-- a new search: WHAT (words, category) · WHERE (area) · FROM WHOM (everybody, or the sellers you follow); with a name and the bell -->
-  <button type="button" id="nsOpen" class="nsopen">＋ Nuova ricerca</button>
-  <form id="newSearch" class="nsearch hidden">
+  <button type="button" id="nsOpen" hidden></button>
+  <form id="newSearch" class="nsearch hidden" hidden>
     <label class="nslab">Cosa</label>
-    <div class="nsrow"><input id="nsQ" type="search" placeholder="es. monete, vinili jazz, Tex" autocomplete="off"><select id="nsCat"><option value="">Tutte le categorie</option></select></div>
+    <div class="nsrow"><input id="nsQ" type="search" placeholder="es. monete, vinili jazz, Tex" autocomplete="off"><select id="nsCat" hidden><option value="">Tutte le categorie</option></select></div>
+    <div id="nsCats" class="nscats hidden"></div>     <!-- like the Home: the categories, then the sub-categories of the one you tap -->
+    <details class="nsmore"><summary>Più opzioni (dove, da chi)</summary>     <!-- out of sight unless you want them -->
     <label class="nslab">Dove</label>
     <div class="nschips" id="nsWhere"></div>
     <label class="nslab">Da chi</label>
     <div class="nschips" id="nsWho"></div>
     <label class="nslab">Nome della ricerca</label>
     <input id="nsName" maxlength="60" placeholder="si scrive da solo">
+    </details>
     <label class="nsbell"><input type="checkbox" id="nsBell" checked> 🔔 Avvisami quando arriva qualcosa</label>
     <div class="nsbtns"><button type="button" id="nsTry" class="grey">Prova</button><button type="submit">⭐ Salva</button></div>
   </form>
@@ -279,13 +286,25 @@ document.addEventListener('click', e => {
   const follows = (() => { try { return (JSON.parse(localStorage.getItem('ribello.follow') || '[]') || []).filter(x => x && x.seller); } catch (e) { return []; } })();
   let nsWhere = '', nsWho = [];     // nsWho: [] = everybody; codes of sellers otherwise
   Object.entries(window.RIBELLO_CAT || {}).forEach(([k, v]) => $('nsCat').insertAdjacentHTML('beforeend', '<option value="' + esc(k) + '">' + esc(v[1]) + '</option>'));
-  const autoName = () => [$('nsQ').value.trim() || ($('nsCat').value ? (window.RIBELLO_CAT[$('nsCat').value] || [])[1] : 'Tutto'),
+  let nsSub = '';
+  const drawCats = () => { const k = $('nsCat').value, subs = k && window.ribelloSubList ? ribelloSubList(k).filter(n => n[0] !== '|') : [];
+    $('nsCats').innerHTML = !k ? '<div class="nsgrid">' + Object.entries(window.RIBELLO_CAT || {}).map(([c, v]) => '<button type="button" data-nscat="' + esc(c) + '">' + esc(v[2] || v[1]) + '</button>').join('') + '</div>'
+      : '<div class="nspicked"><button type="button" class="on" data-nscat="">' + esc((window.RIBELLO_CAT[k] || [])[2] || k) + (nsSub ? ' <span class="subtag">' + esc(nsSub) + ' ✕</span>' : '') + '</button></div>' +
+        (!nsSub && subs.length ? '<div class="nssubs">' + subs.map(n => '<button type="button" data-nssub="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : ''); };
+  // tap the box: categories open (and start again from zero)
+  $('nsQ').addEventListener('focus', () => { $('nsCat').value = ''; nsSub = ''; $('nsCats').classList.remove('hidden'); drawCats(); drawNs(); });
+  $('nsCats').addEventListener('mousedown', e => e.preventDefault());
+  $('nsCats').addEventListener('click', e => {
+    const c = e.target.closest('[data-nscat]'); if (c) { if (e.target.closest('.subtag')) { nsSub = ''; } else { $('nsCat').value = c.dataset.nscat; nsSub = ''; } drawCats(); drawNs(); return; }
+    const u = e.target.closest('[data-nssub]'); if (u) { nsSub = u.dataset.nssub; drawCats(); drawNs(); }
+  });
+  const autoName = () => [$('nsQ').value.trim() || (typeof nsSub !== 'undefined' && nsSub) || ($('nsCat').value ? ((window.RIBELLO_CAT[$('nsCat').value] || [])[2] || (window.RIBELLO_CAT[$('nsCat').value] || [])[1]) : 'Tutto'),
     (WHERE.find(w => w[0] === nsWhere) || WHERE[0])[1], nsWho.length ? (nsWho.length === follows.length ? 'chi seguo' : follows.filter(f => nsWho.includes(f.seller)).map(f => f.name.split(' ')[0]).join(', ')) : 'tutti'].join(' · ').replace(/^./, c => c.toUpperCase());
   let nameTouched = false;
   const drawNs = () => {
     $('nsWhere').innerHTML = WHERE.map(w => '<button type="button" data-nsw="' + w[0] + '"' + (w[0] === nsWhere ? ' class="on"' : '') + '>' + w[1] + '</button>').join('');
     $('nsWho').innerHTML = '<button type="button" data-nsp=""' + (!nsWho.length ? ' class="on"' : '') + '>Tutti</button>' +
-      (follows.length ? '<button type="button" data-nsp="*"' + (nsWho.length === follows.length ? ' class="on"' : '') + '>Solo chi seguo</button>' + follows.map(f => '<button type="button" data-nsp="' + esc(f.seller) + '"' + (nsWho.includes(f.seller) && nsWho.length < follows.length ? ' class="on"' : '') + '>' + esc(f.name) + '</button>').join('')
+      (follows.length ? '<button type="button" data-nsp="*"' + (nsWho.length === follows.length ? ' class="on"' : '') + '>Solo chi seguo</button>' + follows.map(f => '<button type="button" data-nsp="' + esc(f.seller) + '"' + (nsWho.includes(f.seller) && nsWho.length < follows.length ? ' class="on"' : '') + '>' + esc(String(f.name).trim().split(/\s+/)[0]) + '</button>').join('')
         : '<span class="step" style="margin:0">Segui dei venditori nel profilo per cercare solo tra loro.</span>');
     if (!nameTouched) $('nsName').value = autoName();
   };
@@ -297,12 +316,12 @@ document.addEventListener('click', e => {
   });
   ['nsQ', 'nsCat'].forEach(id => $(id).addEventListener('input', drawNs));
   $('nsName').addEventListener('input', () => { nameTouched = !!$('nsName').value.trim(); });
-  const nsObj = () => ({ name: $('nsName').value.trim() || autoName(), q: $('nsQ').value.trim(), cat: $('nsCat').value, prov: ((WHERE.find(w => w[0] === nsWhere) || [])[2] || '').split(' ').filter(Boolean).join(','), zona: nsWhere, da: nsWho.slice(), bell: $('nsBell').checked, tipo: 'articoli' });
-  const nsLink = x => 'mappa.html#cerca=' + encodeURIComponent(x.q || '') + (x.tipo && x.tipo !== 'articoli' ? '&tipo=' + x.tipo : '') + (x.cat ? '&cat=' + x.cat : '') + (x.prov ? '&prov=' + x.prov : '') + ((x.da || []).length ? '&da=' + encodeURIComponent(x.da.join(',')) : '');
+  const nsObj = () => ({ name: $('nsName').value.trim() || autoName(), q: $('nsQ').value.trim(), cat: $('nsCat').value, sub: nsSub, prov: ((WHERE.find(w => w[0] === nsWhere) || [])[2] || '').split(' ').filter(Boolean).join(','), zona: nsWhere, da: nsWho.slice(), bell: $('nsBell').checked, tipo: 'articoli' });
+  const nsLink = x => 'mappa.html#cerca=' + encodeURIComponent(x.q || '') + (x.tipo && x.tipo !== 'articoli' ? '&tipo=' + x.tipo : '') + (x.cat ? '&cat=' + x.cat : '') + (x.sub ? '&sub=' + encodeURIComponent(x.sub) : '') + (x.prov ? '&prov=' + x.prov : '') + ((x.da || []).length ? '&da=' + encodeURIComponent(x.da.join(',')) : '');
   $('nsTry').addEventListener('click', () => { location.href = nsLink(nsObj()); });
   $('newSearch').addEventListener('submit', e => { e.preventDefault(); const x = nsObj(); if (!x.q && !x.cat && !x.da.length) { $('nsQ').focus(); return; }
     const l = load(); l.unshift(x); try { localStorage.setItem(KEY, JSON.stringify(l.slice(0, 30))); } catch (err) {}
-    $('newSearch').classList.add('hidden'); $('nsQ').value = ''; $('nsCat').value = ''; nsWhere = ''; nsWho = []; nameTouched = false; draw(); });
+    $('newSearch').classList.add('hidden'); $('nsQ').value = ''; $('nsCat').value = ''; nsSub = ''; $('nsCats').classList.add('hidden'); nsWhere = ''; nsWho = []; nameTouched = false; draw(); });
   window.nsLink = nsLink; draw();
   $('savedList').addEventListener('click', e => { const bb = e.target.closest('[data-sbell]'); if (bb) { const l = load().map(norm); l[bb.dataset.sbell].bell = !l[bb.dataset.sbell].bell; try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (err) {} draw(); return; }
     const b = e.target.closest('[data-sdel]'); if (!b) return; const l = load(); l.splice(Number(b.dataset.sdel), 1); try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (err) {} draw(); });

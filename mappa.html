@@ -240,12 +240,13 @@
   .favrow .favopen { width: auto; margin: 8px 0 0; padding: 6px 14px; border-radius: 999px; font-size: 14px; }
   .favrow .pickup { flex: none; padding: 3px 8px; border-radius: 999px; background: #1f9d55; color: #fff; font-size: 13px; font-weight: 800; }
   .pickbox { margin: 4px 0; padding: 6px 8px; border-radius: 10px; background: #f0fdf4; border: 1px solid #86efac; font-size: 13.5px; }
+  .saveend { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; padding: 10px 12px; border: 2px solid #c2410c; border-radius: 12px; background: #fff7ed; font-weight: 700; } .saveend button { width: auto; margin: 0; padding: 7px 14px; border-radius: 10px; background: #c2410c; color: #fff; border: 0; font-weight: 800; }
 </style>
 </head>
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v96)</p>
+  <p class="step">Mercatini (v97)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -329,6 +330,8 @@
     <div id="searchSellers"></div>
     <div id="searchMarkets"></div>
     <div id="searchItems" class="items"></div>
+    <!-- at the end of the results: «Vuoi salvare questa ricerca?» (it goes into Preferiti › Ricerche salvate) -->
+    <div id="saveEnd" class="saveend" style="display:none"><span>Vuoi salvare questa ricerca?</span><button type="button" id="saveEndBtn">⭐ Salva</button></div>
   </section>
   <section id="calendar" style="display:none">
     <div id="myCal"></div>
@@ -933,7 +936,7 @@ function renderItems(m, query) {
     const links = askLinks(s, m, null);
     // closed: only the heading «Marco Mattia · 31 articoli ▾»; a tap opens the rest (open by itself while searching)
     return '<div class="seller' + (words.length || shownCat ? ' open' : '') + '"><h3 class="shead" data-sopen="1">' + clean(s.name) + ' <span>· ' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') + '</span></h3>' +
-      (s.passion ? 'Esperto di: ' + clean(s.passion) + ' · ' : '') +
+      (s.appraise && s.passion ? 'Esperto di: ' + clean(s.passion) + ' · ' : '') +     // only who said yes to giving an opinion
       '<a href="venditore.html?v=' + encodeURIComponent(s.seller) + '" style="color:#c2410c">Scheda del venditore</a>' +
       (links ? '<div style="margin-top:6px">Scrivi al venditore: ' + links + '</div>' : '') +
       '<div class="sbody"><div class="items">' + shown.map(b =>
@@ -1646,7 +1649,7 @@ async function runSearch(q) {
       (!searchProv || (x.markets || []).some(id => inProv((MARKETS.find(m => m.id === id) || {}).city))));
     document.getElementById('searchSellers').innerHTML = ss.map(x =>
       '<div class="market" data-seller-open="' + clean(x.seller) + '"><strong>' + clean(x.name) + '</strong> · ' + x.items.length +
-      (x.items.length === 1 ? ' articolo' : ' articoli') + (x.passion ? '<br>Esperto di: ' + clean(x.passion) : '') +
+      (x.items.length === 1 ? ' articolo' : ' articoli') + (x.appraise && x.passion ? '<br>Esperto di: ' + clean(x.passion) : '') +
       '<br>' + clean((x.markets || []).map(mname).join(', ')) + '</div>').join('');
     info.textContent = ss.length ? ss.length + (ss.length === 1 ? ' espositore' : ' espositori') : 'nessun espositore trovato';
     return;
@@ -1677,6 +1680,7 @@ async function runSearch(q) {
 let searchTimer = null;
 function drawSaveSearch() {
   const q = document.getElementById('globalSearch').value.trim(), b = document.getElementById('saveSearch');
+  setTimeout(() => { const e = document.getElementById('saveEnd'); if (!e) return; e.style.display = b.style.display; e.querySelector('span').textContent = b.disabled ? '⭐ Salvata nei Preferiti' : 'Vuoi salvare questa ricerca?'; document.getElementById('saveEndBtn').style.display = b.disabled ? 'none' : ''; }, 0);
   let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}
   const has = l.some(x => (typeof x === 'string' ? { q: x, cat: '' } : x).q.toLowerCase() === q.toLowerCase() && (x.cat || '') === searchCat && (x.tipo || 'articoli') === searchTipo);
   b.style.display = q.length > 1 || searchTipo !== 'articoli' ? '' : 'none';
@@ -1705,6 +1709,7 @@ document.getElementById('askGo').addEventListener('click', () => {
   // the alerts are not there yet: say it plainly
   document.getElementById('askMsg').textContent = '📣 Richiesta segnata. Partirà appena gli avvisi della campanella saranno attivi.';
 });
+document.getElementById('saveEndBtn').addEventListener('click', () => document.getElementById('saveSearch').click());
 document.getElementById('saveSearch').addEventListener('click', () => {
   const q = document.getElementById('globalSearch').value.trim(); if (!q && searchTipo === 'articoli') return;
   let l = []; try { l = JSON.parse(localStorage.getItem('ribello.savedSearches')) || []; } catch (e) {}

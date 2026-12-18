@@ -70,14 +70,18 @@
   .limrow input { width: 90px; margin: 0; padding: 8px 10px; font-size: 20px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   .limrow .step { flex-basis: 100%; margin: 0; font-size: 13px; color: #7c5a43; }
   #bTable .nc { width: 28px; text-align: center; padding-left: 2px; padding-right: 2px; }
-  #bTable .who { width: auto; padding-left: 2px; }     /* the name right next to its number */
+  #bTable .who { width: 100%; padding-left: 2px; white-space: nowrap; }     /* the name on one line, next to its number; the rest goes to the right */
+  #bTable thead th { white-space: nowrap; }
+  #bTable tbody td { vertical-align: middle; height: 34px; }
   #bTable .nr { width: 22px; padding-right: 2px; color: #6b7280; }
-  #bTable .pres { width: 96px; text-align: left; }
+  #bTable .pres { width: 84px; text-align: left; padding-right: 4px; }
   #bTable input[type=checkbox] { padding: 0; box-sizing: border-box; flex: none; }
-  #bTable .ticks { display: inline-flex; align-items: flex-end; gap: 8px; white-space: nowrap; flex-wrap: nowrap; }     /* small ticks lined up with the bottom of the big one */
+  #bTable .ticks { display: inline-flex; align-items: flex-end; gap: 6px; white-space: nowrap; flex-wrap: nowrap; }     /* small ticks lined up with the bottom of the big one */
   #bTable .rminis { display: inline-flex; gap: 0; align-items: flex-end; }
-  #bTable .rmini { display: inline-block; text-align: center; width: 12px; line-height: 0; }
-  #bTable .rmini input:disabled { opacity: .3; }
+  #bTable .rmini { display: inline-block; text-align: center; width: 13px; line-height: 0; }
+  #bTable .rmini input { -webkit-appearance: none; appearance: none; border: 1.5px solid #6b7280; border-radius: 3px; background: #fff; }     /* drawn by us: the three look the same, booked or not */
+  #bTable .rmini input:checked { background: #16a34a; border-color: #16a34a; }
+  #bTable .rmini input:disabled { opacity: 1; cursor: default; }     /* the three small boxes all look the same (the ones not booked just can't be ticked) */
   #bTable .rmini small { display: block; font-size: 10px; line-height: 1; color: #6b7280; margin-bottom: 2px; }
   #bTable .rmini input { width: 11px !important; height: 11px; margin: 0; accent-color: #16a34a; }     /* the letter above, the box at the bottom */
   #bTable .presbox { width: 22px; height: 22px; accent-color: #16a34a; margin: 0; }
@@ -125,10 +129,15 @@
   #confBox #bConfPick { border: 0 !important; padding: 0 !important; margin: 8px 0 0 !important; }
   #confHead { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   #confHead .cfarr { margin-left: auto; color: #c2410c; transition: transform .2s; }
-  #confHead.open .cfarr { transform: rotate(180deg); }     /* inside the noleggi frame */
+  #confHead.open .cfarr { transform: rotate(180deg); }
+  #confHead #confNow { margin-left: auto; } #confHead #confNow + .cfarr { margin-left: 4px; }     /* closed: the choice small, on the right */
+  #confHead.open #confNow { display: none; } #confHead.open .cfarr { margin-left: auto; }
+  #bConfPick .savecfg { display: none !important; }     /* no Salva: a tap on Manuale or Automatica saves by itself (the button stays hidden, it does the saving) */     /* open: only Manuale · Automatica · Salva, no «(manuale)» in the title */     /* inside the noleggi frame */
   .stockrow > span { font-weight: 700; flex-basis: 100%; }
   .stockrow label { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 600; }
   .stockrow input { width: 52px; margin: 0; text-align: center; padding: 6px 2px; }
+  .rentsw .stockrow { flex-wrap: wrap; } .rentsw .stockrow label { flex: 1 1 0; flex-direction: column; gap: 3px; font-size: 13px; }     /* Brandine · Relle · Ombrelloni side by side, the number under each */
+  .rentsw .stockrow input { width: 100%; max-width: 70px; font-size: 16px; }
   .stockrow small { flex-basis: 100%; margin: 0; }
   body.norent .stockrow,
   body.norent #bTable .nc.rc, body.norent #bTable .rminis, body.norent .rentcard, body.norent .manual .mrow3 { display: none !important; }
@@ -148,7 +157,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Gestione partecipazioni (v45) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Gestione partecipazioni (v46) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -170,8 +179,8 @@
     </div>
     <h3 class="mksub">Gestione prenotazioni</h3>
     <div class="rentsw noprint">     <!-- one frame: «Offri noleggi?» and, when ticked, «Quanti ne hai?» inside it -->
-    <label class="sw" for="bRent" style="margin:0">Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span><input type="checkbox" id="bRent" checked style="width:auto;margin:0"></label>
-    <div class="stockrow noprint" id="stockRow"><span>Quanti ne hai?</span><label>Brandine <input id="sBrandina" inputmode="numeric" placeholder="∞"></label><label>Relle <input id="sRella" inputmode="numeric" placeholder="∞"></label><label>Ombrelloni <input id="sOmbrellone" inputmode="numeric" placeholder="∞"></label></div>
+    <label class="sw" for="bRent" style="margin:0;display:flex;align-items:center;gap:8px"><span>Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span></span><input type="checkbox" id="bRent" checked style="width:auto;margin:0 0 0 auto;flex:none"></label>     <!-- the tick on the right, clear of the words -->
+    <div class="stockrow noprint" id="stockRow"><span>Disponibilità</span><label>Brandine <input id="sBrandina" inputmode="numeric" placeholder="∞"></label><label>Relle <input id="sRella" inputmode="numeric" placeholder="∞"></label><label>Ombrelloni <input id="sOmbrellone" inputmode="numeric" placeholder="∞"></label></div>
     </div>
     <div class="rentsw noprint" id="confBox">     <!-- one frame: tap the title, it opens with the two choices, and closes after one -->
     <div class="sw" id="confHead" role="button">Conferma richieste di partecipazione <span class="step" id="confNow"></span><span class="cfarr">▾</span></div>
@@ -315,11 +324,11 @@ async function loadBookings() {
   // (the WhatsApp, Presente/Assente/Cancella buttons are gone: only «Conferma» stays, under the name, while waiting)
   $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) =>
     '<tr class="' + b.status + '" data-id="' + b.id + '"><td class="nr">' + (i + 1) + '</td><td class="who"><strong>' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
-      (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') + (b.cancelledBy === 'exhibitor' ? '<br><small>disdetto</small>' : '') +
+      (b.cancelledBy === 'exhibitor' ? ' <small>· disdetto</small>' : '') + (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') +     // «disdetto» on the same line: all rows the same height
       (b.status === 'booked' ? '<br><button class="okbtn noprint" data-s="confirmed">Conferma</button>' : '') + '</td>' +
       '<td class="nc rc">' + num(b, 'brandina') + '</td><td class="nc rc">' + num(b, 'rella') + '</td><td class="nc rc">' + num(b, 'ombrellone') + '</td>' +
       '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
-      '<td class="nc pres">' + (b.status === 'cancelled' ? '' : '<span class="ticks"><input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Presente">' +
+      '<td class="nc pres">' + ('<span class="ticks"' + (b.status === 'cancelled' ? ' style="visibility:hidden"' : '') + '><input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Presente">' +
         // always three small ticks (brandina, rella, ombrellone) almost touching; the ones not booked are faded and can't be ticked
         '<span class="rminis">' + ['brandina', 'rella', 'ombrellone'].map(k => '<span class="rmini"><input type="checkbox" data-rent="' + b.id + '|' + k + '"' + (num(b, k) ? '' : ' disabled') + (rentPaid()[$('bDate').value + '|' + b.id + '|' + k] ? ' checked' : '') + ' aria-label="' + k + '"></span>').join('') + '</span></span>') + '</td></tr>'
   ).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';

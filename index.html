@@ -20,7 +20,7 @@
   .search input { flex: 1; font-size: 17px; padding: 12px; border: 2px solid #c2410c; border-radius: 10px; min-width: 0; }
   .search button { font-size: 17px; padding: 0 16px; border: 0; border-radius: 10px; background: #c2410c; color: #fff; }
   /* row of buttons under the search, sideways like Amazon */
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin: 16px 0 8px; }     /* all on screen, no sideways scroll */
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 6px; margin: 8px 0 8px; row-gap: 3px; }     /* all on screen, no sideways scroll */
   .chips::-webkit-scrollbar { display: none; }
   .chip { flex: 1 1 auto; justify-content: center; display: flex; align-items: center; gap: 6px; padding: 17px 4px; border-radius: 16px; border: 2px solid #c2410c;
           background: #fff; color: #c2410c; text-decoration: none; font-size: 14px; font-weight: 700; }
@@ -108,6 +108,8 @@
   .suggest button { padding: 5px 10px; border-radius: 999px; border: 1px dashed #7c3aed; background: #f5f3ff; color: #5b21b6; font-size: 13px; font-family: inherit; cursor: pointer; }
   #homeCats.collapse .like:not(.on) { display: none; }     /* only the chosen category stays */
   #homeCats.collapse { grid-template-rows: none !important; grid-auto-flow: row !important; }
+  #homeCats.collapse:not(:has(.like.on)), #homeCatsBox:has(#homeCats.collapse:not(:has(.like.on))) { display: none; }     /* «Tutto»: no grid at all, no empty box */
+  #homeCats .like:has(.subtag) { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }     /* the category and its chosen sub-category side by side */
   .wherebox { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 4px 10px 10px; margin-top: 10px; }
   .wherebox.hidden { display: none; }
   .wherebox #whereLabel { color: #15803d !important; }
@@ -120,6 +122,7 @@
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
+  .subtag { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 12.5px; font-weight: 700; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -139,7 +142,7 @@
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v83)</p>
+<p class="step">Home (v84)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -181,9 +184,9 @@
   <!-- on top: Preferiti · Vendi (in the middle) · Ordini; below: Saldi · Mercatini, same shape -->
   <a class="chip" href="lista.html"><b class="tall">Preferiti</b></a>     <!-- the pieces saved with the heart -->
   <a class="chip" href="venditore.html"><b class="tall">Vendi</b></a>
-  <a class="chip" href="venditore.html#ordini"><b class="tall">Ordini</b></a>     <!-- what you sold: what to bring, market day by market day -->
+  <a class="chip" href="venditore.html#ordini"><b class="tall">Ordini</b></a>     <!-- what you sold: what to bring, market day by market day (also inside Vendi) -->
   <span style="flex-basis:100%;height:0"></span>
-  <a class="chip low" id="saldiChip" href="#saldi"><b class="tall">Saldi</b></a>
+  <a class="chip low saldi" id="saldiChip" href="#saldi"><span>SALDI</span></a>     <!-- red shop-window sign, capitals a bit tilted -->
   <a class="chip low" href="mappa.html#mappa"><b class="tall">Mercatini</b></a>
   <a class="chip low" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
 </nav>
@@ -260,7 +263,7 @@ function drawWhere() {
   $('whereBox').classList.toggle('hidden', !show);
   document.querySelector('#homeTabs [data-tipo=mercatini]').classList.toggle('also', art && ready);
   // a category chosen: the grid shrinks to it (its specialties under it); «Tutte le categorie ▾» opens it again
-  const shrink = art && cats.length > 0 && !allCatsOpen;
+  const shrink = art && (cats.length > 0 || homeCat === 'tutto') && !allCatsOpen;     // «Tutto»: the whole grid goes, only «Tutte le categorie ▾» stays
   $('homeCats').classList.toggle('collapse', shrink);
   if (shrink) $('showAllCats').classList.remove('hidden');
 }
@@ -309,7 +312,11 @@ $('homeSuggest').addEventListener('click', e => {
 let homeSubs = [];
 function drawHomeSubs() {
   const on = homeTipo === 'articoli' && homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
-  $('homeSubs').innerHTML = on.filter(k => (window.RIBELLO_SUBS || {})[k]).map(k =>
+  // a sub-category chosen: it goes next to its category (a small tag in the same button), and that list goes away; tap the tag to choose again
+  document.querySelectorAll('#homeCatsBox .like[data-cat]').forEach(b => { const k = b.dataset.cat, ch = homeSubs.filter(x => x.split(':')[0] === k).map(x => x.split(':')[1]);
+    let t = b.querySelector('.subtag'); if (t) t.remove();
+    if (ch.length && on.includes(k)) b.insertAdjacentHTML('beforeend', '<span class="subtag" data-subtag="' + k + '">' + ch.join(', ') + ' ✕</span>'); });
+  $('homeSubs').innerHTML = on.filter(k => (window.RIBELLO_SUBS || {})[k] && !homeSubs.some(x => x.split(':')[0] === k)).map(k =>
     '<div class="subrow">' + '<p class="step" style="margin:10px 0 4px;font-weight:700">' + RIBELLO_CAT[k][2] + ':</p><div style="display:flex;flex-wrap:wrap;gap:6px">' +
     ribelloSubList(k).map(n => n[0] === '|' ? '<span style="width:100%;font-size:12px;color:#6d28d9;margin-top:2px">' + n.slice(1) + '</span>' : ('<button type="button" class="like' + (homeSubs.includes(k + ':' + n) ? ' on' : '') + '" data-sub="' + k + ':' + n + '" style="padding:5px 9px;font-size:13px">' + n + '</button>')).join('') + '</div></div>').join('');
 }
@@ -333,6 +340,8 @@ function drawExpBtn() {
 }
 $('expCatBtn').addEventListener('mousedown', e => e.preventDefault());
 $('expCatBtn').addEventListener('click', () => { expOpen = !expOpen; drawTipo(); });
+$('homeCatsBox').addEventListener('click', e => { const t = e.target.closest('[data-subtag]'); if (!t) return;     // the tag: the sub-category goes, its list comes back
+  e.stopPropagation(); const k = t.dataset.subtag; homeSubs = homeSubs.filter(x => x.split(':')[0] !== k); drawHomeSubs(); drawWhere(); }, true);
 ['homeCatsBox', 'homeAll'].forEach(id => { $(id).addEventListener('mousedown', e => e.preventDefault()); $(id).addEventListener('click', pickCat); });
 // the tab: what you look for
 const HOME_MARKETS = [["bastia", "Car Boot Sale Umbria", "Bastia Umbra"], ["arezzo", "Fiera Antiquaria di Arezzo", "Arezzo"], ["spoleto", "Mercatino delle Briciole", "Spoleto"], ["todi", "Anticamente Todi", "Todi"], ["terni", "Mercatino delle Anticherie", "Terni"], ["orvieto", "Anticamente Orvieto", "Orvieto"], ["passignano", "Mercatino del Pidocchietto", "Passignano sul Trasimeno"], ["bevagna", "Mercatino di Bevagna", "Bevagna"], ["gubbio", "Gubbio Antico", "Gubbio"], ["citta-di-castello", "Retrò", "Città di Castello"], ["cortona", "Ritorno al Passato", "Cortona"], ["trevi", "Mercatino delle Pulci", "Trevi"], ["perugia", "Anticamente Perugia", "Perugia"]];
@@ -390,11 +399,19 @@ function drawTipo() {
   $('catMsg').textContent = '';
   $('q').placeholder = homeTipo === 'mercatini' ? 'Cerca mercatini' : homeTipo === 'espositori' ? 'Cerca nome o soprannome' : 'Cerca articoli'; $('q').classList.remove('red'); qLock();
 }
+// back to the start: no words, no category, no sub-category (also when you come back to the Home with the arrow)
+function resetHomeSearch() {
+  $('q').value = ''; homeCat = null; homeSubs = []; allCatsOpen = false; $('catMsg').textContent = '';
+  document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.remove('on'));
+  if ($('mkPick')) $('mkPick').value = ''; if (homeTipo === 'articoli') $('q').placeholder = HOME_PH[''];
+  drawHomeSubs(); drawWhere(); if (typeof drawHomeSuggest === 'function') drawHomeSuggest();
+}
+window.addEventListener('pageshow', e => { if (e.persisted) { resetHomeSearch(); $('searchMore').classList.add('hidden'); } });
 $('homeTabs').addEventListener('mousedown', e => e.preventDefault());
 $('homeTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tipo]'); if (!b) return;
   // the open tab tapped again: the options close; another tab: they open on that one
-  if (b.dataset.tipo === homeTipo && !$('searchMore').classList.contains('hidden')) { $('searchMore').classList.add('hidden'); $('q').blur(); return; }
+  if (b.dataset.tipo === homeTipo && !$('searchMore').classList.contains('hidden')) { resetHomeSearch(); $('searchMore').classList.add('hidden'); $('q').blur(); return; }     // tapped again: back to the start, nothing remembered
   homeTipo = b.dataset.tipo; $('searchMore').classList.remove('hidden'); drawTipo();     // no keyboard at once on all three tabs: first the choices (categories, place), the keyboard when you tap the box
 });
 ['zoneRow', 'whenRow', 'genreRow'].forEach(id => {
