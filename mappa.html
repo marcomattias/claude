@@ -151,6 +151,8 @@
   .back { background: none; border: 0; color: #c2410c; font-size: 16px; padding: 8px 0; cursor: pointer; text-decoration: underline; }
   .seller { border: 2px solid #c2410c; border-radius: 8px; padding: 12px; margin-top: 8px; }
   .seller h3 { margin: 0 0 4px; }
+  .seller .shead { margin: 0; cursor: pointer; } .seller .shead span { font-weight: 400; color: #555; font-size: 16px; } .seller .shead::after { content: ' ▾'; color: #c2410c; }
+  .seller .sbody { display: none; margin-top: 6px; } .seller.open .sbody { display: block; } .seller.open .shead::after { content: ' ▴'; }
   .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 10px; }
   .item { border: 1px solid #ddd; border-radius: 6px; padding: 8px; font-size: 14px; }
   .item img { width: 100%; height: 150px; object-fit: cover; border-radius: 4px; background: #f3f3f3; }
@@ -208,13 +210,14 @@
   /* text boxes everywhere: a warm, clearer border (title, description, price, box…); the focused one lights up orange */
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
+  .nextlab { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: .4px; }
   .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
 </style>
 </head>
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v92)</p>
+  <p class="step">Mercatini (v93)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -381,7 +384,7 @@
 
   <!-- Market page: exhibitors and their items (buyer's view) -->
   <section id="detail" style="display:none">
-    <button type="button" id="backToList" class="backbox" aria-label="Tutti i mercatini">&larr;</button>
+    <button type="button" id="backToList" class="backbox" aria-label="Tutti i mercatini" style="display:none">&larr;</button>     <!-- the arrow at the top is enough -->
     <div id="detailHead"></div>
     <div id="bookArea"></div>
     <h2 style="margin-top:20px">Espositori</h2>
@@ -402,8 +405,8 @@ const MARKETS = [
     lat: 43.0600006, lng: 12.5459915, exact: true,   // from the Google Maps pin of CAR BOOT SALE Umbria
     rule: { type: 'weekly', weekdays: [6] }, start: '07:00', end: '13:00',
     kind: 'Svuota cantine tra privati', checked: 'ok', source: 'Ribello (organizzatore)', mine: true, skipDates: ['2026-12-26'],
-    note: 'Espositori 10 € per un banco 5×2 m. Info: Daniele 346 043 8402, Marco 347 667 1942.',
-    flyer: 'bastia-volantino.jpg', site: 'https://www.carbootsaleumbria.com', organizer: 'Marco Mattia',
+    note: 'Espositori 10 €, banco minimo 5×2 m.\nInfo:\nDaniele 346 043 8402\nMarco 347 667 1942',
+    flyer: 'bastia-volantino.jpg', organizer: 'Daniele Brufani e Marco Mattia',
     booking: { stand: 10, standLabel: 'Banco 5×2 m', rentals: [
       { id: 'brandina', label: 'Brandina (1×1,5 m)', price: 5 },
       { id: 'rella', label: 'Rella appendiabiti', price: 5 },
@@ -774,15 +777,15 @@ async function openMarket(id) {
   shownMarket = m;
   const w = nextText(m);
   document.getElementById('detailHead').innerHTML =
-    '<div class="nextbar' + (w.open ? ' open' : '') + '">' + (w.n ? (w.open ? 'Aperto adesso · fino alle ' + (m.end || '').replace(':', '.') :
-      'Prossimo: ' + dayLabel(w.n.date) + (m.start ? ', ' + m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '')) : clean(w.text)) + '</div>' +
+    (w.n && !w.open ? '<p class="nextlab">Prossimo</p>' : '') + '<div class="nextbar' + (w.open ? ' open' : '') + '">' + (w.n ? (w.open ? 'Aperto adesso · fino alle ' + (m.end || '').replace(':', '.') :
+      dayLabel(w.n.date) + (m.start ? ' · ' + m.start.replace(':', '.') + (m.end ? '–' + m.end.replace(':', '.') : '') : '')) : clean(w.text)) + '</div>' +
     '<div class="minimap" id="miniMap" title="Tocca per ingrandire la mappa"></div>' +
     '<h2 style="margin:8px 0 4px">' + clean(m.name) + '</h2>' + clean(m.city) + ' · ' + clean(m.place) +
     '<br>' + clean(ruleText(m)) +
-    '<div style="margin-top:6px"><span class="tag">' + clean(m.kind) + '</span>' + (m.stalls ? ' <span class="tag">' + m.stalls + ' banchi</span>' : '') +
+    '<div style="margin-top:6px">' + (m.stalls ? '<span class="tag">' + m.stalls + ' banchi</span>' : '') +
     ' <span class="tag ' + (m.checked === 'ok' ? 'ok">Confermato' : 'check">Da verificare') + '</span></div>' +
     (m.organizer ? '<p style="margin:8px 0 0"><strong>Organizzatore:</strong> ' + clean(m.organizer) + '</p>' : '') +
-    (m.note ? '<div class="note">' + clean(m.note) + '</div>' : '') +
+    (m.note ? '<div class="note" style="white-space:pre-line">' + clean(m.note) + '</div>' : '') +
     (m.site ? '<div><a href="' + clean(m.site) + '" target="_blank" rel="noopener">' + clean(m.site.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>' : '') +
     (m.history ? '<h3 style="margin:14px 0 4px;clear:both">La storia</h3><p style="margin:0">' + clean(m.history) + '</p>' : '') +
     (m.flyer ? '<div style="clear:both;margin-top:10px"><strong>Locandina</strong><br><img class="flyer low" id="flyerThumb" src="' + clean(m.flyer) + '" alt="Locandina: tocca per ingrandire"></div>' : '') +
@@ -867,6 +870,7 @@ function askLinks(s, m, b) {
   return html;
 }
 
+document.addEventListener('click', e => { const h = e.target.closest('[data-sopen]'); if (h) h.parentNode.classList.toggle('open'); });
 // What a buyer sees: no box number, no "sold" button
 function renderItems(m, query) {
   const words = plain(query).split(/\s+/).filter(Boolean);
@@ -877,17 +881,18 @@ function renderItems(m, query) {
     found += shown.length;
     if ((words.length || shownCat) && !shown.length) return '';
     const links = askLinks(s, m, null);
-    return '<div class="seller"><h3>' + clean(s.name) + '</h3>' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') +
-      (s.passion ? ' · Esperto di: ' + clean(s.passion) : '') +
-      ' · <a href="venditore.html?v=' + encodeURIComponent(s.seller) + '" style="color:#c2410c">Scheda del venditore</a>' +
+    // closed: only the heading «Marco Mattia · 31 articoli ▾»; a tap opens the rest (open by itself while searching)
+    return '<div class="seller' + (words.length || shownCat ? ' open' : '') + '"><h3 class="shead" data-sopen="1">' + clean(s.name) + ' <span>· ' + s.items.length + (s.items.length === 1 ? ' articolo' : ' articoli') + '</span></h3>' +
+      (s.passion ? 'Esperto di: ' + clean(s.passion) + ' · ' : '') +
+      '<a href="venditore.html?v=' + encodeURIComponent(s.seller) + '" style="color:#c2410c">Scheda del venditore</a>' +
       (links ? '<div style="margin-top:6px">Scrivi al venditore: ' + links + '</div>' : '') +
-      '<div class="items">' + shown.map(b =>
+      '<div class="sbody"><div class="items">' + shown.map(b =>
         '<div class="item" data-seller="' + clean(s.seller) + '" data-item="' + clean(String(b.id)) + '">' + (safeImg(b.cover) ? '<img src="' + b.cover + '" alt="">' : '<img alt="">') +
         '<strong>' + clean(b.title) + '</strong><br>' + clean(b.author) +
         (b.genre ? '<br><span style="color:#555">' + clean(b.genre) + '</span>' : '') +
         '<br>' + clean(b.condition) + (b.photos > 1 ? ' · ' + b.photos + ' foto' : '') + (b.price != null && b.price !== '' ? ' · <span class="price">' + clean(String(b.price).replace('.', ',')) + ' €</span>' : '') +
         (askLinks(s, m, b) ? '<div style="margin-top:6px">Chiedilo: ' + askLinks(s, m, b) + '</div>' : '') + '</div>'
-      ).join('') + '</div></div>';
+      ).join('') + '</div></div></div>';
   }).join('');
   document.getElementById('itemCount').textContent = words.length || shownCat ? (found ? found + (found === 1 ? ' trovato' : ' trovati') : 'Nessun articolo trovato') : '';
 }
@@ -1820,6 +1825,13 @@ document.getElementById('backToList').addEventListener('click', () => showView(l
 const startHash = location.hash;
 if (startHash === '#segnala') { reportFromOutside = true; openReport(); }
 else if (startHash.startsWith('#cerca')) openSearch(decodeURIComponent(startHash.slice(7)));
+else if (startHash.startsWith('#mercato=')) {     // from Home, «Seleziona mercatino»: that market, already searched
+  const g = k => decodeURIComponent((startHash.slice(1).split('&').find(x => x.startsWith(k + '=')) || '').slice(k.length + 1));
+  openMarket(g('mercato')); let n = 0;
+  const apply = () => { const box = document.getElementById('itemSearch'); if (!box) { if (++n < 40) setTimeout(apply, 150); return; }
+    const c = g('cat') && document.querySelector('#sellers .chip[data-cat="' + g('cat') + '"]'); if (c) c.click();
+    if (g('cerca')) { box.value = g('cerca'); box.dispatchEvent(new Event('input')); } };
+  apply(); }
 else showView('map');
 decorateCalendar();
 // the Organizzatore button only on phones where the organizer key was entered once

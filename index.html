@@ -89,6 +89,7 @@
   .expit span { float: right; color: #1d4ed8; font-size: 13px; } .expit.off { opacity: .75; } .expit.off span { color: #6b7280; }
   .admino { align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: 4px; border: 2px solid #c2410c; border-radius: 8px; color: #c2410c; font-weight: 800; font-size: 16px; text-decoration: none; vertical-align: middle; }
   #q.red::placeholder { color: #dc2626; font-weight: 700; }     /* «Prima scegli la categoria» */
+  .mkpick { width: 100%; margin: 6px 0 0; padding: 8px 10px; font-size: 16px; border: 2px solid #9ca3af; border-radius: 10px; background: #fff; }
   .zonerow .like { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }     /* your town · Perugia · Umbria · Altro… on one line */
   .msgn { display: inline-block; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
   .msgn.hidden { display: none; }
@@ -137,7 +138,7 @@
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v80)</p>
+<p class="step">Home (v81)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -165,6 +166,7 @@
     <div id="zoneRow" class="zonerow" style="display:flex;flex-wrap:nowrap;gap:5px;margin:10px 0 0">     <!-- Perugia · Umbria · Altro… -->
       <!-- filled from where you are: your province, the ones near, the whole region, everywhere -->
     </div>
+    <select id="mkPick" class="mkpick"><option value="">oppure seleziona un mercatino…</option></select>     <!-- one market only: search right inside it -->
     <div id="whenRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0">
       <button type="button" class="like on" data-quando="">Sempre</button><button type="button" class="like" data-quando="weekend">Questo weekend</button><button type="button" class="like" data-quando="30">Prossimi 30 giorni</button>
     </div>
@@ -328,6 +330,8 @@ $('expCatBtn').addEventListener('mousedown', e => e.preventDefault());
 $('expCatBtn').addEventListener('click', () => { expOpen = !expOpen; drawTipo(); });
 ['homeCatsBox', 'homeAll'].forEach(id => { $(id).addEventListener('mousedown', e => e.preventDefault()); $(id).addEventListener('click', pickCat); });
 // the tab: what you look for
+const HOME_MARKETS = [["bastia", "Car Boot Sale Umbria", "Bastia Umbra"], ["arezzo", "Fiera Antiquaria di Arezzo", "Arezzo"], ["spoleto", "Mercatino delle Briciole", "Spoleto"], ["todi", "Anticamente Todi", "Todi"], ["terni", "Mercatino delle Anticherie", "Terni"], ["orvieto", "Anticamente Orvieto", "Orvieto"], ["passignano", "Mercatino del Pidocchietto", "Passignano sul Trasimeno"], ["bevagna", "Mercatino di Bevagna", "Bevagna"], ["gubbio", "Gubbio Antico", "Gubbio"], ["citta-di-castello", "Retrò", "Città di Castello"], ["cortona", "Ritorno al Passato", "Cortona"], ["trevi", "Mercatino delle Pulci", "Trevi"], ["perugia", "Anticamente Perugia", "Perugia"]];
+$('mkPick').innerHTML += HOME_MARKETS.map(([id, n, c]) => '<option value="' + id + '">' + n + ' · ' + c + '</option>').join('');
 let expOpen = false, homeTipo = 'articoli', homeProv = '', homeWhen = '', homeGenre = '', zoneTouched = false; qLock();     // at start: Articoli, no category yet
 // zones from where you are (Il mio Ribello: province, or the town of «Da dove»); without it Perugia, Terni, Arezzo
 const PROVS = { PG: ['Perugia', 'Umbria', ['TR', 'AR', 'SI']], TR: ['Terni', 'Umbria', ['PG', 'VT', 'RI']], AR: ['Arezzo', 'Toscana', ['PG', 'SI', 'FI']],
@@ -417,6 +421,7 @@ $('searchForm').addEventListener('submit', e => {
   if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
   if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : ''); return; }
   if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // articles: first the category
+  if ($('mkPick').value) { location.href = 'mappa.html#mercato=' + $('mkPick').value + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + '&cerca=' + q; return; }     // one market chosen
   location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '') + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '');
 });
 // arrived from an invite (?da=shop code&n=Name): remember who, and follow them

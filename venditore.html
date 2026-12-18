@@ -55,8 +55,8 @@
   .shoot-view { position: relative; margin-top: 8px; }
   .shoot-view video { width: 100%; max-height: 60vh; object-fit: cover; border-radius: 8px; background: #000; display: block; }
   .condsel { display: none; }
-  .condchips { display: flex; flex-wrap: nowrap; gap: 5px; margin: 18px 0 20px; padding: 7px; border: 2px solid #c9946f; border-radius: 999px; background: #fff; }     /* a thin frame behind the four */
-  .condchips button { margin: 0; width: auto; flex: 1; padding: 6px 2px; font-size: 13.5px; font-weight: 700; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; white-space: nowrap; }     /* round, stile Banco */
+  .condchips { display: flex; flex-wrap: nowrap; gap: 4px; margin: 12px 0 14px; padding: 5px; border: 2px solid #c9946f; border-radius: 999px; background: #fff; }     /* a thin frame behind the four */
+  .condchips button { margin: 0; width: auto; flex: 1 1 auto; min-width: 0; padding: 6px 4px; font-size: 13px; letter-spacing: -.2px; font-weight: 700; border-radius: 999px; background: #fff; color: #c2410c; border: 1.5px solid #c2410c; white-space: nowrap; }     /* round, stile Banco */
   .condchips button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
   .pricebox { border: 2px solid #c9946f; border-radius: 14px; padding: 8px 8px 4px; margin: 0 0 12px; background: #fdf0e4; }     /* how you sell it + the price: their own box */
   .pricebox .salerow { margin-top: 0; }
@@ -242,10 +242,11 @@
   #startRow:has(+ #addGroup.phase2) #addButton::after { display: none; } #startRow:has(+ #addGroup.phase2) #addButton { border-radius: 0 0 12px 12px !important; }     /* next phase: a box of its own, not hanging from Aggiungi */     /* the choices are done: only their line stays, no box */
   #addGroup.phase2 #addStage { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin-top: 8px; }
   #addGroup.phase2 .sum { padding: 4px 2px 0; }
-  #addStage > .screen { padding: 0 12px 12px; box-sizing: border-box; }     /* some air from the side lines */
+  #addStage > .screen { padding: 0 9px 10px; box-sizing: border-box; }     /* some air from the side lines */
   body.inlineadd #addStage p.step:has(.bookLabel) { display: none; }     /* box and piece: already written on top */
   body.inlineadd #endButton1, body.inlineadd #backTop { display: none; }
-  body.waitphotos #objForm { display: none; }     /* one page: no «Ho finito», the next part follows below */
+  body.waitphotos #objForm { display: none; }
+  body.inlineadd #addStage .boxlot2, body.inlineadd #addStage .newnums { display: none !important; }     /* box and lot: already chosen on top */     /* one page: no «Ho finito», the next part follows below */
   .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
   .addgroup .otile { border-width: 1px; }
   .addbtn.small { flex: 1; padding: 14px 6px; font-size: 18px; margin-top: 8px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }   /* same shape as "Aggiungi", colours inverted */
@@ -415,7 +416,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v252)</p>
+  <p class="step">Vendite (v255)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -586,7 +587,7 @@
     <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
     <!-- a draft stays in your inventory, not for sale, until you finish it. «stile Banco» buttons -->
     <div class="btnrow" style="gap:8px"><button type="button" class="banco" id="objDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="objDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div>
-    <button type="button" class="link hidden" id="boxDone" style="display:block;margin:6px auto;font-weight:700">📦 Scatola completata</button>     <!-- the box is full: the next pieces start with no box -->
+    <button type="button" class="link hidden" id="boxDone" style="display:block;margin:6px auto;font-weight:700">Scatola completata</button>     <!-- the box is full: the next pieces start with no box -->
     </div>
   </section>
 
@@ -1259,7 +1260,7 @@ function drawKindPick() {
   box.innerHTML = '<div class="kpd">' +
       row('Box', 'Scatola del tuo magazzino', 'kpBox', 'nr.', addPick.box, true) + row('Lot', 'Lotto', 'kpLot', 'nome o nr.', addPick.lot, false) +
       dl('dlBox', prev('box')) + dl('dlLot', prev('lot')) +
-      '<p class="step" style="margin:0 0 6px;font-size:13px;line-height:1.3">Potrai dare un prezzo all\'intera scatola o all\'intero lotto (es. sgombero garage Rossi).</p>' +
+      '<p class="step" style="margin:0 0 6px;font-size:13px;line-height:1.3">Utile a ritrovare i tuoi oggetti o a dare un prezzo all\'intera scatola o all\'intero lotto (es. sgombero garage Rossi).</p>' +
     '</div>' +
     '<div style="display:flex;justify-content:flex-end"><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px">Avanti</button></div>';
 }
@@ -1461,11 +1462,11 @@ document.querySelectorAll('select.condsel').forEach(sel => {
     // the camera is already open above (big and small objects): take the photo there; otherwise the phone camera
     // the defect photo is the 6th: also after the 5 normal ones (the camera comes back for it)
     if ($('objForm').closest('#screenCover') && camStep === 'full') {     // the camera opens right here, under the button (the one above closes)
+      // a second tap closes it, a third opens it again
+      if ($('defectPlace') && !$('defectPlace').classList.contains('hidden') && camStream) { closeCamera(); defectNext = false; $('defectPlace').classList.add('hidden'); return; }
       defectNext = true; closeCamera();
       let place = $('defectPlace'); if (!place) { place = document.createElement('div'); place.id = 'defectPlace'; }
       hint.after(place); place.classList.remove('hidden');
-      place.innerHTML = '<div class="defshape">' + [['0.75', 'Verticale'], ['1', 'Quadrata'], ['1.333', 'Orizzontale']].map(([v, n]) => '<button type="button" data-defshape="' + v + '"' + (shotShape() === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>';
-      place.onclick = e => { const b = e.target.closest('[data-defshape]'); if (!b) return; try { localStorage.setItem('ribello.shotShape', b.dataset.defshape); } catch (err) {} place.querySelectorAll('[data-defshape]').forEach(x => x.classList.toggle('on', x === b)); try { drawDiscFmt(); } catch (err) {} };
       openCamera('defectPlace', 'full');
     }
     else { defectNext = true; $('objPhotos').click(); }
@@ -1543,7 +1544,8 @@ function drawDiscFmt() {
   const small = disc && discFmt() === 'cassetta', wide = false;   // the view has the shape of the frame (square for vinyl), as big as the screen
   const va = wide ? cam : a, fill = 0.985;   // every format: the view has the shape of the frame, the frame at its edges   // the red frame right at the edges of the view: what you see is what is saved
   // as big as possible: the whole width of the screen, edge to edge
-  const W0 = document.documentElement.clientWidth || ($('shoot').getBoundingClientRect().width + 32);
+  const inDefect = $('shoot').parentNode && $('shoot').parentNode.id === 'defectPlace';     // under «Fai la foto al difetto»: as wide as its place, a bit smaller
+  const W0 = inDefect ? $('defectPlace').clientWidth : document.documentElement.clientWidth || ($('shoot').getBoundingClientRect().width + 32);
   let w = W0, h = w / va;
   // as tall as the room between the buttons above and the round shutter below (fixed, 108 px from the bottom)
   const topY = box.getBoundingClientRect().top + (window.scrollY || 0);
@@ -1560,7 +1562,7 @@ function drawDiscFmt() {
   if (disc && discFmt() === 'cd') { const side = Math.min(W0, maxH) * 0.88; w = side; h = w / va; }
   box.style.width = Math.round(w) + 'px'; box.style.height = Math.round(h) + 'px';
   v.style.width = Math.round(w) + 'px'; v.style.height = Math.round(h) + 'px';     // iPhone: pixels, not 100%
-  box.style.marginLeft = Math.round((W0 - w) / 2 - ($('shoot').getBoundingClientRect().left || 16)) + 'px';
+  box.style.marginLeft = inDefect ? Math.round((W0 - w) / 2) + 'px' : Math.round((W0 - w) / 2 - ($('shoot').getBoundingClientRect().left || 16)) + 'px';
   box.style.borderRadius = w >= W0 - 1 ? '0' : '8px';
   let gw = w * fill, gh = gw / a;
   if (gh > h * fill) { gh = h * fill; gw = gh * a; }
@@ -3308,8 +3310,8 @@ function drawSale(k) {
   if (dated && !st.u) st.u = inDays(7);
   const multi = k !== 'edit' && (session.mode === 'many' || session.mode === 'single');     // big objects can be part of a lot too
   const forBox = multi && (saleFor[k] === 'scatola' || saleFor[k] === 'lotto'), isLot = saleFor[k] === 'lotto', bx = isLot ? lotOf(k) : boxOf(k), lotWord = isLot ? 'del lotto' : 'della scatola';
-  box.innerHTML = (k === 'edit' && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px">' + boxSaleNote(k) + '</p>' : '') + (multi ? [['scatola', 'la scatola', 'boxOf'], ['lotto', 'il lotto', 'lotOf']].filter(x => { try { return (x[2] === 'boxOf' ? boxOf : lotOf)(k); } catch (e) { return false; } }).map(([v, n]) =>     // the article has its price; a box or lot price only if asked
-      '<div class="forask"><span>Vuoi fare un prezzo per ' + n + '?</span><button type="button" data-salefor="' + v + '"' + (saleFor[k] === v ? ' class="on"' : '') + '>Sì</button><button type="button" data-salefor="pezzo"' + (saleFor[k] !== v ? ' class="on"' : '') + '>No</button></div>').join('') +
+  box.innerHTML = (k === 'edit' && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px">' + boxSaleNote(k) + '</p>' : '') + (multi ? [['scatola', 'alla scatola', 'boxOf'], ['lotto', 'al lotto', 'lotOf']].filter(x => { try { return (x[2] === 'boxOf' ? boxOf : lotOf)(k); } catch (e) { return false; } }).map(([v, n]) =>     // the article has its price; a box or lot price only if asked
+      '<div class="forask"><span>Vuoi dare un prezzo ' + n + '?</span><button type="button" data-salefor="' + v + '"' + (saleFor[k] === v ? ' class="on"' : '') + '>Sì</button><button type="button" data-salefor="pezzo"' + (saleFor[k] !== v ? ' class="on"' : '') + '>No</button></div>').join('') +
       (!forBox && boxSaleNote(k) ? '<p class="step" style="margin:0 0 6px;text-align:center">' + boxSaleNote(k) + ' Questo pezzo ha anche il suo prezzo.</p>' : '') +
       (forBox ? '<p class="step" style="margin:0 0 6px;text-align:center">' + (bx ? 'Vale per tutto ' + (isLot ? 'il contenuto del lotto ' : 'il contenuto della scatola ') + esc(bx) + ': i pezzi si vendono insieme.' : 'Scrivi qui sotto il numero ' + lotWord + '.') + '</p>' : '') : '') +
     '<div class="chips">' + SALE.map(([v, n]) => '<button type="button" data-salet="' + v + '"' + (st.t === v ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
@@ -4070,7 +4072,7 @@ function dimsSplit(text) {      // "80 per 50 per 1 metro e 20" -> ["80", "50", 
   return plain(text).split(/\s*(?:\bper\b|\bx\b|×|\*|,|;|\bpoi\b)\s*/).filter(x => x.trim());
 }
 $('dictate').addEventListener('click', () => {
-  if (dimsRec) { try { dimsRec.stop(); } catch (e) {} return; }     // second tap: stop
+  if (dimsRec) { dimsRec._userStop && dimsRec._userStop(); try { dimsRec.stop(); } catch (e) {} return; }     // second tap: stop
   if (!Rec) { $('dictateMsg').textContent = 'Questo telefono non ascolta la voce qui: scrivi le misure nelle caselle.'; return; }
   const steps = [['objW', 'Larghezza'], ['objD', 'Profondità'], ['objH', 'Altezza']];
   const next = () => steps.find(([id]) => !$(id).value);
@@ -4078,15 +4080,20 @@ $('dictate').addEventListener('click', () => {
   // the camera keeps the microphone busy: off now (no waiting, or the tap is lost), back on at the end
   const camWas = camStream && camStep === 'full';
   if (camWas) { $('coverCam').style.minHeight = $('coverCam').offsetHeight + 'px'; keepInPlace($('dictate'), closeCamera); }     // the empty place of the camera stays: nothing moves
-  const r = new Rec(); dimsRec = r;
+  const r = new Rec(); dimsRec = r; r._userStop = () => { userStop = true; };
   // iPhone: in continuous mode the result is often never marked «final» until the end, so interim results are read too:
   // a result is taken 1 second after it stops changing (or at once when final)
   r.lang = 'it-IT'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
   let asked = '';
-  const ask = () => { const n = next(); $('dictateMsg').innerHTML = n ? '🎤 <b>' + n[1] + '?</b> (in centimetri)' : ''; steps.forEach(([id]) => $(id).classList.toggle('listen', !!n && n[0] === id));
-    if (n && asked !== n[0]) { asked = n[0]; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(n[1] + '?'); u.lang = 'it-IT'; speechSynthesis.speak(u); } catch (e) {} } };     // the question is also said aloud
+  const ask = () => { const n = next(); $('dictateMsg').innerHTML = n ? '🎤 <b style="font-size:22px;color:#c2410c">' + n[1] + '?</b> (in centimetri)' : ''; steps.forEach(([id]) => $(id).classList.toggle('listen', !!n && n[0] === id));
+    if (n && asked !== n[0]) { asked = n[0]; speak(n[1] + '?'); } };
+  // the question said aloud: while the phone speaks, what the microphone hears is ignored (its own voice);
+  // on iPhone the speaking can stop the microphone: then it starts again by itself (see onend)
+  let speaking = false, userStop = false, restarts = 0;
+  const speak = t => { try { speaking = true; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT';
+    u.onend = u.onerror = () => setTimeout(() => { speaking = false; }, 250); speechSynthesis.speak(u); setTimeout(() => { speaking = false; }, 2500); } catch (e) { speaking = false; } };
   let idle;
-  const wait = () => { clearTimeout(idle); idle = setTimeout(() => { try { r.stop(); } catch (e) {} }, 12000); };     // 12 s of silence: stop
+  const wait = () => { clearTimeout(idle); idle = setTimeout(() => { userStop = true; try { r.stop(); } catch (e) {} }, 12000); };     // 12 s of silence: stop
   let failed = '', heard = '';
   const done = new Set(), pending = {}, settle = {};
   const take = i => {
@@ -4099,6 +4106,7 @@ $('dictate').addEventListener('click', () => {
     if (!next()) { try { r.stop(); } catch (e) {} }
   };
   r.onresult = e => {
+    if (speaking) return;     // its own question, not an answer
     for (let i = e.resultIndex; i < e.results.length; i++) {
       if (done.has(i)) continue;
       pending[i] = [...e.results[i]].map(a => a.transcript); heard = pending[i][0] || heard;
@@ -4111,6 +4119,8 @@ $('dictate').addEventListener('click', () => {
   r.onstart = () => ask();
   r.onerror = e => { failed = e.error === 'service-not-allowed' ? 'dict' : e.error === 'not-allowed' ? 'mic' : e.error === 'audio-capture' ? 'busy' : e.error === 'no-speech' ? 'quiet' : e.error === 'network' ? 'net' : e.error === 'aborted' ? failed : 'err:' + e.error; };
   r.onend = () => {
+    // stopped by the phone's own voice, with measures still missing: listen again by itself (a few times at most)
+    if (!userStop && next() && restarts < 6 && !/^(mic|dict|busy)$/.test(failed)) { restarts++; try { setTimeout(() => { try { r.start(); } catch (e) { userStop = true; r.onend(); } }, speaking ? 900 : 150); return; } catch (e) {} }
     clearTimeout(idle); dimsRec = null;
     $('dictate').textContent = '🎤 Chiedimi';
     steps.forEach(([id]) => $(id).classList.remove('listen'));

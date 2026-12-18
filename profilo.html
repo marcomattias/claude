@@ -70,7 +70,7 @@
 </head>
 <body>
 <h1 style="font-size:28px;display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Il mio Ribello</h1>
-<p class="step">Il mio Ribello (v46)</p>
+<p class="step">Il mio Ribello (v47)</p>
 <!-- the community rule, in sight on the profile -->
 <p class="rules" style="margin:6px 0 12px;padding:10px 12px;border:2px solid #7c3aed;background:#f5f3ff;border-radius:8px;font-size:15px;line-height:1.4">Su Ribello ci si tratta con rispetto,<br>onestà, puntualità e cortesia.<br>Chi si comporta in modo scorretto perde in reputazione e può essere sospeso.</p>
 
@@ -170,17 +170,19 @@
   <div id="followFound"></div>
   <div id="followViaRow" style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="step" style="margin:0;flex:none">Preferisci</span>
     <div class="likes" id="followVia" style="display:flex;gap:6px;flex:1"><button type="button" class="like" data-via="email" style="flex:1">Email</button><button type="button" class="like" data-via="whatsapp" style="flex:1">WhatsApp</button></div><span class="step" style="margin:0;flex:none">?</span></div>
-  <label class="flabel sw" for="pExpert" style="margin-top:14px">Hai una passione o una competenza?
-    <input type="checkbox" id="pExpert" class="ios"></label>
+  <label class="flabel" for="likeBox" style="margin-top:14px">Quali sono le tue passioni?</label>
+  <input type="checkbox" id="pExpert" class="hidden" checked>     <!-- always yes: the question is just «which ones» -->
   <div id="expertBox">     <!-- open only with «sì»: the categories, then whether you'd give opinions -->
   <button type="button" class="finput" id="likeBox" style="text-align:left;margin-top:6px;background:#fff;cursor:pointer;color:#9ca3af">Tocca per scegliere le categorie</button>
   <div id="likes" class="hidden" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(7, auto);grid-auto-flow:column;gap:6px;margin-top:8px"></div>
   <div id="subs" class="hidden"></div>     <!-- the sub-categories of the chosen categories (monete, francobolli…) -->
   <input class="finput hidden" id="likeOther" maxlength="120" placeholder="Scrivi cosa: es. libri gialli, radio d'epoca" style="margin-top:6px">
   <input class="hidden" id="pPassion">     <!-- no longer asked: filled from the interests when you give opinions -->
-  <label class="flabel sw" for="pAppraise" id="appraiseRow">Daresti pareri su questi argomenti?
-    <input type="checkbox" id="pAppraise" class="ios"></label>
   </div>
+  <!-- competence is not passion: asked apart, and only this is shown to the others («Esperto di») -->
+  <label class="flabel sw" for="pAppraise" id="appraiseRow" style="margin-top:14px">Daresti un parere dove sei esperto?
+    <input type="checkbox" id="pAppraise" class="ios"></label>
+  <div id="expBox" class="hidden"><p class="step" style="margin:4px 0 6px">Scegli dove sei esperto:</p><div id="expCats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"></div></div>
   <div class="hidden">     <!-- not asked any more: distance and place come from your town (searches go further in Acquisti); new markets: on by default, switch in Acquisti -->
   <strong style="display:block;margin-top:14px">Quanto lontano?</strong>
   <div class="likes" id="kms" style="display:flex;flex-wrap:nowrap;gap:6px">     <!-- all on one line -->
@@ -455,7 +457,8 @@ function drawSellerBits() {
 }
 function drawAppraise() {}
 // what you are expert in = the categories chosen in «Hai una passione o una competenza?» (used by «Esperti in» in the exhibitors search)
-const interestNames = () => !$('pExpert').checked ? '' : liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat(mySubs().filter(x => liked().includes(x.split(':')[0])).map(x => x.split(':')[1])).concat(Object.entries(mySubOther()).filter(([k, v]) => liked().includes(k) && v.trim()).map(([k, v]) => v.trim())).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
+const interestNames = () => !$('pAppraise').checked ? '' : expertIn().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).join(', ');     // «Esperto di»: only the competence
+const passionNames = () => !$('pExpert').checked ? '' : liked().map(k => RIBELLO_CAT[k] ? RIBELLO_CAT[k][1] : k).concat(mySubs().filter(x => liked().includes(x.split(':')[0])).map(x => x.split(':')[1])).concat(Object.entries(mySubOther()).filter(([k, v]) => liked().includes(k) && v.trim()).map(([k, v]) => v.trim())).concat($('likeOther').value.trim() ? [$('likeOther').value.trim()] : []).join(', ');
 $('pSeller').addEventListener('change', drawSellerBits); $('pKind').addEventListener('change', drawSellerBits);
 $('pPassion').addEventListener('input', drawAppraise);
 drawSellerBits(); drawAppraise();
@@ -686,7 +689,18 @@ $('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.pre
 // tapping the box opens/closes the categories; the «Altro» box closes with them (what you wrote stays, and shows in the box)
 // «Hai una passione o una competenza?»: yes opens the categories; no hides them (and nothing is shown to the others)
 $('pExpert').checked = (() => { try { const v = localStorage.getItem('ribello.expert'); return v ? v === '1' : liked().length > 0; } catch (e) { return false; } })();
-const drawExpert = () => { $('expertBox').classList.toggle('hidden', !$('pExpert').checked); if (!$('pExpert').checked) $('pAppraise').checked = false; };
+$('pExpert').checked = true;
+const drawExpert = () => { $('expertBox').classList.remove('hidden'); };
+// «Daresti un parere dove sei esperto?»: yes opens the categories of competence
+const expertIn = () => { try { return JSON.parse(localStorage.getItem('ribello.expertIn') || '[]'); } catch (e) { return []; } };
+function drawExpCats() {
+  $('expBox').classList.toggle('hidden', !$('pAppraise').checked);
+  const on = expertIn();
+  $('expCats').innerHTML = ['libri','dischi','film','fumetti','videogiochi','fotografia','artigianato','antiquariato','collezionismo','casa','cucina','elettrodomestici','giochi','animali','abbigliamento','elettronica','hobby','motori','sport','gioielli','altro'].filter(k => RIBELLO_CAT[k]).map(k => '<button type="button" class="like' + (on.includes(k) ? ' on' : '') + '" data-ex="' + k + '" style="padding:6px 4px;font-size:13px">' + RIBELLO_CAT[k][2] + '</button>').join('');
+}
+$('expCats').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; const l = expertIn(), k = b.dataset.ex, i = l.indexOf(k); if (i < 0) l.push(k); else l.splice(i, 1); setPref('ribello.expertIn', JSON.stringify(l)); drawExpCats(); });
+$('pAppraise').addEventListener('change', drawExpCats);
+setTimeout(drawExpCats, 0);
 $('pExpert').addEventListener('change', () => { setPref('ribello.expert', $('pExpert').checked ? '1' : '0'); drawExpert(); });
 drawExpert();
 $('likeBox').addEventListener('click', () => {
