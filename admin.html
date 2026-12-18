@@ -162,11 +162,17 @@
   #bTable td.lt { padding-right: 12px; }     /* the green dot a bit to the left */
   #bTable .ticks { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; } #bTable .rminis { align-items: center !important; } #bTable .xbox { accent-color: #2563eb; }
   #bTable tbody td { height: 26px !important; padding-top: 2px !important; padding-bottom: 2px !important; } #bTable .presbox { width: 20px; height: 20px; }     /* thinner rows */
+  #bTable .rminis { display: none !important; } #bTable .pres { width: 56px !important; }     /* no three small boxes: just the two squares */
+  #peopleBox { display: block; } #peopleHead { display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; } #peopleHead .step { margin: 0 0 0 auto; font-size: 13px; font-weight: 400; } #peopleHead .cfarr { margin-left: 4px; }     /* title on one line, the list opens under it */
+  #peopleBox:not(:has(#peopleBody[style*="none"])) #peopleNow { display: none !important; }     /* «(N espositori · N visitatori)» only when closed: the summary */
+  #peopleBox:not(:has(#peopleBody[style*="none"])) #peopleHead .cfarr { margin-left: auto; }     /* open: the arrow stays on the right */
+  .pcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pcolh { font-weight: 800; color: #c2410c; font-size: 14px; padding-bottom: 4px; border-bottom: 2px solid #fed7aa; }
+  #peopleList label.prow { display: flex; align-items: center; justify-content: flex-start; gap: 6px; padding: 5px 0; font-size: 14px; font-weight: 400; cursor: pointer; } #peopleList label.prow input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: #c2410c; }
 </style>
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Gestione partecipazioni (v47) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Gestione partecipazioni (v48) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -187,6 +193,14 @@
       <div id="nkList"></div>
     </div>
     <h3 class="mksub">Gestione prenotazioni</h3>
+    <!-- Elenco iscritti: on top -->
+  <section id="peopleBox" class="rentsw noprint" style="margin:0 0 12px">
+    <div class="sw" id="peopleHead" role="button">👥 Elenco iscritti <span class="step" id="peopleNow"></span><span class="cfarr">▾</span></div>
+    <div id="peopleBody" style="display:none">
+      <div class="confpick" id="peopleTabs" style="display:none"><button type="button" data-pt="espositori" class="on">Espositori</button><button type="button" data-pt="visitatori">Visitatori</button></div>
+      <div id="peopleList"></div>
+    </div>
+  </section>
     <div class="rentsw rentbox noprint">     <!-- one frame: «Offri noleggi?» and, when ticked, «Quanti ne hai?» inside it -->
     <label class="sw" for="bRent" style="margin:0;display:flex;align-items:center;gap:8px"><span style="white-space:nowrap">Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span></span><input type="checkbox" id="bRent" checked style="width:auto;margin:0 0 0 auto;flex:none"></label>     <!-- the tick on the right, clear of the words -->
     <div class="stockrow noprint" id="stockRow"><span>Disponibilità</span><label>Brandine <input id="sBrandina" inputmode="numeric" placeholder="∞"></label><label>Relle <input id="sRella" inputmode="numeric" placeholder="∞"></label><label>Ombrelloni <input id="sOmbrellone" inputmode="numeric" placeholder="∞"></label></div>
@@ -230,13 +244,6 @@
     <div id="newsList"></div>
   </section>
   <!-- who the message goes to: exhibitors and visitors, tap the title to open -->
-  <section id="peopleBox" class="rentsw noprint" style="margin-top:12px">
-    <div class="sw" id="peopleHead" role="button">👥 Elenco iscritti <span class="step" id="peopleNow"></span><span class="cfarr">▾</span></div>
-    <div id="peopleBody" style="display:none">
-      <div class="confpick" id="peopleTabs" style="flex-direction:row;margin:8px 0 0"><button type="button" data-pt="espositori" class="on">Espositori</button><button type="button" data-pt="visitatori">Visitatori</button></div>
-      <div id="peopleList"></div>
-    </div>
-  </section>
   <div class="noprint">
   <div hidden>     <!-- no checking by hand: with 3 confirmations from local people a place goes on the map by itself -->
   <h2 style="margin-top:28px">Segnalazioni da controllare (<span id="nPending">0</span>)</h2>
@@ -537,20 +544,20 @@ if (key) load();
 })();
 
 // the list of subscribers, split into exhibitors (who sell) and visitors (everybody else)
-let PEOPLE = [], peopleTab = 'espositori';
+let PEOPLE = [], peopleTab = 'espositori', peopleSel = new Set();     // peopleSel: the ones ticked (to write to them)
 function drawPeople() {
   const isSeller = a => !!((a.profile && a.profile.seller) || a.seller);
   const exp = PEOPLE.filter(isSeller), vis = PEOPLE.filter(a => !isSeller(a));
   $('peopleNow').textContent = '(' + exp.length + ' espositori · ' + vis.length + ' visitatori)';
   $('peopleTabs').querySelectorAll('[data-pt]').forEach(b => { b.classList.toggle('on', b.dataset.pt === peopleTab); b.textContent = (b.dataset.pt === 'espositori' ? 'Espositori ' + exp.length : 'Visitatori ' + vis.length); });
   const name = a => a.profile ? ((a.profile.last || '') + ' ' + (a.profile.first || '')).trim() || a.email : a.email;
-  const list = (peopleTab === 'espositori' ? exp : vis).slice().sort((x, y) => name(x).localeCompare(name(y), 'it', { sensitivity: 'base' }));
-  $('peopleList').innerHTML = list.length ? list.map(a => { const w = a.profile && a.profile.whatsapp ? String(a.profile.whatsapp).replace(/[^0-9+]/g, '') : '';
-    return '<div class="prow"><span>' + clean(name(a)) + (a.profile && a.profile.town ? ' <span class="step">· ' + clean(a.profile.town) + '</span>' : '') + '</span>' +
-      (w ? '<a href="https://wa.me/' + clean(w.replace(/^\+/, '').replace(/^(?!39)(3\d{8,9})$/, '39$1')) + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>'; }).join('')
-    : '<p class="step">Ancora nessuno.</p>';
+  // two lists side by side: Visitatori on the left, Espositori on the right; just «Cognome Nome», a tick to pick who to write to
+  const col = (title, arr) => '<div class="pcol"><div class="pcolh">' + title + ' ' + arr.length + '</div>' + (arr.length ? arr.slice().sort((x, y) => name(x).localeCompare(name(y), 'it', { sensitivity: 'base' })).map(a =>
+    '<label class="prow"><input type="checkbox" data-psel="' + clean(a.email || name(a)) + '"' + (peopleSel.has(a.email || name(a)) ? ' checked' : '') + '><span>' + clean(name(a)) + '</span></label>').join('') : '<p class="step">Nessuno.</p>') + '</div>';
+  $('peopleList').innerHTML = '<div class="pcols">' + col('Visitatori', vis) + col('Espositori', exp) + '</div>';
 }
 $('peopleHead').addEventListener('click', () => { const o = $('peopleBody').style.display === 'none'; $('peopleBody').style.display = o ? '' : 'none'; $('peopleHead').classList.toggle('open', o); });
+$('peopleList').addEventListener('change', e => { const t = e.target.closest('[data-psel]'); if (!t) return; if (t.checked) peopleSel.add(t.dataset.psel); else peopleSel.delete(t.dataset.psel); });
 $('peopleTabs').addEventListener('click', e => { const b = e.target.closest('[data-pt]'); if (!b) return; peopleTab = b.dataset.pt; drawPeople(); });
 </script>
 </body>

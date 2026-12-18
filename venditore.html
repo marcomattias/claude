@@ -538,7 +538,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v271)</p>
+  <p class="step">Vendite (v272)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -4052,6 +4052,7 @@ async function openPublicProfile(code) {
             const by = {}; nextMarketDays(p.markets, 62).forEach(([d, id]) => { (by[id] = by[id] || []); if (by[id].length < 2) by[id].push(d); });
             return Object.entries(by).map(([id, ds]) => '<div class="mkrow"><span class="mkname">' + esc((MARKET_TOWN[id] || marketName(id)).replace(/\s+sul\s+.*$/i, '')) + '</span>' +
               ds.map(d => '<button type="button" class="mkday" data-pickday="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + '</button>').join('') + '</div>').join(''); })() + '</div>' +
+          '<div id="goAllBox">' + '<button type="button" class="goall" data-goall="1"><span>🛍️</span>Aggiungi altro dal mio banco<small>altri pezzi, stesso venditore</small></button>' + '</div>' +     /* under the two «how» buttons */
           '<div class="daychips" hidden>' +
           nextMarketDays(p.markets, 62).filter(([d, id], i, l) => l.slice(0, i).filter(x => x[1] === id).length < 2).slice(0, 6).map(([d, id]) => '<button type="button" data-day="' + isoDayLocal(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }) + '<br><small>' + esc(MARKET_TOWN[id] || marketName(id)) + '</small></button>').join('')     /* kept hidden: the wheel above picks them */ + '</div>' + '<button type="button" class="banco hidden" id="shipAsk">Spedito</button>' + '</div>' : '') +
         '<span id="askOpen" class="hidden"></span>' +
@@ -4174,13 +4175,12 @@ async function openPublicProfile(code) {
       const rowsHtml = Array.from({ length: ROWS }, (_, r) => { const pick = []; for (let i = 0; i < 3 && i < suggAll.length; i++) pick.push(suggAll[(rowAt[r] + i) % suggAll.length]);
         return '<div class="sgrow">' + pick.map(tileOf).join('') + '</div>' + (suggAll.length > 3 ? '<button type="button" class="sgnext" data-sgrow="' + r + '">↻ Sfoglia</button>' : ''); }).join('');
       $('addMore').innerHTML = (suggAll.length ? '<p class="addq"><span class="addbadge">%</span>Compra di più e ottieni uno sconto</p>' + rowsHtml : '') +
-        (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '') +
-        '<button type="button" class="goall" data-goall="1"><span>🛍️</span>Aggiungi altro dal mio banco<small>altri pezzi, stesso venditore</small></button>';
+        (added.size ? '<div class="addtot">🧺 ' + (added.size + 1) + ' pezzi · <b>' + euro(tot) + '</b>' + (tot < t ? ' <s>' + euro(t) + '</s>' : '') + '</div>' : '');     // «Aggiungi altro dal mio banco» is under «Al mercatino» / «Me lo spedisci»
     }
     $('pCard').querySelectorAll('.wantbtn').forEach(x => x.addEventListener('click', () => { want = x.dataset.want;
       $('wantNote').textContent = want === 'buy' ? 'Il venditore lo tiene per te e non lo vende ad altri.' : 'Te lo porta e poi decidi. Lui è libero di venderlo.'; $('pCard').querySelectorAll('.wantbtn').forEach(y => y.classList.toggle('on', y === x));
       // the words start right under the button you tapped («Lo prendo sicuramente»: one line; «Me lo porti?»: under it, as long as it needs)
-      { const row = x.closest('.wantrow'), off = x.getBoundingClientRect().left - row.getBoundingClientRect().left; $('wantNote').style.marginLeft = off + 'px'; $('wantNote').style.whiteSpace = want === 'buy' ? 'nowrap' : 'normal'; } $('dayPick').classList.remove('hidden'); drawMore();
+      { const row = x.closest('.wantrow'), off = x.getBoundingClientRect().left - row.getBoundingClientRect().left; $('wantNote').style.marginLeft = off + 'px'; $('wantNote').style.width = x.getBoundingClientRect().width + 'px'; $('wantNote').style.whiteSpace = 'normal'; $('wantNote').style.boxSizing = 'border-box'; $('wantNote').style.textAlign = 'center'; }     // the note right under its own button, as wide as it $('dayPick').classList.remove('hidden'); drawMore();
       if (typeof pickedDay !== 'undefined' && pickedDay) pickedDay.click(); }));     // a day already chosen: the message with the new words
     if ($('addMore')) $('addMore').addEventListener('click', e => {
       const g = e.target.closest('[data-tog]');     // + adds it (highlighted), a second tap takes it away
@@ -4210,6 +4210,7 @@ async function openPublicProfile(code) {
     // the day is only chosen; «Invia» (next to the question) sends the request
     let pickedDay = null;
     // the wheel of the days: choosing one taps the hidden day, and the message shows; «Spedito»: the shipping request
+    if ($('goAllBox')) $('goAllBox').addEventListener('click', e => { if (e.target.closest('[data-goall]')) { fromHomeItem = false; $('pSheet').style.display = 'none'; window.scrollTo({ top: 0, behavior: 'smooth' }); } });
     if ($('howMk')) $('howMk').addEventListener('click', e => { const b = e.target.closest('[data-pickday]'); if (!b) return;
       $('howMk').querySelectorAll('[data-pickday]').forEach(x => x.classList.toggle('on', x === b));
       const c = $('dayPick').querySelector('[data-day="' + b.dataset.pickday + '"]'); if (c) c.click(); });
