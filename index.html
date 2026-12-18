@@ -27,7 +27,7 @@
   .chip.saldi { border-radius: 6px; background: #dc2626; border-color: #dc2626; padding: 6px 10px; outline: 2px dashed #fff; outline-offset: -6px; }     /* shop-window sale sign */
   .chip.saldi span { display: inline-block; transform: rotate(-9deg); color: #fff; font-weight: 900; letter-spacing: 1px; font-size: 19px; text-shadow: 0 1px 2px rgba(0,0,0,.3); }
   .chip.low { padding-top: 10px; padding-bottom: 10px; }     /* the row below: a bit lower */
-  .chip .tall { display: inline-block; transform: scaleY(1.45); font-size: 16px; font-weight: 700; letter-spacing: -.2px; }     /* taller letters, same width */
+  .chip .tall { display: inline-block; font-size: 20px; font-weight: 800; }     /* normal letters (no stretch), a bit bigger */
   .chip.main { background: #c2410c; color: #fff; }
   h2 { font-size: 20px; margin: 18px 0 4px; }
   .rowtitle { font-size: 17px; margin: 14px 0 6px; }
@@ -88,6 +88,8 @@
   .expsug { margin: 6px 0 0; } .expit { display: block; padding: 10px 12px; margin: 4px 0; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1f2937; text-decoration: none; font-size: 16px; }
   .expit span { float: right; color: #1d4ed8; font-size: 13px; } .expit.off { opacity: .75; } .expit.off span { color: #6b7280; }
   .admino { align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: 4px; border: 2px solid #c2410c; border-radius: 8px; color: #c2410c; font-weight: 800; font-size: 16px; text-decoration: none; vertical-align: middle; }
+  #q.red::placeholder { color: #dc2626; font-weight: 700; }     /* «Prima scegli la categoria» */
+  .zonerow .like { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }     /* your town · Perugia · Umbria · Altro… on one line */
   .msgn { display: inline-block; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
   .msgn.hidden { display: none; }
   .bell .badge { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
@@ -130,7 +132,7 @@
     <a class="sharebtn" href="profilo.html" style="text-decoration:none;display:inline-block;margin-top:6px">👤 Il mio Ribello</a>     <!-- under the payoff -->
   </div>
   <div style="display:flex;flex-direction:column;gap:6px;align-items:stretch;align-self:stretch">     <!-- Organizzatore on top (only Marco); Condividi and Messaggi at the bottom, Messaggi level with «Il mio Ribello» -->
-    <a id="adminO" class="sharebtn" href="admin.html" style="display:none;text-decoration:none;margin-top:0;text-align:center">Organizzatore</a>     <!-- only on Marco's phone, top right, by the bell -->
+    <a id="adminO" class="sharebtn" href="admin.html" style="display:none;text-decoration:none;margin-top:0;margin-left:-28px;text-align:center">Organizzatore</a>     <!-- only on Marco's phone, top right, by the bell -->
     <button type="button" class="sharebtn" id="shareBtn" style="margin-top:auto">📣 Condividi</button>     <!-- down, just above Messaggi -->
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
@@ -160,7 +162,7 @@
     <!-- where and when: for articles too (the sellers who go to the markets of that zone, in those days) -->
     <div id="whereBox" class="wherebox">     <!-- where (and when, for the markets): green like the Mercatini awning -->
     <p id="whereLabel" class="step" style="margin:12px 0 0;font-weight:700">Dove:</p>
-    <div id="zoneRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0">     <!-- Perugia · Umbria · Altro… -->
+    <div id="zoneRow" class="zonerow" style="display:flex;flex-wrap:nowrap;gap:5px;margin:10px 0 0">     <!-- Perugia · Umbria · Altro… -->
       <!-- filled from where you are: your province, the ones near, the whole region, everywhere -->
     </div>
     <div id="whenRow" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0">
@@ -177,7 +179,7 @@
   <a class="chip" href="lista.html"><b class="tall">Preferiti</b></a>     <!-- the pieces saved with the heart -->
   <a class="chip" href="lista.html?ordini=1"><b class="tall">Ordini</b></a>     <!-- what to ask each seller -->
   <span style="flex-basis:100%;height:0"></span>     <!-- the row below: Mercatini · Saldi, lower -->
-  <a class="chip low" href="mappa.html#mappa">Mercatini</a>
+  <a class="chip low" href="mappa.html#mappa"><b class="tall">Mercatini</b></a>
   <a class="chip saldi low" id="saldiChip" href="#saldi"><span>SALDI</span></a>
   <a class="chip low" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
 </nav>
@@ -196,7 +198,7 @@
   <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
-<script src="categorie.js?v=69"></script>
+<script src="categorie.js?v=71"></script>
 <script>document.getElementById('saldiChip').addEventListener('click', e => { e.preventDefault(); const m = document.getElementById('saldiMsg'); m.style.display = m.style.display === 'none' ? 'block' : 'none'; });</script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
@@ -214,6 +216,16 @@ $('homeCats').innerHTML = ribelloCatButtons('like');
 let homeCat = null;     // no category yet: the search does not start
 const HOME_PH = { '': 'Cerca articoli, mercatini, espositori', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', film: 'Titolo del film', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
 $('q').addEventListener('focus', () => $('searchMore').classList.remove('hidden'));
+// Articoli with no category yet: the box is locked (no keyboard) and says in red «Prima scegli la categoria»
+function qLock() {
+  const lock = homeTipo === 'articoli' && !homeCat;
+  $('q').readOnly = lock; $('q').classList.toggle('needcat', lock);
+}
+$('q').addEventListener('click', () => {
+  if (!$('q').readOnly) return;
+  $('q').placeholder = 'Prima scegli la categoria'; $('q').classList.add('red'); $('searchMore').classList.remove('hidden');
+  $('homeCatsBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
 const pickCat = e => {
   // more categories at once (e.g. Musica + Film e DVD); «Tutto» alone
   const b = e.target.closest('[data-cat]'); if (!b) return;
@@ -222,13 +234,12 @@ const pickCat = e => {
   homeCat = next.length ? next.join(',') : null; $('catMsg').textContent = '';
   document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
   $('expAll').classList.toggle('on', !next.length);
-  if (homeTipo === 'articoli') $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli';
+  if (homeTipo === 'articoli') { $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli'; $('q').classList.remove('red'); }
   homeSubs = homeSubs.filter(x => next.includes(x.split(':')[0])); allCatsOpen = false; drawHomeSubs(); drawWhere();
   if (homeTipo === 'espositori') { expOpen = false; drawTipo(); return; }
-  // close the phone keyboard, so the categories and their sub-categories are not covered
-  $('q').blur();
-  // a category with no sub-categories: the keyboard at once
-  if (homeTipo === 'articoli' && k !== 'tutto' && next.includes(k) && !(window.RIBELLO_SUBS || {})[k]) { $('q').focus(); return; }
+  // a category chosen: its sub-categories appear and the keyboard opens at once (you can search by category only, or pick a sub-category)
+  qLock();
+  if (homeTipo === 'articoli' && next.length) { $('q').focus(); }
   if (k !== 'tutto' && next.includes(k) && $('homeSubs').lastElementChild) $('homeSubs').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 };
 // suggestions while typing: tap «Gioielli › Orologi» and the category and its sub-category are chosen
@@ -317,7 +328,7 @@ $('expCatBtn').addEventListener('mousedown', e => e.preventDefault());
 $('expCatBtn').addEventListener('click', () => { expOpen = !expOpen; drawTipo(); });
 ['homeCatsBox', 'homeAll'].forEach(id => { $(id).addEventListener('mousedown', e => e.preventDefault()); $(id).addEventListener('click', pickCat); });
 // the tab: what you look for
-let expOpen = false, homeTipo = 'articoli', homeProv = '', homeWhen = '', homeGenre = '', zoneTouched = false;
+let expOpen = false, homeTipo = 'articoli', homeProv = '', homeWhen = '', homeGenre = '', zoneTouched = false; qLock();     // at start: Articoli, no category yet
 // zones from where you are (Il mio Ribello: province, or the town of «Da dove»); without it Perugia, Terni, Arezzo
 const PROVS = { PG: ['Perugia', 'Umbria', ['TR', 'AR', 'SI']], TR: ['Terni', 'Umbria', ['PG', 'VT', 'RI']], AR: ['Arezzo', 'Toscana', ['PG', 'SI', 'FI']],
   SI: ['Siena', 'Toscana', ['AR', 'GR', 'PG']], FI: ['Firenze', 'Toscana', ['AR', 'PO', 'SI']], VT: ['Viterbo', 'Lazio', ['TR', 'RM', 'GR']], RI: ['Rieti', 'Lazio', ['TR', 'RM', 'AQ']],
@@ -349,7 +360,6 @@ function drawZones() {
     (t ? chip('data-town', t, t, homeTown === t) : '') +     // your town too: Bastia Umbra · Perugia · Umbria · Altro…
     (p ? chip('data-prov', p, PROVS[p][0], !homeTown && homeProv === p) : '') +
     (p ? chip('data-prov', reg, PROVS[p][1], !homeTown && homeProv === reg) : '') +
-    (t ? '' : chip('data-other', '1', 'Il tuo comune…', false)) +     // town not known yet: write it
     chip('data-other', '1', other ? homeTown : 'Altro…', other) +
     '<input id="otherPlace" class="hidden" placeholder="Scrivi il comune o la provincia" style="width:100%;font-size:16px;padding:8px 10px;border:1px solid #bbf7d0;border-radius:10px;font-family:inherit">';
 }
@@ -369,7 +379,7 @@ function drawTipo() {
   if (homeTipo === 'espositori' && homeCat === 'tutto') { homeCat = null; $('homeAll').classList.remove('on'); }
   $('expAll').classList.toggle('on', !homeCat);     // «Tutto» only for articles, next to Cerca
   $('catMsg').textContent = '';
-  $('q').placeholder = homeTipo === 'mercatini' ? 'Cerca mercatini' : homeTipo === 'espositori' ? 'Cerca nome o soprannome' : 'Cerca articoli';
+  $('q').placeholder = homeTipo === 'mercatini' ? 'Cerca mercatini' : homeTipo === 'espositori' ? 'Cerca nome o soprannome' : 'Cerca articoli'; $('q').classList.remove('red'); qLock();
 }
 $('homeTabs').addEventListener('mousedown', e => e.preventDefault());
 $('homeTabs').addEventListener('click', e => {

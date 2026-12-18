@@ -1,5 +1,5 @@
 // Ribello: the ONE list of categories, used everywhere (search, uploads, interests in the profile).
-// 18 categories taken from the main ones of eBay, adapted to a flea market. "Altri oggetti" catches the rest.
+// 21 categories (7 per column), from the main ones of eBay, adapted to a flea market. «ALTRO» catches the rest.
 // [key, emoji, name, short name for the small buttons, words that point to it (for interests and guesses)]
 window.RIBELLO_CATS = [
   ['libri', '📚', 'Libri e riviste', 'Libri', /libr|romanz|letter|giall|poesi|saggi|rivist/],
@@ -7,10 +7,10 @@ window.RIBELLO_CATS = [
   ['dischi', '💿', 'Musica e strumenti musicali', 'Musica', /disc|vinil|\bcd\b|music|jazz|rock|\blp\b|cassett|strument|chitarr|pianofort|tastier|batteri|violin|fisarmonic/],
   ['film', '🎬', 'Film e DVD', 'Film e DVD', /film|dvd|vhs|cinema|blu-?ray/],
   ['videogiochi', '🎮', 'Videogiochi e console', 'Videogiochi', /videog|console|nintendo|playstation|xbox|sega|gameboy/],
-  ['giochi', '🧸', 'Giocattoli e giochi', 'Giocattoli', /giocatt|gioc|lego|puzzle|bambol|peluche|modellin/],
+  ['giochi', '🧸', 'Giocattoli e infanzia', 'Giocattoli', /giocatt|gioc|lego|puzzle|bambol|peluche|modellin|bambin|neonat|passeggin|seggiolin|culla/],     // «Bambini» is now here
   ['abbigliamento', '👕', 'Abbigliamento e accessori', 'Abbigliamento', /abbigl|vestit|moda|scarp|borse|giacc|cappott/],
-  ['bambini', '🍼', 'Bambini e premaman', 'Bambini', /bambin|neonat|premaman|passeggin|culla/],
   ['casa', '🛋️', 'Arredamento e casa', 'Arredamento', /casa|lampad|arred|design|ceramic|vetr|mobil|divan|sedi|tavol/],
+  ['cucina', '🍳', 'Casa e cucina', 'Casa e cucina', /pentol|piatt|bicchier|posat|tovagl|cucina|caffettier|tegam|barattol/],
   ['elettrodomestici', '🧺', 'Elettrodomestici', 'Elettrodomestici', /elettrodom|lavatric|frigo|forno|aspirapolv|frullat/],
   ['elettronica', '📺', 'Elettronica, TV e audio', 'Elettronica', /elettron|\btv\b|televis|radio|hi-?fi|stereo|computer|cuffi/],
   ['fotografia', '📷', 'Fotografia', 'Fotografia', /fotograf|fotocamer|obiettiv|reflex|polaroid/],
@@ -18,17 +18,21 @@ window.RIBELLO_CATS = [
   ['collezionismo', '🪙', 'Collezionismo (monete, francobolli, figurine)', 'Collezionismo', /collez|monet|francob|figurin|cartolin|numismat/],
   ['gioielli', '💍', 'Gioielli e orologi', 'Gioielli', /gioiell|orolog|anell|collan|bracciale|orecchin/],
   ['hobby', '🛠️', 'Hobby e fai da te', 'Fai da te', /hobby|fai da te|diy|attrezz|utensil|trapan|cacciavit|bricolage|cucit|uncinett|modellism|giardinagg/],
+  ['motori', '🏍️', 'Motori, ricambi e accessori', 'Motori', /\bmoto|\bauto\b|ricamb|motor|casco|scooter|vespa|pneumatic/],
+  ['artigianato', '🧶', 'Artigianato e fatto a mano', 'Artigianato', /artigian|fatto a mano|handmade|decoupage|creazion/],
+  ['animali', '🐾', 'Animali (accessori)', 'Animali', /animal|\bcane|\bgatt|cucc|gabbi|guinzagl|acquari|trasportin/],
   ['sport', '🚲', 'Sport, bici e tempo libero', 'Sport', /sport|bici|cicl|\bsci\b|pesca|calcio|tennis|campegg|palestr/],
   ['altro', '📦', 'ALTRO', 'ALTRO', /$^/]
 ];
 // key -> [emoji, name]; old names of categories still found on older pieces
 window.RIBELLO_CAT = Object.fromEntries(window.RIBELLO_CATS.map(c => [c[0], [c[1], c[2], c[3]]]));
 window.RIBELLO_CAT.strumenti = ['🎸', 'Strumenti musicali', 'Strumenti'];     // now inside Musica: kept only for older pieces
+window.RIBELLO_CAT.bambini = ['🍼', 'Bambini', 'Bambini'];     // now inside Giocattoli e infanzia: kept only for older pieces
 // the categories in three columns of seven (search boxes): reading down each column
 window.RIBELLO_COLUMNS = [
-  ['libri', 'dischi', 'fumetti', 'film', 'videogiochi', 'giochi', 'bambini'],
-  ['antiquariato', 'collezionismo', 'casa', 'elettrodomestici', 'elettronica', 'fotografia'],
-  ['abbigliamento', 'hobby', 'sport', 'gioielli', 'altro']
+  ['libri', 'dischi', 'film', 'fumetti', 'videogiochi', 'fotografia', 'artigianato'],
+  ['antiquariato', 'collezionismo', 'casa', 'cucina', 'elettrodomestici', 'giochi', 'animali'],
+  ['abbigliamento', 'elettronica', 'hobby', 'motori', 'sport', 'gioielli', 'altro']
 ];
 // buttons for a 3-column grid (CSS grid with grid-auto-flow: column and 7 rows)
 // the same grid everywhere: each category always in its own column (left: libri, fumetti, musica…; right: abbigliamento, fai da te, sport…)
@@ -50,10 +54,10 @@ window.RIBELLO_SUBS = {
   dischi: ['Vinili', 'CD', 'Musicassette', 'DVD', 'VHS', 'Strumenti musicali'],
   film: ['DVD', 'Blu-ray', 'VHS', 'Locandine'],
   videogiochi: ['Retro gaming', 'Console', 'Nintendo', 'PlayStation', 'Giochi su cartuccia'],
-  giochi: ['Giochi da tavolo', 'Lego', 'Modellismo', 'Trenini', 'Bambole'],
+  giochi: ['Giochi da tavolo', 'Lego', 'Modellismo', 'Trenini', 'Bambole', 'Passeggini e seggiolini', 'Prima infanzia'],
   abbigliamento: ['Vestiti', 'Pantaloni', 'Gonne', 'Magliette', 'Camicie', 'Maglioni', 'Giacche e cappotti', 'Scarpe', 'Borse', 'Accessori'],
-  bambini: ['Vestiti', 'Passeggini', 'Giochi', 'Libri per bambini'],
   casa: ['Mobili', 'Sedie e tavoli', 'Cucine', 'Lampade', 'Ceramiche', 'Quadri', 'Tappeti', 'Oggettistica'],
+  cucina: ['Pentole', 'Piatti e bicchieri', 'Posate', 'Tovaglie e tessili', 'Caffettiere', 'Barattoli e contenitori'],
   elettrodomestici: ['Cucina', 'Macchine da caffè', 'Macchine da cucire', 'Piccoli elettrodomestici'],
   elettronica: ["Radio d'epoca", 'Hi-fi', 'Telefoni', 'Computer', 'TV'],
   fotografia: ['Pellicola', 'Obiettivi', 'Digitali', 'Cineprese'],
@@ -61,6 +65,9 @@ window.RIBELLO_SUBS = {
   collezionismo: ['Monete', 'Francobolli', 'Figurine', 'Cartoline antiche', 'Banconote', 'Militaria'],
   gioielli: ['Orologi', 'Bigiotteria', 'Oro e argento', 'Vintage'],
   hobby: ['Attrezzi', 'Utensili elettrici', 'Giardinaggio', 'Cucito e maglia', 'Modellismo', 'Bricolage'],
+  motori: ['Ricambi auto', 'Ricambi moto', 'Accessori', 'Caschi', 'Moto e auto d\'epoca'],
+  artigianato: ['Ceramica', 'Legno', 'Tessuti', 'Bigiotteria fatta a mano', 'Decorazioni', 'Natale'],
+  animali: ['Cucce', 'Gabbie e trasportini', 'Guinzagli e collari', 'Acquari', 'Ciotole'],
   sport: ['Bici', 'Calcio', 'Montagna', 'Pesca', 'Palestra']
 };
 

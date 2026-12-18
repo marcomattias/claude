@@ -121,6 +121,9 @@
   <div id="sellerBox" class="hidden">
     <label class="flabel" for="pKind">Vendi come</label>
     <select class="finput" id="pKind"><option value="privato">Privato</option><option value="piva">Partita IVA</option><option value="assoc">Associazione</option></select>
+    <!-- what you sell: if «Entrambi» (or nothing), Aggiungi asks each time «Articoli miei» or «Conto vendita» -->
+    <label class="flabel" for="pSellWhat">Cosa vendi?</label>
+    <select class="finput" id="pSellWhat"><option value="">Scegli…</option><option value="miei">Articoli miei</option><option value="conto">Conto vendita</option><option value="entrambi">Entrambi</option></select>
     <div id="vatBox" class="hidden"><label class="flabel" for="pVat">Partita IVA <span id="vatOpt" class="step" style="font-weight:400"></span></label>
       <input class="finput" id="pVat" inputmode="numeric" maxlength="13" placeholder="11 cifre"></div>
     <div id="cfBox" class="hidden"><label class="flabel" for="pCf">Codice fiscale dell'associazione</label>
@@ -220,7 +223,7 @@
   <p id="seeAs" style="margin:22px 0 4px;text-align:center"></p>
 </div>
 
-<script src="categorie.js?v=70"></script>
+<script src="categorie.js?v=71"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const $ = id => document.getElementById(id);
@@ -415,6 +418,7 @@ drawVia();
 if (!me.first && !me.last && me.name) { const parts = String(me.name).trim().split(/\s+/); me.first = parts.shift() || ''; me.last = parts.join(' '); }
 $('pFirst').value = me.first || ''; $('pLast').value = me.last || ''; $('pNick').value = me.nick || '';
 $('pPassion').value = me.passion || ''; $('pTown').value = me.town || ''; $('pAppraise').checked = !!me.appraise; $('pShips').checked = !!me.ships; $('pRound').checked = me.roundDown !== false;     // yes unless said no
+$('pSellWhat').value = me.sellWhat || '';
 $('pKind').value = me.kind === 'riuso' ? 'assoc' : ['privato', 'piva', 'assoc'].includes(me.kind) ? me.kind : 'privato';
 $('pSeller').checked = me.isSeller !== undefined ? !!me.isSeller : !!me.code;
 $('pVat').value = me.vat || ''; $('pCf').value = me.cf || ''; $('pStreet').value = me.street || ''; $('pZip').value = me.zip || ''; $('pProv').value = me.prov || '';
@@ -559,7 +563,7 @@ drawAuth();
 async function saveWho() {
   let whatsapp = $('pWhatsapp').value.replace(/[^0-9]/g, '');
   if (whatsapp && whatsapp.length <= 10) whatsapp = '39' + whatsapp;   // Italian number without prefix
-  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, roundDown: $('pRound').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],     // what you are expert in (the exhibitors search «Esperti in» uses it)
+  const s = { ...loadSeller(), avatar: me.avatar || '', name: fullName(), first: $('pFirst').value.trim(), last: $('pLast').value.trim(), nick: $('pNick').value.trim(), isSeller: $('pSeller').checked, passion: interestNames(), town: $('pTown').value.trim(), kind: $('pKind').value, sellWhat: $('pSellWhat').value, appraise: $('pAppraise').checked, ships: $('pShips').checked, roundDown: $('pRound').checked, stock: $('pSeller').checked ? myStock.slice() : [], stockSubs: $('pSeller').checked ? myStockSubs.slice() : [],     // what you are expert in (the exhibitors search «Esperti in» uses it)
     vat: $('pVat').value.replace(/\s/g, ''), cf: $('pCf').value.replace(/\s/g, '').toUpperCase(), street: $('pStreet').value.trim(), zip: $('pZip').value.trim(), prov: $('pProv').value.trim().toUpperCase(),
     adult: $('pAdult').checked, privacy: $('pPrivacy').checked ? (me.privacy || new Date().toISOString()) : '', newsletter: $('pNews').checked, otherInterest: $('likeOther').value.trim(), stallPhotos: me.stallPhotos,
     whatsapp, telegram: $('pTelegram').value.trim().replace(/^@/, ''),

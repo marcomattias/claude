@@ -182,6 +182,21 @@
   .ordcol #bookingsButton.open { background: #c2410c; color: #fff; }
   #myBookings.hidden { display: none; }
   /* the categories under a box («Mobili oggetti grandi» / «Libri, dischi…»): choose one and the camera opens */
+  .pick { margin: 8px 0; }
+  .pick .row2 { display: flex; gap: 8px; }
+  .pick .row2 button, .pick .kp > button { flex: 1; margin: 0; padding: 12px 6px; font-size: 16px; font-weight: 700; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }
+  .pick button.on { background: #c2410c; color: #fff; }
+  .pick .kp { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; }
+  .pick .kp > button { flex: 0 0 34%; }
+  .pick .kpx { flex: 1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .pick .kpx label { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 14px; font-weight: 600; }
+  .pick .kpx input[type=text], .pick .kpx input:not([type]) { width: 74px; margin: 0; padding: 6px 8px; font-size: 15px; }
+  .pick .never { display: flex; gap: 6px; align-items: center; font-size: 14px; color: #555; margin: 8px 0 0; font-weight: 400; width: auto; white-space: nowrap; }
+  .pick .never input { width: 18px; height: 18px; margin: 0; flex: none; }
+  .pick .sum { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pick .sum button { flex: 1; margin: 0; padding: 8px 6px; font-size: 14px; border-radius: 10px; background: #fff; color: #555; border: 1px solid #d1d5db; }
+  .pick .sum button.on { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 700; }
+  .tilecats button.mine { animation: mycat 0.9s ease-in-out 3; }
   .tilecats { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(7, auto); grid-auto-flow: column; gap: 5px; margin: 8px 0 2px; }
   .tilecats.hidden { display: none; }
   .tilecats button { margin: 0; width: auto; padding: 7px 2px; font-size: 12.5px; border-radius: 999px; background: #fff; color: #333; border: 1px solid #d1d5db; }
@@ -190,6 +205,7 @@
   .tilecats:has(.tilesubs) { display: block; }
   .tilesubs > button { margin: 0 0 8px; padding: 8px 18px; font-size: 15px; border-radius: 999px; background: #c2410c; color: #fff; border: 0; width: auto; }
   .tilesubs > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tilesubs > div button.nosub { color: #555; border-color: #d1d5db; border-style: dashed; }
   .tilesubs > div button { margin: 0; width: auto; padding: 8px 14px; font-size: 15px; border-radius: 999px; background: #fff; color: #6d28d9; border: 1px solid #c4b5fd; }
   .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
   .addgroup .addbtn { margin: 0; border-radius: 0; }
@@ -345,6 +361,8 @@
   @keyframes mycat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
   body.substart h1 > .backbox { display: none; }
   body.inlineadd #coverBack, body.inlineorders #ordersBack { display: none; }
+  body.inlineadd [data-salefor] { display: none; }
+  body.inlineadd #kindBar, body.inlineadd #kindSubs { display: none !important; }     /* category and sub-category already chosen above: no second menu */     /* piece / box / lot: already chosen at the start */
   body.inlineorders #screenOrders > h2 { display: none; }     /* the camera on the first page: no second arrow */
   body.inlineadd #screenCover { margin-top: 10px; }
   button.backbox { font-size: 22px; padding: 0; margin: 0 0 8px; }
@@ -353,7 +371,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v237)</p>
+  <p class="step">Vendite (v239)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -362,11 +380,11 @@
     <!-- left: Inventario with «Aggiungi» joined under it; right: Ordini. «Aggiungi» opens its two ways -->
     <div class="btnrow" id="startRow" style="margin-bottom:10px;align-items:flex-start"><div class="invcol" id="invCol"><button id="addButton" class="addbtn">＋ Aggiungi</button></div><div class="ordcol"><button type="button" class="addbtn small" id="ordersButton">Ordini <span id="ordersCount"></span></button><button type="button" class="addbtn small" id="bookingsButton">Prenotazioni <span id="bookingsCount"></span></button></div></div>
     <div class="addgroup hidden" id="addGroup">
-    <div class="choice bigchoice" id="addRow">
-      <button type="button" class="otile" id="startSingle">Mobili<br>oggetti grandi<br><span class="sub">elettrodomestici, biciclette…</span></button>
-      <button type="button" class="otile" id="startMany">Libri, dischi, abbigliamento e piccoli oggetti<br><span class="sub">soprammobili, giocattoli…</span></button>
-    </div>
-    <div class="tilecats hidden" id="tileCats"></div>     <!-- the categories of the box you touched -->
+    <!-- the old two boxes (big / small objects) stay hidden: the first step is now «what» and «how you sell it» -->
+    <div class="hidden"><button type="button" id="startSingle"></button><button type="button" id="startMany"></button></div>
+    <div id="ownPick" class="pick hidden"></div>     <!-- your pieces or «conto vendita» (only if the profile says both or nothing) -->
+    <div id="kindPick" class="pick hidden"></div>     <!-- Articolo · Scatola · Lotto (vertical, then a line on top) -->
+    <div class="tilecats hidden" id="tileCats"></div>     <!-- all 21 categories: yours pulse -->
     </div>
     
     <div id="myBookings" class="hidden"></div>
@@ -517,7 +535,7 @@
     <div class="frow" id="objPriceRow"><label for="objPrice">Prezzo €</label>
     <input id="objPrice" inputmode="decimal"></div>
     </div>
-    <div class="boxlot2"><div class="blc"><label for="objBox">Scatola</label><input id="objBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="objLot">Lotto</label><input id="objLot" inputmode="numeric" placeholder="nr."><small class="mag">da vendere insieme</small></div></div>     <!-- box and lot: separate, on one line -->
+    <div class="boxlot2"><div class="blc"><label for="objBox">Scatola</label><input id="objBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="objLot">Lotto</label><input id="objLot" placeholder="nr."><small class="mag">da vendere insieme</small></div></div>     <!-- box and lot: separate, on one line -->
     <div class="suggest newnums" data-for="obj"></div>     <!-- «Nuova scatola: 9» «Nuovo lotto: 3»: the next free numbers, tap to use -->
     <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
     <!-- a draft stays in your inventory, not for sale, until you finish it. «stile Banco» buttons -->
@@ -660,7 +678,7 @@
     <div id="marketPrice" class="mprice hidden"></div>
     <label class="recog" for="sameNext" style="margin-top:8px">Stesso prezzo anche per i prossimi
       <input type="checkbox" id="sameNext" class="ios"></label>
-    <div class="boxlot2"><div class="blc"><label for="detBox">Scatola</label><input id="detBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="detLot">Lotto</label><input id="detLot" inputmode="numeric" placeholder="nr."><small class="mag">da vendere insieme</small></div></div>
+    <div class="boxlot2"><div class="blc"><label for="detBox">Scatola</label><input id="detBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="detLot">Lotto</label><input id="detLot" placeholder="nr."><small class="mag">da vendere insieme</small></div></div>
     <div class="suggest newnums" data-for="det"></div>
     <!-- same end as the single objects: «Salva e passa al prossimo» full width, then «Salva bozza» / «Salva e chiudi» -->
     <button type="button" class="addbtn" id="saveButton" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
@@ -784,7 +802,7 @@
 
   <div id="msgHome"><div id="message"></div></div>
 
-<script src="categorie.js?v=70"></script>
+<script src="categorie.js?v=71"></script>
 <script type="module">
 import { BarcodeDetector } from 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/dist/es/ponyfill.min.js';
 
@@ -1107,14 +1125,82 @@ $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.co
 var tileMode = '', pickedCat = '', pickedSub = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
 const TILE_OFF = { single: ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'], many: ['elettrodomestici'] };
 function openTileCats(mode) {
-  const same = tileMode === mode && !$('tileCats').classList.contains('hidden');
+  const same = mode !== 'all' && tileMode === mode && !$('tileCats').classList.contains('hidden');
   tileMode = mode; $('startSingle').classList.toggle('on', !same && mode === 'single'); $('startMany').classList.toggle('on', !same && mode === 'many');
   if (same) { $('tileCats').classList.add('hidden'); return; }
   let mine = []; try { mine = loadSeller().stock || []; } catch (e) {}
-  const cols = mode === 'single' ? (c => [['elettrodomestici'].concat(c[0]), c[1].filter(k => k !== 'elettrodomestici' && k !== 'fotografia'), ['fotografia'].concat(c[2])])(window.RIBELLO_COLUMNS) : null;
-  $('tileCats').innerHTML = window.ribelloCatGrid(k => '<button type="button" data-tilecat="' + k + '"' + (mine.includes(k) && k !== 'altro' ? ' class="mine"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', TILE_OFF[mode], cols);
+  const cols = null;     // the same 3 columns as everywhere, balanced after leaving some out
+  $('tileCats').innerHTML = window.ribelloCatGrid(k => '<button type="button" data-tilecat="' + k + '"' + (mine.includes(k) && k !== 'altro' ? ' class="mine"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', mode === 'all' ? [] : TILE_OFF[mode], cols);
   $('tileCats').classList.remove('hidden'); $('tileCats').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+// which way to load it: books, records, films… with the code; a single piece not in a box: one object with its measures
+const modeFor = k => BARCODE_CATS.includes(k) || (addPick.kind === 'pezzo' && addPick.box) ? 'many' : 'single';
+// above the camera, «Arredamento ▾»: when started from the first page, it opens the categories there again
+document.addEventListener('click', e => {
+  if (!inlineAdd || !e.target.closest('#kindBar [data-kindopen]')) return;
+  e.stopPropagation(); e.preventDefault(); tileMode = 'all'; openTileCats('all');
+}, true);
+// --- Aggiungi: 1) your pieces or conto vendita, 2) Articolo / Scatola / Lotto, 3) the category, 4) the camera ---------------
+const BARCODE_CATS = ['libri', 'fumetti', 'dischi', 'film', 'videogiochi'];
+let addPick = { own: '', owner: '', kind: '', box: '', lot: '' };
+const addPrefs = () => { try { return JSON.parse(localStorage.getItem('ribello.addPick') || '{}') || {}; } catch (e) { return {}; } };
+function sellWhat() { try { return loadSeller().sellWhat || ''; } catch (e) { return ''; } }     // profile: 'miei', 'conto', 'entrambi'
+function startAdd() {
+  const pr = addPrefs(), sw = sellWhat();
+  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : (pr.own || ''), owner: '', kind: pr.kind || '', box: pr.kind ? (pr.box || '') : '', lot: pr.kind ? (pr.lot || '') : '' };
+  drawOwnPick(); drawKindPick();
+}
+function drawOwnPick() {
+  const box = $('ownPick'), sw = sellWhat();
+  if (sw === 'miei' || sw === 'conto' && addPick.own) { box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  if (addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner)) {     // chosen: one line on top, tap to change
+    box.innerHTML = '<div class="sum"><button type="button" class="' + (addPick.own === 'miei' ? 'on' : '') + '" data-own="miei">Articoli miei</button><button type="button" class="' + (addPick.own === 'conto' ? 'on' : '') + '" data-own="conto">Conto vendita' + (addPick.owner ? ' · ' + esc(addPick.owner) : '') + '</button></div>';
+    return;
+  }
+  let owners = []; try { owners = JSON.parse(localStorage.getItem('ribello.owners') || '[]'); } catch (e) {}
+  box.innerHTML = '<div class="row2"><button type="button" data-own="miei"' + (addPick.own === 'miei' ? ' class="on"' : '') + '>Articoli miei</button><button type="button" data-own="conto"' + (addPick.own === 'conto' ? ' class="on"' : '') + '>Conto vendita</button></div>' +
+    (addPick.own === 'conto' ? '<div style="display:flex;gap:8px;margin-top:8px"><input id="ownerName" list="ownerList" placeholder="Di chi è? (es. Signora Rossi)" style="margin:0;flex:1"><datalist id="ownerList">' + owners.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist><button type="button" id="ownerOk" style="margin:0;width:auto">Ok</button></div>' : '') +
+    '<label class="never"><input type="checkbox" id="ownNever"> Non chiedermelo più</label>';
+}
+function drawKindPick() {
+  const box = $('kindPick'), k = addPick.kind, ownReady = sellWhat() === 'miei' || sellWhat() === 'conto' || addPick.own === 'miei' || (addPick.own === 'conto' && addPick.owner);
+  box.classList.toggle('hidden', !ownReady);
+  $('tileCats').classList.add('hidden');
+  if (!ownReady) return;
+  if (k && addPick.done) {     // chosen: a line on top (horizontal), the categories under it
+    const lab = { pezzo: 'Articolo' + (addPick.box ? ' · scatola ' + esc(addPick.box) : ''), scatola: 'Scatola ' + esc(addPick.box), lotto: 'Lotto ' + esc(addPick.lot) };
+    box.innerHTML = '<div class="sum">' + ['pezzo', 'scatola', 'lotto'].map(v => '<button type="button" data-kp="' + v + '"' + (v === k ? ' class="on"' : '') + '>' + (v === k ? lab[v] + (v !== 'lotto' && addPick.lot ? ' · lotto ' + esc(addPick.lot) : '') : { pezzo: 'Articolo', scatola: 'Scatola', lotto: 'Lotto' }[v]) + '</button>').join('') + '</div>';
+    openTileCats('all'); return;
+  }
+  const inp = (id, ph, v) => '<input id="' + id + '" placeholder="' + ph + '" value="' + esc(v || '') + '">';
+  box.innerHTML =
+    '<div class="kp"><button type="button" data-kp="pezzo"' + (k === 'pezzo' ? ' class="on"' : '') + '>Articolo</button>' + (k === 'pezzo' ? '<span class="kpx"><label>in scatola ' + inp('kpBox', 'nr.', addPick.box) + '</label><label>lotto ' + inp('kpLot', 'nome', addPick.lot) + '</label></span>' : '<span class="kpx step" style="margin:0">un pezzo solo</span>') + '</div>' +
+    '<div class="kp"><button type="button" data-kp="scatola"' + (k === 'scatola' ? ' class="on"' : '') + '>Scatola</button>' + (k === 'scatola' ? '<span class="kpx"><label>nr. o nome ' + inp('kpBox', 'es. 3', addPick.box) + '</label><label>lotto ' + inp('kpLot', 'nome', addPick.lot) + '</label></span>' : '<span class="kpx step" style="margin:0">si vende intera</span>') + '</div>' +
+    '<div class="kp"><button type="button" data-kp="lotto"' + (k === 'lotto' ? ' class="on"' : '') + '>Lotto</button>' + (k === 'lotto' ? '<span class="kpx"><label>nome ' + inp('kpLot', 'es. Rossi', addPick.lot) + '</label></span>' : '<span class="kpx step" style="margin:0">es. tutto un garage</span>') + '</div>' +
+    (k ? '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><label class="never"><input type="checkbox" id="kindNever"> Non chiedermelo più</label><button type="button" id="kpOk" style="margin:0;width:auto;padding:10px 22px">Avanti</button></div>' : '');
+}
+$('ownPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-own]');
+  if (b) { addPick.own = b.dataset.own; addPick.owner = ''; addPick.done = false; if ($('ownNever') && $('ownNever').checked) { const p = addPrefs(); p.own = addPick.own; localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
+    drawOwnPick(); drawKindPick(); if (addPick.own === 'conto' && $('ownerName')) $('ownerName').focus(); return; }
+  if (e.target.id === 'ownerOk') {
+    const n = $('ownerName').value.trim(); if (!n) { $('ownerName').focus(); return; }
+    addPick.owner = n; try { const l = JSON.parse(localStorage.getItem('ribello.owners') || '[]').filter(x => x !== n); l.unshift(n); localStorage.setItem('ribello.owners', JSON.stringify(l.slice(0, 30))); } catch (err) {}
+    drawOwnPick(); drawKindPick();
+  }
+});
+$('kindPick').addEventListener('click', e => {
+  const b = e.target.closest('[data-kp]');
+  if (b) { if (addPick.kind !== b.dataset.kp) { addPick.box = ''; addPick.lot = ''; } addPick.kind = b.dataset.kp; addPick.done = false; drawKindPick(); const f = $('kpBox') || $('kpLot'); if (f && addPick.kind !== 'pezzo') f.focus(); return; }
+  if (e.target.id !== 'kpOk') return;
+  addPick.box = $('kpBox') ? $('kpBox').value.trim() : ''; addPick.lot = $('kpLot') ? $('kpLot').value.trim() : '';
+  if (addPick.kind === 'scatola' && !addPick.box) { $('kpBox').focus(); return; }
+  if (addPick.kind === 'lotto' && !addPick.lot) { $('kpLot').focus(); return; }
+  if ($('kindNever') && $('kindNever').checked) { const p = addPrefs(); Object.assign(p, { kind: addPick.kind, box: addPick.box, lot: addPick.lot }); localStorage.setItem('ribello.addPick', JSON.stringify(p)); }
+  addPick.done = true; drawKindPick();
+});
+$('addButton').addEventListener('click', () => { if (!$('addGroup').classList.contains('hidden')) { startAdd(); if (addPrefs().kind) { addPick.done = true; drawKindPick(); } } });
 $('startSingle').addEventListener('click', () => openTileCats('single'));
 $('startMany').addEventListener('click', () => openTileCats('many'));
 // the sub-categories of the chosen category, in the same place (books, comics, records of small objects: none, the code says it)
@@ -1125,22 +1211,29 @@ function tileSubs(k) {
   return (window.RIBELLO_SUBS || {})[k] || [];
 }
 $('tileCats').addEventListener('click', e => {
-  if (e.target.closest('[data-tileback]')) { openTileCats(tileMode); openTileCats(tileMode); return; }     // back to all the categories
+  if (e.target.closest('[data-tileback]')) { tileMode = 'all'; openTileCats('all'); return; }     // back to all the categories
   const sb = e.target.closest('[data-tilesub]');
   const b = e.target.closest('[data-tilecat]'); if (!b && !sb) return;
+  if (b && tileMode === 'all') tileMode = modeFor(b.dataset.tilecat);
   if (b) {
     const subs = tileSubs(b.dataset.tilecat);
     if (subs.length > 1) {     // first the sub-category, then the camera
       pickedCat = b.dataset.tilecat;
       $('tileCats').innerHTML = '<div class="tilesubs"><button type="button" class="tilecat on" data-tileback="1">' + window.RIBELLO_CAT[pickedCat][2] + ' ▾</button><div>' +
-        subs.map(n => '<button type="button" data-tilesub="' + String(n).replace(/"/g, '&quot;') + '">' + n + '</button>').join('') + '</div></div>';
+        subs.map(n => '<button type="button" data-tilesub="' + String(n).replace(/"/g, '&quot;') + '">' + n + '</button>').join('') +
+        '<button type="button" data-tilesub="" class="nosub">Non c\'è</button></div><p class="step" style="margin:6px 0 0">Se la sottocategoria non c\'è, scrivila nella descrizione.</p></div>';     // the sub-category is optional
       return;
     }
     pickedCat = b.dataset.tilecat; pickedSub = subs[0] || '';
   } else pickedSub = sb.dataset.tilesub;
   if (pickedCat === 'libri' && pickedSub) { try { localStorage.setItem('ribello.bookSub', pickedSub.toLowerCase()); } catch (err) {} pickedSub = ''; bookSubOpen = false; }
   $('tileCats').classList.add('hidden'); $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
-  inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = '';
+  inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = ''; tileMode = 'all';
+  // what was chosen at the start: the box number, the lot, how it is sold (piece / whole box / lot), whose it is
+  session.box = addPick.box || ''; session.lotNo = addPick.lot || ''; session.owner = addPick.own === 'conto' ? addPick.owner : '';
+  saleFor.obj = saleFor.det = addPick.kind || 'pezzo';
+  ['objBox', 'detBox', 'box'].forEach(id => { if ($(id)) $(id).value = session.box; }); ['objLot', 'detLot'].forEach(id => { if ($(id)) $(id).value = session.lotNo; });
+  if (typeof drawSale === 'function') { drawSale('obj'); drawSale('det'); }
   // the sub-category chosen: as if tapped above the camera (only that one stays in sight)
   if (pickedSub) { const want = pickedSub; pickedSub = ''; let n = 0;
     const tryIt = () => { const k = [...document.querySelectorAll('#kindSubs [data-kindsub]')].find(x => x.dataset.kindsub === want);
@@ -1309,7 +1402,7 @@ function drawDiscFmt() {
   $('kindBar').innerHTML = kindOpen
     ? window.ribelloCatGrid(k => '<button type="button" data-kindsel="' + k + '"' + (k === catOf() ? ' class="on"' : '') + '>' + window.RIBELLO_CAT[k][2] + '</button>', off,
         // big objects: the left and right columns are short, so Elettrodomestici goes top left and Fotografia top right (4 · 4 · 4)
-        session.mode === 'single' ? (c => [['elettrodomestici'].concat(c[0]), c[1].filter(k => k !== 'elettrodomestici' && k !== 'fotografia'), ['fotografia'].concat(c[2])])(window.RIBELLO_COLUMNS) : null)
+        null)
     : '<button type="button" class="on" data-kindopen="1">' + ((window.RIBELLO_CAT[catOf()] || [])[2] || 'Categoria') + ' ▾</button>';
   const disc = session.kind === 'dischi' && (camStep === 'cover' || camStep === 'back' || camStep === 'defect');   // the defect photo: same frame as the record
   const single = camStep === 'full';            // single object (furniture, bike...): a square photo too
@@ -2202,7 +2295,7 @@ function saveDet(draft) {
   const b = current.book || {};
   const item = {
     id: Date.now() * 1000 + Math.floor(Math.random() * 1000), date: new Date().toISOString().slice(0, 10), box: session.box,
-    lotNo: session.lotNo || '', isbn: current.isbn, title: title, author: $('author').value.trim(),
+    lotNo: session.lotNo || '', ...(session.owner ? { owner: session.owner } : {}), isbn: current.isbn, title: title, author: $('author').value.trim(),
     publisher: b.publisher || '', year: b.year || '', genre: b.genre || '',
     category: $('category').value || 'libri', format: session.kind === 'dischi' ? DISC_FMT[discFmt()][0] : '', sub: session.kind === 'libri' ? bookSub() : '',
     condition: $('condition').value, price: $('price').value.trim().replace(',', '.'),
@@ -3969,7 +4062,7 @@ function saveObject(draft) {
     box, lotNo, isbn: '', title: title || 'Bozza senza titolo', author: details, publisher: '', year: '', genre: '', dims: dims.some(Boolean) ? { w: dims[0], d: dims[1], h: dims[2] } : null,
     category: $('objCategory').value, sub: subFull('objCategory'), condition: $('objCondition').value, price: $('objPrice').value.trim().replace(',', '.'),
     cover: (objPhotos[0] || {}).thumb || '', back: (objPhotos[1] || {}).thumb || '', defect: (objPhotos[2] || {}).thumb || '', pics: objPhotos.length, until: untilDate(), ...saleOf('obj'),
-    ...(draft ? { draft: true } : {}) });
+    ...(session.owner ? { owner: session.owner } : {}), ...(draft ? { draft: true } : {}) });
   if (!draft && !takeBoxSale('obj', item)) return false;
   list.push(item);
   if (objPhotos.length) savePhotos(list[list.length - 1].id, objPhotos.map(x => x.big));
