@@ -90,6 +90,7 @@
   .admino { align-items: center; justify-content: center; width: 30px; height: 30px; margin-left: 4px; border: 2px solid #c2410c; border-radius: 8px; color: #c2410c; font-weight: 800; font-size: 16px; text-decoration: none; vertical-align: middle; }
   #q.red::placeholder { color: #dc2626; font-weight: 700; }     /* «Prima scegli la categoria» */
   .mkpick { width: 100%; margin: 6px 0 0; padding: 8px 10px; font-size: 16px; border: 2px solid #9ca3af; border-radius: 10px; background: #fff; }
+  .sgnote { flex-basis: 100%; font-weight: 700; color: #c2410c; font-size: 14px; }
   .zonerow .like { flex: 1 1 auto; min-width: 0; padding-left: 6px; padding-right: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }     /* your town · Perugia · Umbria · Altro… on one line */
   .msgn { display: inline-block; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #c2410c; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
   .msgn.hidden { display: none; }
@@ -138,7 +139,7 @@
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v81)</p>
+<p class="step">Home (v82)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -200,7 +201,7 @@
   <p id="fbMsg" class="step" style="margin:6px 0 0"></p>
 </div>
 
-<script src="categorie.js?v=71"></script>
+<script src="categorie.js?v=72"></script>
 <script>document.getElementById('saldiChip').addEventListener('click', e => { e.preventDefault(); const m = document.getElementById('saldiMsg'); m.style.display = m.style.display === 'none' ? 'block' : 'none'; });</script>     <!-- ?v=: the phone loads the new categories, not an old copy -->
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
@@ -234,6 +235,7 @@ const pickCat = e => {
   const k = b.dataset.cat, on = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
   const next = k === 'tutto' ? (homeCat === 'tutto' ? [] : ['tutto']) : on.includes(k) ? on.filter(x => x !== k) : on.concat(k);
   homeCat = next.length ? next.join(',') : null; $('catMsg').textContent = '';
+  qLock(); if (homeTipo === 'articoli' && next.length) $('q').focus({ preventScroll: true });     // iPhone: the keyboard only opens if focus comes first, right at the tap
   document.querySelectorAll('#homeCatsBox .like, #homeAll').forEach(x => x.classList.toggle('on', next.includes(x.dataset.cat)));
   $('expAll').classList.toggle('on', !next.length);
   if (homeTipo === 'articoli') { $('q').placeholder = (next.length === 1 && HOME_PH[next[0] === 'tutto' ? '' : next[0]]) || 'Cerca articoli'; $('q').classList.remove('red'); }
@@ -265,8 +267,10 @@ let allCatsOpen = false;     // «Tutte le categorie»: the grid opened by hand 
 function drawHomeSuggest() {
   const sg = homeTipo === 'articoli' && window.ribelloSuggest ? ribelloSuggest($('q').value) : [];
   const on = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
-  $('homeSuggest').innerHTML = sg.filter(([k, n]) => n ? !homeSubs.includes(k + ':' + n) : !on.includes(k))
-    .map(([k, n]) => '<button type="button" data-sg="' + k + '|' + n + '">' + RIBELLO_CAT[k][2] + (n ? ' › ' + n : '') + '</button>').join('');
+  const sgl = sg.filter(([k, n]) => n ? !homeSubs.includes(k + ':' + n) : !on.includes(k));
+  // with «Altro»: what you typed is one of our categories → say it («Guarda che c'è già»)
+  $('homeSuggest').innerHTML = (sgl.length && on.includes('altro') ? '<span class="sgnote">Guarda che c\'è già la categoria:</span>' : '') +
+    sgl.map(([k, n]) => '<button type="button" data-sg="' + k + '|' + n + '">' + RIBELLO_CAT[k][2] + (n ? ' › ' + n : '') + '</button>').join('');
   // when the typing finds categories, the grid closes (only the suggestions); «Tutte le categorie ▾» opens it again
   const shrink = sg.length > 0 && !allCatsOpen;
   $('homeCats').classList.toggle('hidden', shrink);
@@ -438,7 +442,7 @@ try { if (localStorage.getItem('ribello.adminKey')) {
 } } catch (e) {}
 $('shareBtn').addEventListener('click', async () => {
   let me = '', code = ''; try { const x = JSON.parse(localStorage.getItem('ribello.seller') || '{}'); me = (x.name || '').trim(); code = x.code || ''; } catch (e) {}
-  const data = { title: 'Ribello', text: 'Apri il link, tocca «Il mio Ribello», inserisci la tua email e poi il codice che riceverai via email. Così resti aggiornato con le ultime novità dal mondo dell\'usato.', url: 'https://marcomattias.github.io/claude/' + (code ? '?da=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(me) : '') };
+  const data = { title: 'Ribello', text: 'Apri il link, tocca «Il mio Ribello», inserisci la tua email e poi il codice che riceverai via email.', url: 'https://marcomattias.github.io/claude/' + (code ? '?da=' + encodeURIComponent(code) + '&n=' + encodeURIComponent(me) : '') };
   if (navigator.share) { try { await navigator.share(data); } catch (e) {} }
   else window.open('https://wa.me/?text=' + encodeURIComponent(data.text + ' ' + data.url), '_blank');
 });

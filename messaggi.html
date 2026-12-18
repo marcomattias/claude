@@ -115,7 +115,7 @@ function draw() {
   const rows = tab === 'b'
     ? mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order))).map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover, shop: x.shop }))
     : recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))).map(o => thread(o, 's:' + o.id, 's', { who: o.name, shop: seller.code, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' }));
-  $('list').innerHTML = rows.join('') || '<p class="empty">' + (tab === 'b' ? 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Portamelo, vorrei vederlo»: la risposta arriva qui.' : 'Nessun messaggio ricevuto.') + '</p>';
+  $('list').innerHTML = rows.join('') || '<p class="empty">' + (tab === 'b' ? 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Me lo porti? Vorrei vederlo»: la risposta arriva qui.' : 'Nessun messaggio ricevuto.') + '</p>';
   // the open one counts as read
   const t = document.querySelector('.th .body') && document.querySelector('.th .body').closest('.th');
   if (t) { const o = find(t); if (o) markSeen(t.dataset.key, lastAt(o)); t.classList.remove('new'); const d = t.querySelector('.dot'); if (d) d.remove(); }

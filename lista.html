@@ -46,6 +46,7 @@
   .addit button { flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: #7c3aed; color: #fff; font-size: 22px; font-weight: 700; line-height: 1; font-family: inherit; }
   .addit.in { background: #f5f3ff; } .addit.in button { background: #1f9d55; }
   .addit .pr { display: block; margin-top: 2px; } .addit .pr s { color: #888; text-decoration: line-through 2px #dc2626; } .addit .pr b { color: #1f9d55; font-size: 18px; margin-left: 6px; }
+  .addlink { display: block; margin: 10px 0 4px; text-decoration: underline; }
   .addit small.addcat { display: block; font-size: 11px; color: #6d28d9; text-transform: uppercase; letter-spacing: .3px; }
   .tip { font-size: 14px; color: #6d28d9; margin: 6px 0 0; }
   .days { display: flex; gap: 6px; flex-wrap: wrap; } .days button { padding: 8px 12px; border-radius: 999px; border: 1px solid #d1d5db; background: #fff; font-size: 15px; font-family: inherit; line-height: 1.2; }
@@ -60,10 +61,18 @@
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
 <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a><span id="pageTitle">Preferiti</span></h1>
-<p class="step" id="pageSub">Preferiti (v10) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
+<p class="step" id="pageSub">Preferiti (v12) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
 <div id="list"></div>
+<!-- Preferiti: also the saved searches (as in the old Acquisti page), then the orders -->
+<div id="savedBox" class="hidden">
+  <h2 style="margin:22px 0 4px">🔎 Ricerche salvate</h2>
+  <p class="step" style="margin:0 0 6px">Le cose che cerchi sempre: ti avvisiamo quando arriva qualcosa di nuovo.</p>
+  <div id="savedList"></div>
+  <a href="acquisti.html" class="addlink" style="color:#c2410c;font-weight:700">＋ Aggiungi una ricerca</a>
+  <a href="lista.html?ordini=1" class="banco" style="display:block;text-align:center;margin:18px 0 0;padding:12px;border:2px solid #c2410c;border-radius:12px;color:#c2410c;font-weight:700;text-decoration:none">🧾 I tuoi ordini →</a>
+</div>
 
-<script src="categorie.js?v=71"></script>
+<script src="categorie.js?v=72"></script>
 <script>
 const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
 const WISH = 'ribello.wish';
@@ -154,9 +163,10 @@ function draw() {
     const fit = x => { const n = tot + num(x.price), r = Math.floor(n / 5) * 5; return n - r <= Math.max(1, n * 0.15) ? n - r : 99; };
     const base = items.filter(x => !addedHere.has(seller + '|' + x.item)), tot0 = base.reduce((a, x) => a + num(x.price), 0);
     const sugg = cat.filter(x => (!inList.has(String(x.id)) || addedHere.has(seller + '|' + x.id)) && num(x.price) > 0 && !(x.lotOf || []).length)
-      .sort((a, b) => (items.some(y => y.category === b.category) - items.some(y => y.category === a.category)) || fit(a) - fit(b)).slice(0, 3);
-    h += (sugg.length ? '<p class="addq">' + 'C\'è altro che ti possa interessare? Ti tratto bene…' + '</p>' + sugg.map(x => { const on = addedHere.has(seller + '|' + x.id), n = (on ? tot : tot + num(x.price)), cut = Math.max(pieceCut(num(x.price)), disc ? n - together(n) : 0);
-      return '<div class="addit' + (on ? ' in' : '') + '"><button type="button" data-addit="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button><span><small class="addcat">' + esc(((window.RIBELLO_CAT || {})[x.category] || [])[2] || '') + '</small><strong>' + esc(x.title) + '</strong><span class="pr">' + (cut > 0 ? '<s>' + eur(num(x.price)) + '</s> <b>' + eur(num(x.price) - cut) + '</b>' : eur(num(x.price))) + '</span></span></div>'; }).join('') : '');
+      .filter(x => num(x.price) <= Math.max(tot0 * 2, tot0 + 5))     // one piece only, like the ones you took, at a close price
+      .sort((a, b) => (items.some(y => y.category === b.category) - items.some(y => y.category === a.category)) || Math.abs(num(a.price) - tot0 / Math.max(1, items.length)) - Math.abs(num(b.price) - tot0 / Math.max(1, items.length))).slice(0, 1);
+    h += (sugg.length ? '<p class="addq">' + 'Se li prendi insieme, posso darti anche…' + '</p>' + sugg.map(x => { const on = addedHere.has(seller + '|' + x.id), n = (on ? tot : tot + num(x.price)), cut = Math.max(pieceCut(num(x.price)), disc ? n - together(n) : 0);
+      return '<div class="addit' + (on ? ' in' : '') + '"><button type="button" data-addit="' + esc(String(x.id)) + '" aria-label="' + (on ? 'Togli' : 'Aggiungi') + '">' + (on ? '✓' : '+') + '</button><span><small class="addcat">' + esc(((window.RIBELLO_CAT || {})[x.category] || [])[2] || '') + '</small><strong>' + esc(x.title) + '</strong><span class="pr">' + (cut > 0 ? '<s>' + eur(num(x.price)) + '</s> <b>' + eur(num(x.price) - cut) + '</b>' : eur(num(x.price))) + '</span></span></div>'; }).join('') + '<a class="addq addlink" href="venditore.html?v=' + encodeURIComponent(seller) + '">Oppure guarda il mio banco per cercare altro</a>' : '');
     if (actMode === 'offer') h += '<div class="say"><span>Offri per tutto</span><input id="offAmt" inputmode="decimal" value="' + String(together(tot, seller) || '').replace('.', ',') + '"><span>€</span><button type="button" class="send" data-sendoffer="' + esc(seller) + '">Invia</button></div>';
     else h += days.length ? '<p class="step" style="margin:10px 0 4px">Me li puoi portare? Scegli il giorno</p><div class="days">' + days.map(([d, id]) => '<button type="button" data-day="' + mIso(d) + '|' + id + '">' + d.toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' }) + '<br><small>' + esc(MARKET_TOWN[id] || id) + '</small></button>').join('') + '</div>' : '<p class="step">Nessun mercatino nei prossimi giorni: fai un\'offerta e mettetevi d\'accordo.</p>';
     return h + '<p class="step" data-msg></p></div>';
@@ -217,6 +227,20 @@ document.addEventListener('click', e => {
   const r = e.target.closest('.row[data-goto]'); if (!r || e.target.closest('button, a, input, select')) return;
   location.href = r.dataset.goto;
 });
+// the saved searches: each one opens the same search as the Home; ✕ takes it away
+(function savedSearches() {
+  if (new URLSearchParams(location.search).has('ordini')) return;
+  const KEY = 'ribello.savedSearches', load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const norm = x => typeof x === 'string' ? { q: x, cat: '' } : x;
+  const name = k => ((window.RIBELLO_CAT || {})[k] || [])[2] || k;
+  const draw = () => {
+    const l = load().map(norm);
+    $('savedList').innerHTML = l.length ? l.map((x, i) => '<div class="row"><a style="flex:1;color:#111;text-decoration:none" href="mappa.html#cerca=' + encodeURIComponent(x.q) + (x.tipo && x.tipo !== 'articoli' ? '&tipo=' + x.tipo : '') + (x.cat ? '&cat=' + x.cat : '') + (x.prov ? '&prov=' + x.prov : '') + '"><strong>' + esc(x.q) + '</strong>' +
+      (x.cat ? '<br><span class="step" style="margin:0">' + esc(x.cat.split(',').map(name).join(', ')) + '</span>' : '') + '</a><button type="button" class="x" data-sdel="' + i + '" aria-label="Togli">✕</button></div>').join('') : '<p class="step">Nessuna ricerca salvata.</p>';
+  };
+  $('savedBox').classList.remove('hidden'); draw();
+  $('savedList').addEventListener('click', e => { const b = e.target.closest('[data-sdel]'); if (!b) return; const l = load(); l.splice(Number(b.dataset.sdel), 1); try { localStorage.setItem(KEY, JSON.stringify(l)); } catch (err) {} draw(); });
+})();
 </script>
 </body>
 </html>
