@@ -70,14 +70,14 @@
   .rcvd { display: block; margin: 8px 0 12px; padding: 11px; text-align: center; border: 2px solid #c2410c; border-radius: 12px; color: #c2410c; font-weight: 800; text-decoration: none; }
   .nsmore { margin-top: 8px; } .nsmore summary { font-size: 13px; color: #6b7280; cursor: pointer; }
   .nscats { margin-top: 6px; } .nsgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; } .nsgrid button, .nspicked button, .nssubs button { width: auto; margin: 0; padding: 6px 4px; font-size: 12.5px; font-weight: 700; border-radius: 10px; background: #fff7ed; color: #9a3412; border: 1px solid #fdba74; }
-  .nspicked button.on { background: #c2410c; color: #fff; padding: 6px 12px; } .nssubs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .nssubs button { background: #fff; color: #6d28d9; border-color: #c4b5fd; border-radius: 999px; padding: 5px 10px; }
+  .nspicked button.on { background: #c2410c; color: #fff; padding: 6px 12px; } .nssubs { display: contents; } .nscats:has(.nspicked) { display: flex; flex-wrap: wrap; gap: 5px; } .nspicked { display: contents; } .nssubs button { background: #fff; color: #6d28d9; border-color: #c4b5fd; border-radius: 999px; padding: 5px 10px; }
   .subtag { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 12px; }
 </style>
 </head>
 <body>
 <!-- back one step (where you came from) and, apart, the Home -->
 <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a><span id="pageTitle">Preferiti</span></h1>
-<p class="step" id="pageSub">Preferiti (v14) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
+<p class="step" id="pageSub">Preferiti (v15) · le cose che hai salvato col cuore, con dove e quando trovarle</p>
 <div id="list"></div>
 <!-- Preferiti: also the saved searches (as in the old Acquisti page), then the orders -->
 <div id="savedBox" class="hidden">

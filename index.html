@@ -109,6 +109,11 @@
   #homeCats.collapse .like:not(.on) { display: none; }     /* only the chosen category stays */
   #homeCats.collapse { grid-template-rows: none !important; grid-auto-flow: row !important; }
   #homeCats.collapse:not(:has(.like.on)), #homeCatsBox:has(#homeCats.collapse:not(:has(.like.on))) { display: none; }     /* «Tutto»: no grid at all, no empty box */
+  /* chosen category: its sub-categories right beside it, on the same line, no title, no extra box (to gain space) */
+  #homeCatsBox:has(#homeCats.collapse) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+  #homeCatsBox:has(#homeCats.collapse) > div:first-child { display: none; }
+  #homeCats.collapse, #homeCatsBox:has(#homeCats.collapse) #homeSubs, #homeCatsBox:has(#homeCats.collapse) .subrow, #homeCatsBox:has(#homeCats.collapse) .subrow > div { display: contents !important; }
+  #homeCatsBox:has(#homeCats.collapse) .subrow > .step, #homeCatsBox:has(#homeCats.collapse) .subrow span { display: none; }
   #homeCats .like:has(.subtag) { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; }     /* the category and its chosen sub-category side by side */
   .wherebox { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 4px 10px 10px; margin-top: 10px; }
   .wherebox.hidden { display: none; }
@@ -142,7 +147,7 @@
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v84)</p>
+<p class="step">Home (v86)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -222,7 +227,7 @@ const plain = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-�
 $('homeCats').innerHTML = ribelloCatButtons('like');
 let homeCat = null;     // no category yet: the search does not start
 const HOME_PH = { '': 'Cerca articoli, mercatini, espositori', libri: 'Titolo o autore del libro', dischi: 'Artista o titolo', film: 'Titolo del film', oggetti: 'Cosa cerchi (es. sedia, lampada)' };
-$('q').addEventListener('focus', () => $('searchMore').classList.remove('hidden'));
+$('q').addEventListener('focus', () => { if ($('searchMore').classList.contains('hidden')) resetHomeSearch(); $('searchMore').classList.remove('hidden'); });     // back to the bar with the panel closed: a new search, from the start
 // Articoli with no category yet: the box is locked (no keyboard) and says in red «Prima scegli la categoria»
 function qLock() {
   const lock = homeTipo === 'articoli' && !homeCat;
@@ -265,7 +270,7 @@ function drawWhere() {
   // a category chosen: the grid shrinks to it (its specialties under it); «Tutte le categorie ▾» opens it again
   const shrink = art && (cats.length > 0 || homeCat === 'tutto') && !allCatsOpen;     // «Tutto»: the whole grid goes, only «Tutte le categorie ▾» stays
   $('homeCats').classList.toggle('collapse', shrink);
-  if (shrink) $('showAllCats').classList.remove('hidden');
+  /* one category chosen: only that one, no «Tutte le categorie» above (tap it to choose again) */
 }
 let allCatsOpen = false;     // «Tutte le categorie»: the grid opened by hand while suggestions are shown
 function drawHomeSuggest() {
@@ -278,7 +283,7 @@ function drawHomeSuggest() {
   // when the typing finds categories, the grid closes (only the suggestions); «Tutte le categorie ▾» opens it again
   const shrink = sg.length > 0 && !allCatsOpen;
   $('homeCats').classList.toggle('hidden', shrink);
-  $('showAllCats').classList.toggle('hidden', !shrink);
+  $('showAllCats').classList.add('hidden');
 }
 $('showAllCats').addEventListener('mousedown', e => e.preventDefault());
 $('showAllCats').addEventListener('click', () => { allCatsOpen = true; drawHomeSuggest(); drawWhere(); $('showAllCats').classList.add('hidden'); });
@@ -406,7 +411,7 @@ function resetHomeSearch() {
   if ($('mkPick')) $('mkPick').value = ''; if (homeTipo === 'articoli') $('q').placeholder = HOME_PH[''];
   drawHomeSubs(); drawWhere(); if (typeof drawHomeSuggest === 'function') drawHomeSuggest();
 }
-window.addEventListener('pageshow', e => { if (e.persisted) { resetHomeSearch(); $('searchMore').classList.add('hidden'); } });
+window.addEventListener('pageshow', e => { let done = false; try { done = sessionStorage.getItem('ribello.homeDone') === '1'; sessionStorage.removeItem('ribello.homeDone'); } catch (err) {} if (e.persisted || done) { resetHomeSearch(); $('searchMore').classList.add('hidden'); $('q').blur(); } });     // back from the results: everything closed and cleared
 $('homeTabs').addEventListener('mousedown', e => e.preventDefault());
 $('homeTabs').addEventListener('click', e => {
   const b = e.target.closest('[data-tipo]'); if (!b) return;
@@ -438,6 +443,7 @@ $('zoneRow').addEventListener('focusout', e => {
 });
 $('searchForm').addEventListener('submit', e => {
   e.preventDefault();
+  try { sessionStorage.setItem('ribello.homeDone', '1'); } catch (err) {}
   $('searchMore').classList.remove('hidden');
   const q = encodeURIComponent($('q').value.trim());
   if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
@@ -623,6 +629,20 @@ document.getElementById('newMarkets').addEventListener('click', e => {
   bellCount(document.querySelectorAll('.newmk').length);
 });
 setTimeout(newMarkets, 0);
+// market day: «Oggi sei a …: fai qualche foto del tuo banco» — in the bell, from 10:30 (not at midnight); ✕ or a tap = done for today
+function shotNote() {
+  let mine = [], last = '';
+  try { mine = JSON.parse(localStorage.getItem('ribello.mybookings')) || []; last = localStorage.getItem('ribello.lastShot') || ''; } catch (e) {}
+  const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const b = mine.find(x => x.date === today);
+  if (!b || last === today || d.getHours() * 60 + d.getMinutes() < 630 || document.getElementById('shotNote')) return;
+  $('orgNews').insertAdjacentHTML('afterend', '<div class="newmk" id="shotNote"><button type="button" class="x" data-shotdone="1" aria-label="Chiudi">✕</button>📸 <strong>Oggi sei al mercatino</strong>' + (b.marketName || b.name ? ' di ' + esc(b.marketName || b.name) : '') + '<br>Fai qualche foto del tuo banco, così chi ti cerca vede cosa porti.<br><a href="venditore.html#foto" data-shotdone="1">Fai le foto →</a></div>');
+  bellCount(document.querySelectorAll('.newmk').length);
+}
+document.addEventListener('click', e => { if (!e.target.closest('[data-shotdone]')) return;
+  try { const d = new Date(); localStorage.setItem('ribello.lastShot', d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')); } catch (err) {}
+  if (e.target.matches('button')) { e.target.closest('.newmk').remove(); bellCount(document.querySelectorAll('.newmk').length); } });
+setTimeout(shotNote, 0); setInterval(shotNote, 60000);     // the page left open: it appears at 10:30
 // "La mia lista" appears once something is saved in it
 try { const n = (JSON.parse(localStorage.getItem('ribello.wish')) || []).filter(x => !x.taken).length;
   if (n && document.getElementById('wishChip')) { const c = document.getElementById('wishChip'); c.textContent = '❤️ La mia lista (' + n + ')'; c.style.display = 'flex'; } } catch (e) {}

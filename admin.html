@@ -49,7 +49,7 @@
   #nkList div { padding: 4px 0; border-top: 1px solid #eee; }
   .mksub { margin: 2px 0 10px; color: #555; font-weight: 600; }
   .daypick { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
-  .daysum { flex: 1; align-self: stretch; border: 2px solid #c2410c; border-radius: 12px; padding: 6px 9px; font-size: 14px; line-height: 1.35; display: flex; flex-direction: column; justify-content: flex-start; }
+  .daysum { flex: 1; align-self: stretch; border: 2px solid #c2410c; border-radius: 12px; padding: 4px 9px; font-size: 14px; line-height: 1.25; display: flex; flex-direction: column; justify-content: flex-start; }
   .daysum .dsh { color: #c2410c; font-size: 15px; }
   .daysum > div:first-child { display: flex; justify-content: space-between; gap: 6px; }     /* the day on the left, the expected takings on the right */
   .daysum .dscash { color: #15803d; font-size: 15px; white-space: nowrap; }
@@ -74,7 +74,7 @@
   #bTable thead th { white-space: nowrap; }
   #bTable tbody td { vertical-align: middle; height: 34px; }
   #bTable .nr { width: 22px; padding-right: 2px; color: #6b7280; }
-  #bTable .pres { width: 84px; text-align: left; padding-right: 4px; }
+  #bTable .pres { width: 112px; text-align: left; padding-right: 4px; }
   #bTable input[type=checkbox] { padding: 0; box-sizing: border-box; flex: none; }
   #bTable .ticks { display: inline-flex; align-items: flex-end; gap: 6px; white-space: nowrap; flex-wrap: nowrap; }     /* small ticks lined up with the bottom of the big one */
   #bTable .rminis { display: inline-flex; gap: 0; align-items: flex-end; }
@@ -140,7 +140,7 @@
   .rentsw .stockrow input { width: 100%; max-width: 70px; font-size: 16px; }
   .stockrow small { flex-basis: 100%; margin: 0; }
   body.norent .stockrow,
-  body.norent #bTable .nc.rc, body.norent #bTable .rminis, body.norent .rentcard, body.norent .manual .mrow3 { display: none !important; }
+  body.norent .rentcard, body.norent .manual .mrow3 { display: none !important; }
   .newsrow { padding: 8px 0; border-bottom: 1px solid #eee; font-size: 15px; }
   .newsrow small { color: #6b7280; }
   .confpick .savecfg { background: #fff !important; color: #c2410c !important; border: 2px solid #c2410c !important; font-weight: 700; }
@@ -153,11 +153,20 @@
   .confpick button { padding: 7px 8px !important; font-size: 14px; line-height: 1.2; }
   .confpick button { width: auto; margin: 0; padding: 8px 12px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; font-weight: 700; }
   .confpick button.on { background: #c2410c; color: #fff; }
+  .rentbox { flex-wrap: wrap; } .rentbox > label.sw { flex: 1 0 100%; } .rentbox > .stockrow { flex: 1 0 100%; }     /* «Offri noleggi?» always on its one line; the numbers under it */
+  .rentbox .step { font-size: 12px; }
+  .rentbox .stockrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 6px; }
+  .rentbox .stockrow > span { display: none; }     /* no «Disponibilità»: the three are clear by themselves */
+  .rentbox .stockrow label { flex: none !important; flex-direction: row !important; align-items: center; gap: 4px !important; font-size: 14px !important; white-space: nowrap; }     /* Brandine [ ] Relle [ ] Ombrelloni [ ]: all on one line */
+  .rentbox .stockrow input { width: 44px !important; max-width: 44px !important; padding: 6px 2px; text-align: center; margin: 0; }
+  #bTable td.lt { padding-right: 12px; }     /* the green dot a bit to the left */
+  #bTable .ticks { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; } #bTable .rminis { align-items: center !important; } #bTable .xbox { accent-color: #2563eb; }
+  #bTable tbody td { height: 26px !important; padding-top: 2px !important; padding-bottom: 2px !important; } #bTable .presbox { width: 20px; height: 20px; }     /* thinner rows */
 </style>
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Gestione partecipazioni (v46) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Gestione partecipazioni (v47) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -178,8 +187,8 @@
       <div id="nkList"></div>
     </div>
     <h3 class="mksub">Gestione prenotazioni</h3>
-    <div class="rentsw noprint">     <!-- one frame: «Offri noleggi?» and, when ticked, «Quanti ne hai?» inside it -->
-    <label class="sw" for="bRent" style="margin:0;display:flex;align-items:center;gap:8px"><span>Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span></span><input type="checkbox" id="bRent" checked style="width:auto;margin:0 0 0 auto;flex:none"></label>     <!-- the tick on the right, clear of the words -->
+    <div class="rentsw rentbox noprint">     <!-- one frame: «Offri noleggi?» and, when ticked, «Quanti ne hai?» inside it -->
+    <label class="sw" for="bRent" style="margin:0;display:flex;align-items:center;gap:8px"><span style="white-space:nowrap">Offri noleggi? <span class="step">(brandine, relle, ombrelloni)</span></span><input type="checkbox" id="bRent" checked style="width:auto;margin:0 0 0 auto;flex:none"></label>     <!-- the tick on the right, clear of the words -->
     <div class="stockrow noprint" id="stockRow"><span>Disponibilità</span><label>Brandine <input id="sBrandina" inputmode="numeric" placeholder="∞"></label><label>Relle <input id="sRella" inputmode="numeric" placeholder="∞"></label><label>Ombrelloni <input id="sOmbrellone" inputmode="numeric" placeholder="∞"></label></div>
     </div>
     <div class="rentsw noprint" id="confBox">     <!-- one frame: tap the title, it opens with the two choices, and closes after one -->
@@ -270,6 +279,9 @@ const MARKET = 'bastia';
 const RENT = { brandina: ['Brandina', 'brandine', 5], rella: ['Rella', 'relle', 5], ombrellone: ['Ombrellone', 'ombrelloni', 5] };
 const STAND = 10;
 const ST = { booked: 'Prenotato', confirmed: 'Confermato', present: 'Presente', absent: 'Assente', cancelled: 'Cancellato' };
+// one more square after the green dot (what it is for: to be decided); kept on this phone for now
+function xBox() { try { return JSON.parse(localStorage.getItem('ribello.xbox')) || {}; } catch (e) { return {}; } }
+document.addEventListener('change', e => { const x = e.target.closest && e.target.closest('[data-xbox]'); if (!x) return; const all = xBox(), k = $('bDate').value + '|' + x.dataset.xbox; if (x.checked) all[k] = 1; else delete all[k]; try { localStorage.setItem('ribello.xbox', JSON.stringify(all)); } catch (err) {} });
 const DAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'];
 const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -308,10 +320,9 @@ async function loadBookings() {
   const present = active.filter(b => b.status === 'present').length;
   const esc2 = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   const dayName = DAYS[dt.getDay()]; const lines = [];
-  lines.push('<b class="dsh">' + esc2(dayName.charAt(0).toUpperCase() + dayName.slice(1) + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()]) + '</b><b class="dscash">' + cash + ' €</b>');
-  lines.push('Espositori ' + active.length + (present ? ' · presenti ' + present : ''));
-  [['brandina', 'Brandine'], ['rella', 'Relle'], ['ombrellone', 'Ombrelloni']].forEach(([k, n]) => { if (sum[k]) lines.push(n + ' ' + sum[k]); });     // no takings here: just people and rentals
-  if (d.limit) lines.push(active.length >= d.limit ? '<b class="dsfull">TUTTO ESAURITO: prenotazioni chiuse</b>' : '<span class="dsav">Disponibilità ' + (d.limit - active.length) + ' di ' + d.limit + '</span>');
+  lines.push('<span class="dsh" style="font-weight:400;color:inherit">Espositori ' + active.length + (present ? ' · presenti ' + present : '') + '</span><b class="dscash">' + cash + ' €</b>');     // no date (the calendar beside has it): the takings on the first line
+  [['brandina', 'Brandine'], ['rella', 'Relle'], ['ombrellone', 'Ombrelloni']].forEach(([k, n]) => lines.push(n + ' ' + (sum[k] || 0)));     // all three, also at zero     // no takings here: just people and rentals
+  if (d.limit && active.length >= d.limit) lines.push('<b class="dsfull">TUTTO ESAURITO: prenotazioni chiuse</b>' );     // no «Disponibilità N di M»: only the sold-out warning
   $('bTotals').innerHTML = lines.map(l => '<div>' + l + '</div>').join('');
   const msg = encodeURIComponent('Ciao, sono Marco del Car Boot Sale Umbria: ci sei ' + DAYS[dt.getDay()] + ' ' + dt.getDate() + ' ' + MONTHS[dt.getMonth()] + ' a Bastia? Rispondi sì o no, grazie!');
   // alphabetical by surname and name; cancelled ones at the bottom. B R O = brandine, relle, ombrelloni (numbers only).
@@ -327,8 +338,8 @@ async function loadBookings() {
       (b.cancelledBy === 'exhibitor' ? ' <small>· disdetto</small>' : '') + (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') +     // «disdetto» on the same line: all rows the same height
       (b.status === 'booked' ? '<br><button class="okbtn noprint" data-s="confirmed">Conferma</button>' : '') + '</td>' +
       '<td class="nc rc">' + num(b, 'brandina') + '</td><td class="nc rc">' + num(b, 'rella') + '</td><td class="nc rc">' + num(b, 'ombrellone') + '</td>' +
-      '<td class="nc"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
-      '<td class="nc pres">' + ('<span class="ticks"' + (b.status === 'cancelled' ? ' style="visibility:hidden"' : '') + '><input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Presente">' +
+      '<td class="nc lt"><span class="light ' + LIGHT[b.status] + '" title="' + ST[b.status] + '"></span></td>' +
+      '<td class="nc pres">' + ('<span class="ticks"' + (b.status === 'cancelled' ? ' style="visibility:hidden"' : '') + '>' + '<input type="checkbox" class="presbox xbox" data-xbox="' + b.id + '"' + (xBox()[$('bDate').value + '|' + b.id] ? ' checked' : '') + ' aria-label="Casella">' + '<input type="checkbox" class="presbox" data-pres="' + b.id + '"' + (b.status === 'present' ? ' checked' : '') + ' aria-label="Presente">' +
         // always three small ticks (brandina, rella, ombrellone) almost touching; the ones not booked are faded and can't be ticked
         '<span class="rminis">' + ['brandina', 'rella', 'ombrellone'].map(k => '<span class="rmini"><input type="checkbox" data-rent="' + b.id + '|' + k + '"' + (num(b, k) ? '' : ' disabled') + (rentPaid()[$('bDate').value + '|' + b.id + '|' + k] ? ' checked' : '') + ' aria-label="' + k + '"></span>').join('') + '</span></span>') + '</td></tr>'
   ).join('') : '<tr><td colspan="7">Nessuna prenotazione per questa data.</td></tr>';

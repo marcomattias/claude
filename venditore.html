@@ -234,7 +234,8 @@
   .tilesubs.picked.one [data-picksub]:not(.on), .tilesubs.picked.one .subhint { display: none; }
   .tilesubs.picked .tiprow { position: absolute; right: 2px; top: 4px; }
   #addGroup.phase2 .tilesubs.picked .tiprow { top: -32px; }     /* up on the line of the box, on the right */ .tilesubs.picked { position: relative; } .tilesubs.picked .tipnote { width: 100%; box-sizing: border-box; }
-  .tilesubs.picked.one .tipnote { display: none; }
+  .tilesubs.picked.one .tipnote { display: none; }     /* a sub-category chosen: the note goes away */
+  .tipnote.subalways { background: #fef2f2; border-color: #fecaca; color: #b91c1c; } .tilesubs.picked .tipnote.subalways button { color: #b91c1c !important; }     /* in red */
   .tilesubs.picked .tipnote button { background: none !important; border: 0 !important; padding: 0 4px !important; color: #1e3a8a !important; font-size: 15px !important; }
   .tilesubs.picked .subhint { flex-basis: 100%; margin: 2px 0 0; text-align: center; font-size: 13px; font-weight: 700; color: #111; }
   .tilesubs.picked > div button.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
@@ -481,6 +482,7 @@
   .pick .kpone button { flex: none; margin: 0; width: auto; padding: 6px 9px; font-size: 14px; background: #fff; color: #c2410c; border: 2px solid #c2410c; border-radius: 10px; }
   .pick .kpone button.on { background: #c2410c; color: #fff; }
   .pick .kpone input { flex: none; width: 52px; margin: 0; padding: 6px 4px; font-size: 16px; text-align: center; background: #fff; border: 1.5px solid #d1d5db; border-radius: 8px; } .pick .kpone input:disabled { opacity: .35; }
+  .pick .kpone .kpt.kpper { width: auto; margin-right: 2px; }     /* «Prezzo per» right beside «Singolo articolo» */
   .pick .kpone [data-pz] { padding: 6px 8px; font-size: 13px; }
   .pick .kpone .kpno { font-size: 13px; color: #4b5563; line-height: 1.1; }
   .pick .kpone .kpt small { display: block; font-size: 11px; font-weight: 400; color: #6b7280; margin-top: 1px; }
@@ -530,11 +532,13 @@
   #addMore .sgnext { margin: 4px 0 0 auto; padding: 3px 12px; font-size: 12.5px; }
   .mkrow { display: flex; align-items: center; gap: 6px; margin-top: 8px; } .mkrow .mkname { flex: 1; min-width: 0; font-weight: 800; color: #374151; font-size: 15px; }
   .mkday { flex: none; width: auto; margin: 0; padding: 7px 10px; font-size: 14px; font-weight: 700; border-radius: 10px; background: #fff; color: #15803d; border: 2px solid #15803d; } .mkday.on { background: #15803d; color: #fff; }
+  .savebox { margin-top: 14px; padding: 8px; border: 2px solid #fed7aa; border-radius: 16px; background: #fff7ed; display: flex; flex-direction: column; gap: 6px; }
+  .savebox .banco { margin: 0 !important; border-radius: 12px !important; } .savebox .savenext { padding: 14px 6px; font-size: 19px; font-weight: 800; }
 </style>
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v270)</p>
+  <p class="step">Vendite (v271)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -704,9 +708,10 @@
     </div>
     <div class="boxlot2"><div class="blc"><label for="objBox">Scatola</label><input id="objBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="objLot">Lotto</label><input id="objLot" placeholder="nr."><small class="mag">da vendere insieme</small></div><div class="blc codecol hidden"><label for="objCode">Codice</label><input id="objCode" placeholder="cod."><small class="mag">del tuo magazzino</small></div></div>     <!-- box and lot: separate, on one line -->
     <div class="suggest newnums" data-for="obj"></div>     <!-- «Nuova scatola: 9» «Nuovo lotto: 3»: the next free numbers, tap to use -->
-    <button id="objSave" class="addbtn" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
-    <!-- a draft stays in your inventory, not for sale, until you finish it. «stile Banco» buttons -->
-    <div class="btnrow" style="gap:8px"><button type="button" class="banco" id="objDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="objCancel" style="flex:1;margin:4px 0;color:#6b7280;border-color:#d1d5db">Annulla</button><button type="button" class="banco" id="objDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div>
+    <div class="savebox">     <!-- one block, all «stile Banco», round corners: «Salva e passa al prossimo» long on top, the three below -->
+    <button id="objSave" class="banco savenext">Salva e passa al prossimo</button>
+    <!-- a draft stays in your inventory, not for sale, until you finish it -->
+    <div class="btnrow" style="gap:6px"><button type="button" class="banco" id="objDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="objCancel" style="flex:1;margin:4px 0;color:#6b7280;border-color:#d1d5db">Annulla</button><button type="button" class="banco" id="objDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div></div>
     <button type="button" class="link hidden" id="boxDone" style="display:none !important" style="display:block;margin:6px auto;font-weight:700">Scatola completata</button>     <!-- the box is full: the next pieces start with no box -->
     </div>
   </section>
@@ -852,8 +857,9 @@
     <div class="boxlot2"><div class="blc"><label for="detBox">Scatola</label><input id="detBox" inputmode="numeric" placeholder="nr."><small class="mag">in quale scatola metterai questo articolo?</small></div><div class="blc"><label for="detLot">Lotto</label><input id="detLot" placeholder="nr."><small class="mag">da vendere insieme</small></div><div class="blc codecol hidden"><label for="detCode">Codice</label><input id="detCode" placeholder="cod."><small class="mag">del tuo magazzino</small></div></div>
     <div class="suggest newnums" data-for="det"></div>
     <!-- same end as the single objects: «Salva e passa al prossimo» full width, then «Salva bozza» / «Salva e chiudi» -->
-    <button type="button" class="addbtn" id="saveButton" style="margin-top:14px;width:100%;display:block">Salva e passa al prossimo</button>
-    <div class="btnrow" style="gap:8px"><button type="button" class="banco" id="detDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="detDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div>
+    <div class="savebox">
+    <button type="button" class="banco savenext" id="saveButton">Salva e passa al prossimo</button>
+    <div class="btnrow" style="gap:6px"><button type="button" class="banco" id="detDraft" style="flex:1;margin:4px 0;color:#555;border-color:#9ca3af">Salva bozza</button><button type="button" class="banco" id="detDone" style="flex:1;margin:4px 0">Salva e chiudi</button></div></div>
     <button type="button" class="link" id="skipButton" style="display:block;margin:8px auto 0;color:#6b7280">Scarta questo articolo</button>
   </section>
 
@@ -1371,6 +1377,8 @@ function noAsk(f) { return !!addPrefs()['no' + f]; }
 // small «i» notes, like a tutorial: open by themselves the first times; closed twice with ✕ they stay closed (the «i» opens them again)
 function tipCount(id) { try { return (JSON.parse(localStorage.getItem('ribello.tips') || '{}') || {})[id] || 0; } catch (e) { return 0; } }
 const tipOpen = {};
+// a photo taken (or chosen): the red sub-category note goes away
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('#shotInput, #objPhotos, #coverInput, #backInput') && e.target.files && e.target.files.length) { tipOpen.subhint = false; document.querySelectorAll('.tipnote.subalways').forEach(n => n.remove()); } }, true);
 function tipBtn(id) { return '<button type="button" class="tipi" data-tip="' + id + '" aria-label="Info">i</button>'; }
 function tipHtml(id, text) { const show = tipOpen[id] !== undefined ? tipOpen[id] : tipCount(id) < 2;
   return '<div class="tipnote" data-tipnote="' + id + '"' + (show ? '' : ' hidden') + '><span>' + text + '</span><button type="button" data-tipx="' + id + '" aria-label="Chiudi">✕</button></div>'; }
@@ -1418,12 +1426,12 @@ function drawKindPick() {
   // the box: its title, then two lines in two halves: on the left Sì / No (aligned to the middle), on the right the name or number, or «Oggetti grandi»
   // one line: «Scatola tuo magazzino» [Sì] [number] [No] Oggetti grandi
   const rowBox = () => { const v = addPick.box, on = addPick.Box === undefined ? true : addPick.Box;
-    return '<div class="kpone"><span class="kpt">Scatola del tuo magazzino<small>(utile a ritrovare i tuoi oggetti)</small></span><button type="button" data-yn="Box:1"' + (on ? ' class="on"' : '') + '>Sì</button>' +
+    return '<div class="kpone"><span class="kpt">Scatola del tuo magazzino<small>(per ritrovare i tuoi oggetti)</small></span><button type="button" data-yn="Box:1"' + (on ? ' class="on"' : '') + '>Sì</button>' +
       '<input id="kpBox" list="dlBox" inputmode="numeric" placeholder="nr." value="' + esc(v || '') + '"' + (on ? '' : ' disabled') + '>' +
       '<button type="button" data-yn="Box:0"' + (on ? '' : ' class="on"') + '>No</button><span class="kpno">Oggetti grandi</span></div>'; };     // the box is only for your storeroom: no price
   // the price: each piece on its own, or the whole box at one price (then the box is sold as a lot, with the same number)
   const rowLot = () => { const box = addPick.Box === undefined ? true : addPick.Box, whole = !!addPick.Lot && box;
-    return box ? '<div class="kpone"><span class="kpt">Prezzo</span><button type="button" data-pz="one"' + (whole ? '' : ' class="on"') + '>Singolo articolo</button>' +
+    return box ? '<div class="kpone"><span class="kpt kpper">Prezzo per</span><button type="button" data-pz="one"' + (whole ? '' : ' class="on"') + '>Singolo articolo</button>' +
       '<button type="button" data-pz="box"' + (whole ? ' class="on"' : '') + '>Tutta la scatola</button></div>' : ''; };     // a whole box for sale = a lot
   box.innerHTML = '<div class="kpd">' +
       rowBox() + rowLot() +
@@ -1498,14 +1506,14 @@ $('tileCats').addEventListener('click', e => {
   if (b) {
     const subs = tileSubs(b.dataset.tilecat);
     if (subs.length > 1) {     // the camera opens at once; the sub-categories stay above it, to tap if you want
-      pickedCat = b.dataset.tilecat; pickedSub = ''; tileSubsShown = pickedCat === 'libri' ? [] : subs;
+      pickedCat = b.dataset.tilecat; pickedSub = ''; delete tipOpen.subhint; tileSubsShown = pickedCat === 'libri' ? [] : subs;
     } else {
     pickedCat = b.dataset.tilecat; pickedSub = subs[0] || ''; tileSubsShown = []; }
   } else pickedSub = sb.dataset.tilesub;
   const shownSub = pickedCat === 'libri' ? '' : pickedSub;     // books show their own chip above the camera
   if (pickedCat === 'libri' && pickedSub) { try { localStorage.setItem('ribello.bookSub', pickedSub.toLowerCase()); } catch (err) {} pickedSub = ''; bookSubOpen = false; bookSubPicked = true; }
   // category and sub-category stay on top, above the camera
-  $('tileCats').innerHTML = '<div class="tilesubs picked"><button type="button" class="tilecat on" data-tilereset="1">' + window.RIBELLO_CAT[pickedCat][2] + '</button>' + (tileSubsShown.length ? '<span class="tiprow">' + tipBtn('subhint') + '</span>' : '') + (tileSubsShown.length ? '<div>' + tileSubsShown.map(n => '<button type="button" data-picksub="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' + tipHtml('subhint', '<b>Se non trovi la sottocategoria, ricordati di scriverla nel titolo dell\'annuncio.</b>') : shownSub ? '<div><button type="button" class="on">' + esc(shownSub) + '</button></div>' : '') + '</div>'; $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
+  $('tileCats').innerHTML = '<div class="tilesubs picked"><button type="button" class="tilecat on" data-tilereset="1">' + window.RIBELLO_CAT[pickedCat][2] + '</button>' + (tileSubsShown.length ? '<div>' + tileSubsShown.map(n => '<button type="button" data-picksub="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' + (tipOpen.subhint === false ? '' : '<div class="tipnote subalways" data-tipnote="subhint"><span><b>Se non trovi la sottocategoria, ricordati di scriverla nell\'annuncio.</b></span><button type="button" data-tipx="subhint" aria-label="Chiudi">✕</button></div>') : shownSub ? '<div><button type="button" class="on">' + esc(shownSub) + '</button></div>' : '') + '</div>'; $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
   drawSumCat(window.RIBELLO_CAT[pickedCat][2], shownSub || (pickedCat === 'libri' ? '' : ''));
   inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = ''; tileMode = 'all';
   // what was chosen at the start: the box number, the lot, how it is sold (piece / whole box / lot), whose it is
@@ -3454,7 +3462,7 @@ function clean(t) {
 document.querySelectorAll('#category, #editCategory, #objCategory').forEach(sel => { sel.innerHTML = window.RIBELLO_CATS.map(c => '<option value="' + c[0] + '">' + c[2] + '</option>').join(''); });
 // sub-categories under the category (Monete, Quadri, Vinili…): one, optional; tap again to remove
 // «Come lo vendi»: under each price. Fixed price (default), Offerta libera or Asta until a date, Regalo (price 0)
-const SALE = [['fisso', 'Prezzo fisso'], ['offerta', 'Via tutto'], ['asta', 'Asta'], ['regalo', 'Regalo']];
+const SALE = [['fisso', 'Prezzo fisso'], ['offerta', 'Via tutto']];     // «Regalo» taken out of Aggiungi (old gifts still show as Regalo)
 const PRICE_OF = { obj: 'objPrice', det: 'price', edit: 'editPrice' };
 const saleState = { obj: { t: 'fisso', u: '' }, det: { t: 'fisso', u: '' }, edit: { t: 'fisso', u: '' } };
 // many pieces: price and way of selling can be for the single piece or for the whole box
@@ -4289,7 +4297,7 @@ if (location.hash === '#ordini') setTimeout(() => { if ($('ordersButton') && !$(
   const b = mine.find(x => x.date === today);
   if (!b || last === today) return;
   $('shotMarket').value = b.market;
-  $('shotReminder').innerHTML = '<div class="remind">📸 Oggi sei a <strong>' + esc(marketName(b.market)) + '</strong>: fai qualche foto del tuo banco, così chi ti cerca vede cosa porti!</div>';
+  // the reminder itself is a notification in the Home bell (from 10:30), not a box here
 })();
 
 // --- My bookings (they used to be in the calendar page) --------------------------------

@@ -51,11 +51,16 @@
   .picprev { display: flex; gap: 8px; align-items: center; margin-top: 6px; } .picprev img { max-height: 90px; border-radius: 8px; }
   .mimg { display: block; max-width: 100%; max-height: 260px; border-radius: 10px; margin-bottom: 4px; }
   .backbox { display: inline-flex; align-items: center; justify-content: center; width: 48px; height: 40px; padding: 0; margin: 0 0 8px; box-sizing: border-box; border: 2px solid #c2410c; border-radius: 8px; background: #fff; color: #c2410c; font-size: 22px; font-weight: 700; line-height: 1; text-decoration: none; flex: none; cursor: pointer; }     /* back: the boxed arrow, the same on every page */
+  /* folder tabs: the open one joins the box under it */
+  .secrow { display: flex; gap: 6px; margin-top: 12px; position: relative; z-index: 1; }
+  .secrow .secbtn { flex: 1; justify-content: center; margin: 0; border-radius: 14px 14px 0 0; border-bottom: 0; background: #f3f4f6; color: #9ca3af; border-color: #d1d5db; }
+  .secrow .secbtn.open { background: #fffaf5; color: #c2410c; border-color: #c2410c; margin-bottom: -2px; padding-bottom: 14px; }
+  .secrow + .secbox { border-top: 2px solid #c2410c; border-radius: 0 0 12px 12px; }
 </style>
 </head>
 <body>
 <h1 style="display:flex;align-items:center;gap:10px"><a href="index.html" class="backbox" style="margin:0" aria-label="Indietro" onclick="if (history.length > 1) { history.back(); return false; }">&larr;</a>Messaggi</h1>
-<p class="step">Messaggi (v6)</p>
+<p class="step">Messaggi (v7)</p>
 <!-- two kinds: what you asked (as a buyer) and what was asked to you (as a seller) -->
 <div id="list"></div>
 
@@ -92,7 +97,7 @@ async function loadAll() {
     try { const r = await fetch(API + '/orders/' + seller.code, { headers: { Authorization: 'Bearer ' + seller.secret } }); if (r.ok) recv = (await r.json()).orders || []; } catch (e) {}
   }
   // opened from a link to one of my stall's orders: that tab
-  if (open && recv.some(o => o.id === open)) secOpen.s = true; else if (open && mine.some(x => x.id === open)) secOpen.b = true;
+  if (open && recv.some(o => o.id === open)) secCur = 's'; else if (open && mine.some(x => x.id === open)) secCur = 'b';
   const nr = recv.filter(o => isNew(o, 's:' + o.id, 's')).length, nb = mine.filter(x => isNew(x.order, 'b:' + x.shop + ':' + x.id, 'b')).length;
   draw();
 }
@@ -121,22 +126,23 @@ function thread(o, key, me, extra) {
   return h + '</div>';
 }
 
-var secOpen = { s: true, b: true };     // Ricevuti on top, Inviati below: both open at first, each its own box hanging from its button
+var secCur = 's';     // two buttons side by side, Ricevuti left and Inviati right: one open at a time, its list full width below
 function draw() {
   const sortS = recv.slice().sort((a, b) => lastAt(b).localeCompare(lastAt(a))), sortB = mine.slice().sort((a, b) => lastAt(b.order).localeCompare(lastAt(a.order)));
   const nr = recv.filter(o => isNew(o, 's:' + o.id, 's')).length, nb = mine.filter(x => isNew(x.order, 'b:' + x.shop + ':' + x.id, 'b')).length;
-  const sec = (k, label, n, count, rows, empty) => '<button type="button" class="secbtn' + (secOpen[k] ? ' open' : '') + '" data-sec="' + k + '"><span>' + label + '</span>' + (n ? '<span class="dot">' + n + '</span>' : '') + '<span class="arr">' + (secOpen[k] ? '▴' : '▾') + '</span></button>' +
-    (secOpen[k] ? '<div class="secbox">' + (rows.join('') || '<p class="empty">' + empty + '</p>') + '</div>' : '');
-  $('list').innerHTML =
-    sec('s', '📥 Ricevuti', nr, recv.length, sortS.map(o => thread(o, 's:' + o.id, 's', { who: o.name, shop: seller.code, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' })), 'Nessun messaggio ricevuto.') +
-    sec('b', '📤 Inviati', nb, mine.length, sortB.map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover, shop: x.shop })), 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Me lo porti? Vorrei vederlo»: la risposta arriva qui.');
+  const btn = (k, label, n) => '<button type="button" class="secbtn' + (secCur === k ? ' open' : '') + '" data-sec="' + k + '"><span>' + label + '</span>' + (n ? '<span class="dot">' + n + '</span>' : '') + '</button>';
+  const rows = secCur === 's' ? sortS.map(o => thread(o, 's:' + o.id, 's', { who: o.name, shop: seller.code, cover: /^https:\/\//.test(o.cover || '') || /^data:image\//.test(o.cover || '') ? o.cover : '' }))
+    : sortB.map(x => thread(x.order, 'b:' + x.shop + ':' + x.id, 'b', { who: x.shopName, cover: x.cover, shop: x.shop }));
+  const empty = secCur === 's' ? 'Nessun messaggio ricevuto.' : 'Nessun messaggio inviato.<br>Su un articolo tocca 🤍, poi «Lo prendo» o «Me lo porti? Vorrei vederlo»: la risposta arriva qui.';
+  $('list').innerHTML = '<div class="secrow">' + btn('s', '📥 Ricevuti', nr) + btn('b', '📤 Inviati', nb) + '</div>' +
+    '<div class="secbox">' + (rows.join('') || '<p class="empty">' + empty + '</p>') + '</div>';
   // the open one counts as read
   const t = document.querySelector('.th .body') && document.querySelector('.th .body').closest('.th');
   if (t) { const o = find(t); if (o) markSeen(t.dataset.key, lastAt(o)); t.classList.remove('new'); const d = t.querySelector('.dot'); if (d) d.remove(); }
 }
 function find(el) { const k = el.dataset.key; return k.startsWith('s:') ? recv.find(o => 's:' + o.id === k) : ((mine.find(x => 'b:' + x.shop + ':' + x.id === k) || {}).order); }
 
-$('list').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; secOpen[b.dataset.sec] = !secOpen[b.dataset.sec]; draw(); });     // tap the button: its box opens or closes     // tap again: it closes
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-sec]'); if (!b) return; secCur = b.dataset.sec; draw(); });     // tap a button: its list, the other one closes     // tap the button: its box opens or closes     // tap again: it closes
 $('list').addEventListener('click', async e => {
   const th = e.target.closest('.th'); if (!th) return;
   if (e.target.closest('[data-open]')) { open = open === th.dataset.id ? '' : th.dataset.id; draw(); const i = document.querySelector('.say input'); if (i) i.scrollIntoView({ block: 'nearest' }); return; }

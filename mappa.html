@@ -241,12 +241,14 @@
   .favrow .pickup { flex: none; padding: 3px 8px; border-radius: 999px; background: #1f9d55; color: #fff; font-size: 13px; font-weight: 800; }
   .pickbox { margin: 4px 0; padding: 6px 8px; border-radius: 10px; background: #f0fdf4; border: 1px solid #86efac; font-size: 13.5px; }
   .saveend { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 6px; padding: 10px 12px; border: 2px solid #c2410c; border-radius: 12px; background: #fff7ed; font-weight: 700; } .saveend button { width: auto; margin: 0; padding: 7px 14px; border-radius: 10px; background: #c2410c; color: #fff; border: 0; font-weight: 800; }
+  #searchCats.one [data-cat=""], #searchCats.one #catGrid .fchip:not(.on) { display: none !important; }
+  #searchCats.one #catGrid { display: flex !important; flex-wrap: wrap; gap: 6px; } #searchCats.one #catGrid .fchip { width: auto; padding: 6px 14px; }
 </style>
 </head>
 <body>
 <div id="zoom"><img id="zoomImg" alt=""><button type="button" id="zoomL" aria-label="Foto prima">‹</button><button type="button" id="zoomR" aria-label="Foto dopo">›</button><button type="button" id="zoomX" aria-label="Chiudi">✕</button></div>
   <h1>Ribello</h1>
-  <p class="step">Mercatini (v97)</p>
+  <p class="step">Mercatini (v98)</p>
   <nav class="tabs">
     <button class="tab backarrow" id="navBack" aria-label="Indietro">&larr;</button>
     <button class="tab reporttab" id="openReport">＋ Segnala un mercatino</button>
@@ -1602,6 +1604,7 @@ function setSearchCat(c) {
   searchCat = String(c || '').split(',').filter(k => RIBELLO_CAT[k]).join(',');
   const on = cats();
   document.querySelectorAll('#searchCats .fchip').forEach(b => b.classList.toggle('on', b.dataset.cat ? on.includes(b.dataset.cat) : !on.length));
+  document.getElementById('searchCats').classList.toggle('one', on.length > 0);     // one category chosen: only that one shows (tap it to see them all again)
   document.getElementById('dimsBox').style.display = on.includes('casa') && searchTipo === 'articoli' ? 'block' : 'none';
   setTipo(searchTipo);
 }
