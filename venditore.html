@@ -168,19 +168,28 @@
   .invcol #addButton { margin: 0; padding: 12px 6px; font-size: 18px; border-radius: 0 0 12px 12px; border: 2px solid #c2410c; border-top: 0; }
   .invcol #addButton.open { border-radius: 0; }
   #startRow.addopen { margin-bottom: 0 !important; }     /* open: the two ways hang right under «Aggiungi», joined to it */
-  #startRow.addopen + .addgroup { margin-top: -2px; border-top-left-radius: 0; }     /* joined to Aggiungi above it (same orange: no line) */
+  /* an open box hangs from its red button by a short red neck; a little space from the other button */
+  #startRow.addopen + .addgroup { margin-top: 10px; border-top-left-radius: 0; }
+  #addButton.open, #ordersButton.open, #bookingsButton.open { position: relative; overflow: visible; border-bottom-left-radius: 0 !important; border-bottom-right-radius: 0 !important; }
+  #addButton.open::after, #ordersButton.open::after, #bookingsButton.open::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: -12px; height: 12px; background: #c2410c; }
+  #bookingsButton.open::after { bottom: -14px; height: 14px; }
   .ordcol { flex: 1; display: flex; flex-direction: column; gap: 0; margin-top: 8px; align-self: stretch; }     /* right: Ordini with Prenotazioni joined under it, the same halves as Inventario / Aggiungi */
   .ordcol #ordersButton { border-radius: 12px 12px 0 0; }
   .ordcol #bookingsButton { flex: 1; border-radius: 0 0 12px 12px; border-top: 0; }
   .ordcol #ordersButton.open { background: #c2410c; color: #fff; }
   /* Ordini open: the two swap, Ordini goes under (where its list opens), Prenotazioni on top */
   .ordcol.swap { flex-direction: column-reverse; }
+  /* Ordini open: its box hangs from the red band, joined to it (like Aggiungi) */
+  body.inlineorders #startRow { margin-bottom: 0 !important; }
+  body.inlineorders .ordcol.swap #ordersButton { border-radius: 0; }
+  body.inlineorders #screenOrders { border: 2px solid #c2410c; border-radius: 12px 0 12px 12px; margin-top: 10px; padding: 10px 12px; }
   .ordcol.swap #ordersButton { flex: 1 1 0; padding: 0 6px; border-radius: 0 0 12px 12px; border-top: 0; }
   .ordcol.swap #bookingsButton { flex: 1 1 0; padding: 0 6px; font-size: 18px; border-radius: 12px 12px 0 0; border-top: 2px solid #c2410c; }
   .ordcol .addbtn.small { margin: 0; flex: none; }
   .ordcol #bookingsButton { padding: 6px; font-size: 17px; }
   .ordcol #bookingsButton.open { background: #c2410c; color: #fff; }
   #myBookings.hidden { display: none; }
+  #myBookings { border-top-right-radius: 0 !important; margin-top: 0 !important; }     /* the row above already leaves 10px: the neck fills it */
   /* the categories under a box («Mobili oggetti grandi» / «Libri, dischi…»): choose one and the camera opens */
   .pick { margin: 8px; }     /* a thread of space from the edges of the panel */
   .addgroup .tilecats { margin: 8px; }
@@ -220,16 +229,20 @@
   .tilecats:has(.tilesubs) { display: block; }
   .tilesubs > button { display: block; margin: 0 auto 8px; padding: 8px 18px; font-size: 15px; border-radius: 999px; background: #c2410c; color: #fff; border: 0; width: auto; }
   .tilesubs > div { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tilesubs.picked { display: flex; justify-content: center; align-items: center; gap: 8px; } .tilesubs.picked > button { margin: 0; } .tilesubs.picked button { pointer-events: none; }
+  .tilesubs.picked { display: flex; justify-content: center; align-items: center; gap: 8px; } .tilesubs.picked > button { margin: 0; } .tilesubs.picked { flex-wrap: wrap; gap: 5px; } .tilesubs.picked > div { gap: 5px; justify-content: center; }
+  .tilesubs.picked button, .tilesubs.picked > div button { padding: 6px 10px; font-size: 12.5px; }
+  .tilesubs.picked > div button.on { background: #6d28d9; color: #fff; border-color: #6d28d9; }
   .tilesubs > div button.nosub { color: #555; border-color: #d1d5db; border-style: dashed; }
   .tilesubs > div button { margin: 0; width: auto; padding: 8px 14px; font-size: 15px; border-radius: 999px; background: #fff; color: #6d28d9; border: 1px solid #c4b5fd; }
   .addgroup { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin: 10px 0 4px; }
   .addgroup .addbtn { margin: 0; border-radius: 0; }
-  #addGroup.phase2 { border-color: transparent; overflow: visible; }     /* the choices are done: only their line stays, no box */
+  #addGroup.phase2 { border-color: transparent; overflow: visible; }
+  #startRow:has(+ #addGroup.phase2) #addButton::after { display: none; } #startRow:has(+ #addGroup.phase2) #addButton { border-radius: 0 0 12px 12px !important; }     /* next phase: a box of its own, not hanging from Aggiungi */     /* the choices are done: only their line stays, no box */
   #addGroup.phase2 #addStage { border: 2px solid #c2410c; border-radius: 12px; overflow: hidden; margin-top: 8px; }
   #addGroup.phase2 .sum { padding: 4px 2px 0; }
   body.inlineadd #addStage p.step:has(.bookLabel) { display: none; }     /* box and piece: already written on top */
-  body.inlineadd #endButton1, body.inlineadd #backTop { display: none; }     /* one page: no «Ho finito», the next part follows below */
+  body.inlineadd #endButton1, body.inlineadd #backTop { display: none; }
+  body.waitphotos #objForm { display: none; }     /* one page: no «Ho finito», the next part follows below */
   .addgroup #addRow { margin: 0; padding: 8px; gap: 8px; }
   .addgroup .otile { border-width: 1px; }
   .addbtn.small { flex: 1; padding: 14px 6px; font-size: 18px; margin-top: 8px; border-radius: 12px; background: #fff; color: #c2410c; border: 2px solid #c2410c; }   /* same shape as "Aggiungi", colours inverted */
@@ -392,7 +405,7 @@
 </head>
 <body>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="./" class="backbox" style="margin:0" aria-label="Torna alla Home">&larr;</a>Vendite</h1>
-  <p class="step">Vendite (v245)</p>
+  <p class="step">Vendite (v249)</p>
 
   <!-- 1. Start: box and base price, chosen once -->
   <section id="screenStart" class="screen active">
@@ -976,6 +989,7 @@ function placeObjForm(underCamera) {
   const f = $('objForm');
   if (underCamera) {
     $('screenCover').appendChild(f);
+    document.body.classList.toggle('waitphotos', !!inlineAdd);     // started on the first page: only the camera until the photos are done
     objPhotos = fullPhotos;
     ['objTitle', 'objDetails', 'objW', 'objD', 'objH'].forEach(id => $(id).value = ''); $('dimsBox').classList.add('hidden');
     $('objPrice').value = session.basePrice || ''; $('objBox').value = session.box || ''; $('objLot').value = session.lotNo || ''; drawNewNums();
@@ -1009,8 +1023,10 @@ function drawFullBar() {
   const n = defectNext ? MAX_PHOTOS - 1 : Math.min(normalCount(), MAX_PHOTOS - 1), lab = $('shootLabel');
   Object.assign(lab.style, { left: (3 + n * 23.5) + '%', transform: 'translateX(-' + (n * 25) + '%)' });   // Foto 1 at the left edge, Foto 5 at the right edge   // every kind of object, not only the single one
   $('shootCount').textContent = (normalCount() ? normalCount() + ' di ' + MAX_PHOTOS + ' foto' : 'Fino a ' + MAX_PHOTOS + ' foto') + (fullPhotos.some(p => p.defect) ? ' + difetto' : '');
-  $('shotDone').classList.add('hidden');   // no "Avanti": the form is right under the camera (big and small objects)
+  $('shotDone').classList.toggle('hidden', !(document.body.classList.contains('waitphotos') && normalCount() > 0));     // one page: «Foto fatte» shows the rest
+  $('shotDone').textContent = 'Avanti →';
 }
+function photosDone() { document.body.classList.remove('waitphotos'); closeCamera(); setTimeout(() => $('objForm').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }
 function fullTaken(image) {
   fullPhotos.push({ thumb: resize(image, 240).toDataURL('image/jpeg', 0.8), big: sharp(image), defect: defectNext });
   defectNext = false;
@@ -1023,7 +1039,7 @@ function fullTaken(image) {
       fullVision.then(v => { if (objPhotos !== item) return;
         if (v && v.words.length) applyVision(v); else $('objGuess').textContent = (v && v.note ? v.note + ' ' : '') + ''; });
     }
-    if (normalCount() >= MAX_PHOTOS) closeCamera();
+    if (normalCount() >= MAX_PHOTOS) { if (document.body.classList.contains('waitphotos')) photosDone(); else closeCamera(); }
     drawFullBar();
     return;
   }
@@ -1035,7 +1051,7 @@ async function finishFull() {
   const v = fullVision ? await fullVision : null;
   openObject(fullPhotos.slice(), v);
 }
-$('shotDone').addEventListener('click', finishFull);
+$('shotDone').addEventListener('click', () => document.body.classList.contains('waitphotos') ? photosDone() : finishFull());
 
 // --- Start ------------------------------------------------------------------
 $('startButton').addEventListener('click', () => {
@@ -1150,7 +1166,7 @@ $('addButton').addEventListener('click', () => { if (!$('addGroup').classList.co
 function codeOf(k) { const el = $(k + 'Code'); const v = el ? el.value.trim() : ''; if (el) el.value = ''; return v ? { code: v } : {}; }
 function drawCodes() { let c = ''; try { c = loadSeller().stockCodes || ''; } catch (e) {} document.querySelectorAll('.codecol').forEach(el => el.classList.toggle('hidden', !c)); }
 function drawBookLabel() { drawCodes(); document.querySelectorAll('.bookLabel').forEach(el => el.textContent = (session.box ? 'Scatola ' + session.box : 'Senza scatola') + ' · Pezzo ' + (countInBox(session.box) + 1)); }
-var tileMode = '', pickedCat = '', pickedSub = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
+var tileSubsShown = [], tileMode = '', pickedCat = '', pickedSub = '', inlineAdd = false, inlineOrders = false;     // inlineAdd: the camera under the categories, on the first page
 const TILE_OFF = { single: ['libri', 'fumetti', 'film', 'videogiochi', 'gioielli', 'abbigliamento'], many: ['elettrodomestici'] };
 function openTileCats(mode) {
   const same = mode !== 'all' && tileMode === mode && !$('tileCats').classList.contains('hidden');
@@ -1175,7 +1191,8 @@ const addPrefs = () => { try { return JSON.parse(localStorage.getItem('ribello.a
 function sellWhat() { try { return loadSeller().sellWhat || ''; } catch (e) { return ''; } }     // profile: 'miei', 'conto', 'entrambi'
 function startAdd() {
   const pr = addPrefs(), sw = sellWhat();
-  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : '', owner: '', kind: 'pezzo', box: '', lot: '' };
+  let lastBox = ''; try { lastBox = localStorage.getItem('ribello.lastBox') || ''; } catch (e) {}
+  addPick = { own: sw === 'miei' || sw === 'conto' ? sw : '', owner: '', kind: 'pezzo', box: lastBox, lot: '' };
   askAgain = '1'; $('addGroup').classList.remove('phase2'); drawOwnPick(); drawKindPick();
 }
 function drawOwnPick() {
@@ -1256,6 +1273,7 @@ $('kindPick').addEventListener('click', e => {     // «scatola 1» on top: a ta
   if (e.target.id !== 'kpOk') return;
   keep();
   if ((addPick.Box === undefined || addPick.Box) && !addPick.box) { $('kpBox').focus(); return; }
+  try { localStorage.setItem('ribello.lastBox', addPick.box || ''); } catch (err) {}     // suggested next time
   if (addPick.Lot && !addPick.lot) { $('kpLot').focus(); return; }
   addPick.done = true; drawKindPick();
 });
@@ -1271,24 +1289,30 @@ function tileSubs(k) {
 }
 $('tileCats').addEventListener('click', e => {
   if (e.target.closest('[data-tileback]')) { tileMode = 'all'; openTileCats('all'); return; }     // back to all the categories
+  // the chosen category above the camera: a tap starts again from all the categories, everything chosen after it is cleared
+  if (e.target.closest('[data-tilereset]')) { const y = scrollY;
+    closeCamera(); stopScan(); objPhotos = []; inlineAdd = false; document.body.classList.remove('waitphotos'); pickedCat = ''; pickedSub = ''; bookSubOpen = false; tileMode = 'all';
+    ['objTitle', 'objDetails', 'objPrice', 'objCode', 'detCode', 'title', 'author', 'isbn'].forEach(id => { if ($(id)) $(id).value = ''; });
+    show('screenStart'); scrollTo(0, y); openTileCats('all'); return; }
+  const ps = e.target.closest('[data-picksub]');
+  if (ps) { const want = ps.dataset.picksub, on = !ps.classList.contains('on');
+    document.querySelectorAll('#tileCats [data-picksub]').forEach(x => x.classList.toggle('on', x === ps && on));
+    const k = [...document.querySelectorAll('#kindSubs [data-kindsub]')].find(x => x.dataset.kindsub === want);
+    if (k && (session.sub === want) !== on) k.click(); return; }
   const sb = e.target.closest('[data-tilesub]');
   const b = e.target.closest('[data-tilecat]'); if (!b && !sb) return;
   if (b && tileMode === 'all') tileMode = modeFor(b.dataset.tilecat);
   if (b) {
     const subs = tileSubs(b.dataset.tilecat);
-    if (subs.length > 1) {     // first the sub-category, then the camera
-      pickedCat = b.dataset.tilecat;
-      $('tileCats').innerHTML = '<div class="tilesubs"><button type="button" class="tilecat on" data-tileback="1">' + window.RIBELLO_CAT[pickedCat][2] + ' ▾</button><div>' +
-        subs.map(n => '<button type="button" data-tilesub="' + String(n).replace(/"/g, '&quot;') + '">' + n + '</button>').join('') +
-        '<button type="button" data-tilesub="" class="nosub">Non c\'è</button></div><p class="step" style="margin:6px 0 0">Se la sottocategoria non c\'è, scrivila nella descrizione.</p></div>';     // the sub-category is optional
-      return;
-    }
-    pickedCat = b.dataset.tilecat; pickedSub = subs[0] || '';
+    if (subs.length > 1) {     // the camera opens at once; the sub-categories stay above it, to tap if you want
+      pickedCat = b.dataset.tilecat; pickedSub = ''; tileSubsShown = pickedCat === 'libri' ? [] : subs;
+    } else {
+    pickedCat = b.dataset.tilecat; pickedSub = subs[0] || ''; tileSubsShown = []; }
   } else pickedSub = sb.dataset.tilesub;
   const shownSub = pickedCat === 'libri' ? '' : pickedSub;     // books show their own chip above the camera
   if (pickedCat === 'libri' && pickedSub) { try { localStorage.setItem('ribello.bookSub', pickedSub.toLowerCase()); } catch (err) {} pickedSub = ''; bookSubOpen = false; }
   // category and sub-category stay on top, above the camera
-  $('tileCats').innerHTML = '<div class="tilesubs picked"><button type="button" class="tilecat on">' + window.RIBELLO_CAT[pickedCat][2] + '</button>' + (shownSub ? '<div><button type="button">' + esc(shownSub) + '</button></div>' : '') + '</div>'; $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
+  $('tileCats').innerHTML = '<div class="tilesubs picked"><button type="button" class="tilecat on" data-tilereset="1">' + window.RIBELLO_CAT[pickedCat][2] + '</button>' + (tileSubsShown.length ? '<div>' + tileSubsShown.map(n => '<button type="button" data-picksub="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>' : shownSub ? '<div><button type="button" class="on">' + esc(shownSub) + '</button></div>' : '') + '</div>'; $('startSingle').classList.remove('on'); $('startMany').classList.remove('on');
   inlineAdd = true; openAdd(); $(tileMode === 'single' ? 'chooseSingle' : 'chooseMany').click(); pickedCat = ''; tileMode = 'all';
   // what was chosen at the start: the box number, the lot, how it is sold (piece / whole box / lot), whose it is
   document.body.classList.toggle('grouped', !!(addPick.box || addPick.lot));
