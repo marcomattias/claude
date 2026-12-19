@@ -78,12 +78,18 @@
   .legend { flex: 1 1 100%; font-size: 13px; margin: 0; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 3px 0 8px; }
   .hint { font-size: 13px; color: #7c5a43; flex: 1 1 100%; margin: 0; }
+  .walkbox .hidden { display: none !important; }
+  .walkbox { flex: 1 1 100%; border: 2px solid #c2410c; border-radius: 12px; padding: 8px 10px; background: #fffaf5; display: flex; flex-direction: column; gap: 6px; }
+  .walkbox .wrow { display: flex; align-items: center; gap: 8px; font-size: 14px; } .walkbox .wrow b { flex: 1; } .walkbox .wrow button { width: auto; margin: 0; padding: 4px 10px; }
+  .walkbox input { margin: 0; font-size: 16px; } .walkbtns { display: flex; gap: 6px; margin-top: 6px; } .walkbtns button { flex: 1; margin: 0; }
+  .walktip { background: #fff7ed; border: 1px solid #c2410c; color: #9a3412; font-weight: 800; font-size: 12px; box-shadow: none; }
+  .walkA { background: #c2410c; color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; font-weight: 800; font-size: 13px; border: 2px solid #fff; }
 </style>
 </head>
 <body>
 <header>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="admin.html" aria-label="Torna all'Organizzatore" class="backbox">&larr;</a>I miei spazi</h1>     <!-- like Acquisti: orange arrow, red title -->
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v44)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v45)</p>
   <p class="legend" style="margin:4px 0 0"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
 </header>
 <div id="map"><button id="mapBig" class="mapbig" type="button" aria-label="Ingrandisci la mappa">⤢</button></div>
@@ -114,6 +120,12 @@
   <button id="clearAll">Svuota</button>
   <label id="rotWrap">Rotazione <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
   </div>
+  <!-- the rows of the walk (giro del mercatino): drawn once, start (A) to end, also curved; the stalls go along them in the order of the photos -->
+  <div id="walkBox" class="walkbox"><b>🚶 File del giro</b> <span class="hint" style="margin:0">(per la passeggiata nel mercatino)</span>
+    <div id="walkRows"></div>
+    <div id="walkDraw" class="hidden"><p class="hint" id="walkHint" style="margin:4px 0">Tocca sulla mappa il punto <b>A</b> (dove inizi il giro), poi altri punti lungo la fila, poi «Fine».</p>
+      <input id="walkName" placeholder="Nome della fila (es. Muro, Fila 1)" maxlength="40"><span class="walkbtns"><button type="button" id="walkUndo">↺ Punto</button><button type="button" id="walkCancel">Annulla</button><button type="button" id="walkDone">Fine</button></span></div>
+    <button type="button" id="walkNew">＋ Disegna una fila</button></div>
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" placeholder="Cognome e nome" autocomplete="off"></div>
   <div id="nameSug" class="namesug hidden"></div>
   <p class="hint hidden" id="nameWarn" style="flex:1 1 100%;margin:0;color:#b45309;font-weight:700">Non è tra gli iscritti né tra chi ha prenotato: sceglilo dai suggerimenti, così si collega al suo profilo. Oppure <a id="inviteWa" target="_blank" rel="noopener" style="color:#15803d">invitalo su WhatsApp</a>.</p>
@@ -440,6 +452,31 @@ $('bLimit').addEventListener('change', () => { if (!adminKey) return;
 // ⤢ makes the map big, again back to half the page
 $('mapBig').addEventListener('pointerdown', e => e.stopPropagation(), true);
 $('mapBig').addEventListener('click', e => { e.stopPropagation(); const on = document.body.classList.toggle('bigmap'); $('mapBig').textContent = on ? '⤡' : '⤢'; setTimeout(() => map.invalidateSize(), 50); });
+// --- rows of the walk: a line from A (start) to the end; saved on the server (rows:market) ---
+let walkRows = [], walkPts = null, walkLayer = L.layerGroup().addTo(map), walkTmp = L.layerGroup().addTo(map);
+const walkSave = () => { try { localStorage.setItem('ribello.rows.' + MARKET.id, JSON.stringify(walkRows)); } catch (e) {}
+  if (adminKey) fetch(API + '/admin/rows/' + MARKET.id, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminKey }, body: JSON.stringify({ rows: walkRows }) }).catch(() => {}); };
+const aIcon = t => L.divIcon({ className: '', html: '<div class="walkA">' + t + '</div>', iconSize: [22, 22], iconAnchor: [11, 11] });
+function walkDraw() {
+  walkLayer.clearLayers();
+  walkRows.forEach(r => { L.polyline(r.pts, { color: '#c2410c', weight: 5, opacity: .85, dashArray: '10 6' }).addTo(walkLayer).bindTooltip(r.name, { permanent: true, direction: 'center', className: 'walktip' });
+    L.marker(r.pts[0], { icon: aIcon('A'), interactive: false }).addTo(walkLayer); });
+  $('walkRows').innerHTML = walkRows.map((r, i) => '<div class="wrow"><span>' + (i + 1) + '.</span><b>' + r.name.replace(/[<>&]/g, '') + '</b><button type="button" data-wdel="' + r.id + '">✕</button></div>').join('') || '<p class="hint" style="margin:0">Nessuna fila ancora.</p>';
+}
+function walkTmpDraw() { walkTmp.clearLayers(); if (!walkPts) return;
+  if (walkPts.length > 1) L.polyline(walkPts, { color: '#c2410c', weight: 5 }).addTo(walkTmp);
+  walkPts.forEach((p, i) => L.marker(p, { icon: aIcon(i ? '•' : 'A'), interactive: false }).addTo(walkTmp)); }
+map.on('click', e => { if (!walkPts) return; walkPts.push([+e.latlng.lat.toFixed(7), +e.latlng.lng.toFixed(7)]); walkTmpDraw(); });
+$('walkNew').addEventListener('click', () => { walkPts = []; $('map').scrollIntoView({ behavior: 'smooth' }); $('walkName').value = 'Fila ' + (walkRows.length + 1); $('walkDraw').classList.remove('hidden'); $('walkNew').classList.add('hidden'); walkTmpDraw(); });
+$('walkUndo').addEventListener('click', () => { if (walkPts && walkPts.length) { walkPts.pop(); walkTmpDraw(); } });
+$('walkCancel').addEventListener('click', () => { walkPts = null; walkTmpDraw(); $('walkDraw').classList.add('hidden'); $('walkNew').classList.remove('hidden'); });
+$('walkDone').addEventListener('click', () => { if (!walkPts || walkPts.length < 2) { $('walkHint').innerHTML = '<b>Servono almeno due punti</b>: A e la fine.'; return; }
+  walkRows.push({ id: Date.now().toString(36), name: $('walkName').value.trim() || 'Fila ' + (walkRows.length + 1), pts: walkPts });
+  walkPts = null; walkTmpDraw(); $('walkDraw').classList.add('hidden'); $('walkNew').classList.remove('hidden'); walkDraw(); walkSave(); });
+$('walkRows').addEventListener('click', e => { const b = e.target.closest('[data-wdel]'); if (!b) return; const r = walkRows.find(x => x.id === b.dataset.wdel);
+  if (r && confirm('Elimino la fila «' + r.name + '»?')) { walkRows = walkRows.filter(x => x !== r); walkDraw(); walkSave(); } });
+try { walkRows = JSON.parse(localStorage.getItem('ribello.rows.' + MARKET.id) || '[]'); } catch (e) {}
+
 async function boot() {
   if (adminKey) {
     const h = { Authorization: 'Bearer ' + adminKey };
@@ -457,6 +494,8 @@ async function boot() {
     await Promise.all(days.map(day => fetch(API + '/admin/bookings/' + MARKET.id + '/' + day, { headers: h }).then(r => r.ok ? r.json() : null)
       .then(d => { if (d && !limLoaded) { limLoaded = true; $('bLimit').value = d.limit || ''; } (d && d.bookings || []).forEach(b => addName((b.surname || '') + ' ' + (b.name || ''))); }).catch(() => {})));
   }
+  if (adminKey) try { const r = await fetch(API + '/admin/rows/' + MARKET.id, { headers: { Authorization: 'Bearer ' + adminKey } }); if (r.ok) { const d = await r.json(); if (d.rows && d.rows.length) walkRows = d.rows; } } catch (e) {}
+  walkDraw();
   $('limRow').hidden = !adminKey;
   if (adminKey) try { const r = await fetch(API + '/admin/fixreq/' + MARKET.id, { headers: { Authorization: 'Bearer ' + adminKey } }); if (r.ok) fixReqs = (await r.json()).requests || []; } catch (e) {}
   drawReqs();

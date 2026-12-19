@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passeggia nel mercatino · Ribello</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; font-family: -apple-system, system-ui, sans-serif; color: #1f2937; background: #fffaf5; }
+  header { padding: 12px 14px 6px; display: flex; align-items: center; gap: 8px; }
+  header a.back { color: #c2410c; font-size: 24px; text-decoration: none; font-weight: 800; }
+  h1 { color: #c2410c; margin: 0; font-size: 22px; flex: 1; }
+  .ver { font-size: 11px; color: #9ca3af; }
+  .days { display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px; scrollbar-width: none; }
+  .days button { flex: none; padding: 6px 12px; border-radius: 999px; border: 2px solid #c2410c; background: #fff; color: #c2410c; font-weight: 700; font-size: 14px; }
+  .days button.on { background: #c2410c; color: #fff; }
+  #map { height: 52vh; margin: 0 10px; border-radius: 16px; border: 3px solid #c2410c; overflow: hidden; }
+  #map .leaflet-tile-pane { filter: saturate(1.35) contrast(1.1) brightness(1.05); }     /* a bit «cartoon» */
+  .pin { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.45); background: #fed7aa center/cover no-repeat; position: relative; filter: saturate(1.6) contrast(1.25); }
+  .pin b { position: absolute; right: -6px; top: -6px; background: #c2410c; color: #fff; border-radius: 999px; font-size: 11px; min-width: 18px; height: 18px; line-height: 18px; text-align: center; border: 2px solid #fff; filter: none; }
+  .rowtip { background: #fff7ed; border: 1px solid #c2410c; color: #9a3412; font-weight: 800; font-size: 12px; box-shadow: none; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 10px 14px; scroll-snap-type: x mandatory; }
+  .strip button { flex: none; width: 92px; padding: 0; margin: 0; border: 2px solid #fed7aa; border-radius: 12px; background: #fff; overflow: hidden; scroll-snap-align: start; text-align: left; }
+  .strip button img { width: 100%; height: 72px; object-fit: cover; display: block; background: #fde68a; }
+  .strip button span { display: block; padding: 3px 5px; font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .note { margin: 10px 14px; color: #6b7280; font-size: 14px; }
+  /* full screen: the photos of one stall; swipe on to the next stall, like walking */
+  #view { position: fixed; inset: 0; background: #111; z-index: 5000; display: none; flex-direction: column; color: #fff; }
+  #view.on { display: flex; }
+  .vtop { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 8px; }
+  .vtop b { flex: 1; font-size: 17px; } .vtop small { color: #fdba74; font-weight: 700; }
+  .vtop button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.15); color: #fff; font-size: 20px; }
+  .vbar { height: 4px; display: flex; gap: 3px; padding: 0 12px; } .vbar i { flex: 1; background: rgba(255,255,255,.3); border-radius: 2px; } .vbar i.on { background: #fff; }
+  .vimg { flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center; touch-action: pan-x pan-y pinch-zoom; }
+  .vimg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .vimg.zoom { display: block; } .vimg.zoom img { max-width: none; max-height: none; width: 220%; }
+  .vfoot { display: flex; gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); }
+  .vfoot button, .vfoot a { flex: 1; padding: 12px 6px; border-radius: 12px; border: 2px solid #fdba74; background: transparent; color: #fff; font-weight: 800; font-size: 15px; text-align: center; text-decoration: none; }
+  .vfoot a { background: #c2410c; border-color: #c2410c; }
+  .vhint { text-align: center; font-size: 12px; color: #d1d5db; padding-bottom: 4px; }
+</style>
+</head>
+<body>
+<header><a class="back" href="index.html" aria-label="Indietro">‹</a><h1 id="title">🚶 Passeggia nel mercatino</h1><span class="ver">v1</span></header>
+<div class="days" id="days"></div>
+<div id="map"></div>
+<div class="strip" id="strip"></div>
+<p class="note" id="note"></p>
+<div id="view" role="dialog" aria-modal="true">
+  <div class="vtop"><button type="button" id="vClose" aria-label="Chiudi">✕</button><b id="vName"></b><small id="vPos"></small></div>
+  <div class="vbar" id="vBar"></div>
+  <div class="vimg" id="vImg"><img id="vPic" alt=""></div>
+  <div class="vhint">Tocca a destra o scorri: foto dopo, poi il banco accanto · doppio tocco per ingrandire</div>
+  <div class="vfoot"><button type="button" id="vPrev">‹ Banco prima</button><a id="vGo" href="#">Vai al suo banco</a><button type="button" id="vNext">Banco dopo ›</button></div>
+</div>
+<script>
+// The walk through the market: the organiser photographed each stall along the rows; here you walk it from home.
+const API = 'https://ribello-api.carbootsaleumbria.workers.dev';
+const $ = id => document.getElementById(id);
+const P = new URLSearchParams(location.search);
+const MK = { bastia: { name: 'Bastia', lat: 43.0600006, lng: 12.5459915 } };
+const market = (P.get('m') || 'bastia').replace(/[^a-z0-9-]/g, ''), M = MK[market] || MK.bastia;
+const esc = t => String(t || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const MONTHS = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const dayLabel = d => { const x = new Date(d + 'T12:00'); return ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'][x.getDay()] + ' ' + x.getDate() + ' ' + MONTHS[x.getMonth()]; };
+$('title').textContent = '🚶 Passeggia a ' + M.name;
+
+const map = L.map('map', { zoomControl: false, maxZoom: 21 }).setView([M.lat, M.lng], 19);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
+const layer = L.layerGroup().addTo(map);
+
+// a point at a fraction (0..1) of the way along a line
+function along(pts, f) {
+  const seg = []; let tot = 0;
+  for (let i = 1; i < pts.length; i++) { const a = L.latLng(pts[i - 1]), b = L.latLng(pts[i]), l = a.distanceTo(b); seg.push([a, b, l]); tot += l; }
+  let want = tot * f;
+  for (const [a, b, l] of seg) { if (want <= l || seg[seg.length - 1][0] === a) { const k = l ? Math.min(1, want / l) : 0; return [a.lat + (b.lat - a.lat) * k, a.lng + (b.lng - a.lng) * k]; } want -= l; }
+  return pts[pts.length - 1];
+}
+
+let walk = [], cur = 0, pic = 0, photos = {}, day = '';
+async function loadDay(d) {
+  day = d; document.querySelectorAll('#days button').forEach(b => b.classList.toggle('on', b.dataset.day === d));
+  layer.clearLayers(); $('strip').innerHTML = ''; $('note').textContent = 'Carico…';
+  let data = { rows: [], stalls: [] };
+  try { const r = await fetch(API + '/tour/' + market + '/' + d); if (r.ok) data = await r.json(); } catch (e) {}
+  const rows = data.rows || [], stalls = data.stalls || [];
+  // the walking order: row after row (as drawn), and along each row in the order of the photos
+  walk = [];
+  rows.forEach(r => { const on = stalls.filter(s => s.row === r.id).sort((a, b) => a.ord - b.ord);
+    L.polyline(r.pts, { color: '#fff', weight: 8, opacity: .55 }).addTo(layer);
+    L.polyline(r.pts, { color: '#c2410c', weight: 4, dashArray: '8 6' }).addTo(layer).bindTooltip(esc(r.name), { permanent: true, direction: 'center', className: 'rowtip' });
+    on.forEach((s, i) => { s.at2 = along(r.pts, (i + .5) / on.length); s.rowName = r.name; walk.push(s); }); });
+  stalls.filter(s => !rows.some(r => r.id === s.row)).sort((a, b) => a.at < b.at ? -1 : 1).forEach(s => { s.at2 = s.lat != null ? [s.lat, s.lng] : null; walk.push(s); });
+  walk.forEach((s, i) => {
+    if (s.at2) L.marker(s.at2, { icon: L.divIcon({ className: '', html: '<div class="pin" style="background-image:url(\'' + (s.thumb || '') + '\')"><b>' + (i + 1) + '</b></div>', iconSize: [44, 44], iconAnchor: [22, 22] }) })
+      .addTo(layer).on('click', () => open(i));
+  });
+  $('strip').innerHTML = walk.map((s, i) => '<button type="button" data-i="' + i + '"><img src="' + (s.thumb || '') + '" alt=""><span>' + (i + 1) + '. ' + esc(s.name.split(' ').slice(-1)[0] || s.name) + '</span></button>').join('');
+  $('note').textContent = walk.length ? walk.length + (walk.length === 1 ? ' banco' : ' banchi') + ' · tocca un banco e scorri per passare a quello accanto' : 'Per questo giorno non ci sono ancora le foto dei banchi.';
+  const pts = walk.filter(s => s.at2).map(s => s.at2).concat(...rows.map(r => r.pts));
+  if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(.15), { maxZoom: 20 });
+}
+$('strip').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) open(+b.dataset.i); });
+
+async function open(i, last) {
+  cur = (i + walk.length) % walk.length; const s = walk[cur];
+  $('view').classList.add('on'); $('vName').textContent = s.name; $('vPos').textContent = (cur + 1) + '/' + walk.length + (s.rowName ? ' · ' + s.rowName : '');
+  $('vGo').style.display = s.seller ? '' : 'none'; $('vGo').href = 'venditore.html?v=' + encodeURIComponent(s.seller || '');
+  if (!photos[s.id]) { $('vPic').src = s.thumb || ''; try { const r = await fetch(API + '/tour/' + market + '/' + day + '/' + s.id); photos[s.id] = r.ok ? (await r.json()).photos : [s.thumb]; } catch (e) { photos[s.id] = [s.thumb]; } }
+  pic = last ? photos[s.id].length - 1 : 0; show();
+}
+function show() { const ph = photos[walk[cur].id] || []; $('vPic').src = ph[pic] || ''; $('vImg').classList.remove('zoom');
+  $('vBar').innerHTML = ph.map((_, k) => '<i class="' + (k <= pic ? 'on' : '') + '"></i>').join(''); }
+function step(d) { const ph = photos[walk[cur].id] || []; if (pic + d >= 0 && pic + d < ph.length) { pic += d; show(); } else if (walk.length > 1) open(cur + d, d < 0); }
+$('vClose').addEventListener('click', () => $('view').classList.remove('on'));
+$('vPrev').addEventListener('click', () => open(cur - 1)); $('vNext').addEventListener('click', () => open(cur + 1));
+// tap right/left half = next/previous photo; a swipe does the same; double tap zooms
+let tx = null, lastTap = 0;
+$('vImg').addEventListener('touchstart', e => { if (e.touches.length === 1) tx = e.touches[0].clientX; }, { passive: true });
+$('vImg').addEventListener('touchend', e => { if (tx == null || $('vImg').classList.contains('zoom')) { tx = null; return; } const dx = e.changedTouches[0].clientX - tx; tx = null; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); });
+$('vImg').addEventListener('click', e => { const now = Date.now(); if (now - lastTap < 300) { $('vImg').classList.toggle('zoom'); lastTap = 0; return; } lastTap = now;
+  setTimeout(() => { if (lastTap === now && !$('vImg').classList.contains('zoom')) step(e.clientX > innerWidth / 2 ? 1 : -1); }, 310); });
+document.addEventListener('keydown', e => { if (!$('view').classList.contains('on')) return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); if (e.key === 'Escape') $('view').classList.remove('on'); });
+
+(async () => {
+  let days = [];
+  try { const r = await fetch(API + '/tour/' + market); if (r.ok) days = (await r.json()).days || []; } catch (e) {}
+  const want = P.get('d'); if (want && !days.includes(want)) days.unshift(want);
+  if (!days.length) { $('note').textContent = 'Il giro del mercatino non è ancora stato fatto: torna il giorno del mercatino, dalle 9.'; return; }
+  $('days').innerHTML = days.slice(0, 12).map(d => '<button type="button" data-day="' + d + '">' + dayLabel(d) + '</button>').join('');     // the past ones too: «who was there?»
+  $('days').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) loadDay(b.dataset.day); });
+  loadDay(want || days[0]);
+})();
+</script>
+</body>
+</html>

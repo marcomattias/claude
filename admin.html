@@ -168,11 +168,17 @@
   #peopleBox:not(:has(#peopleBody[style*="none"])) #peopleHead .cfarr { margin-left: auto; }     /* open: the arrow stays on the right */
   .pcols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pcolh { font-weight: 800; color: #c2410c; font-size: 14px; padding-bottom: 4px; border-bottom: 2px solid #fed7aa; }
   #peopleList label.prow { display: flex; align-items: center; justify-content: flex-start; gap: 6px; padding: 5px 0; font-size: 14px; font-weight: 400; cursor: pointer; } #peopleList label.prow input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: #c2410c; }
+  .walkbar { border: 2px solid #c2410c; border-radius: 12px; padding: 8px 10px; margin: 10px 0; background: #fffaf5; } .walkbar .hidden { display: none !important; }
+  .walkbar .wtop { display: flex; align-items: center; gap: 8px; } .walkbar .wtop b { flex: 1; } .walkbar .wtop button { width: auto; margin: 0; padding: 6px 12px; }
+  .wfila { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-weight: 700; } .wfila select { flex: 1; margin: 0; font-size: 16px; }
+  .wstat { margin: 6px 0 0; font-weight: 700; color: #15803d; } .wsee { font-weight: 700; color: #c2410c; }
+  .camb { display: none; width: auto !important; margin: 0 6px 0 0 !important; padding: 2px 6px !important; font-size: 15px !important; border-radius: 8px !important; vertical-align: middle; }
+  body.walking .camb { display: inline-block; } .camb i { font-style: normal; font-size: 11px; color: #15803d; font-weight: 800; margin-left: 2px; } .camb.busy { opacity: .5; }
 </style>
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Gestione partecipazioni (v48) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Gestione partecipazioni (v49) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -218,6 +224,14 @@
     <div class="row noprint">
       <input type="checkbox" id="bOpen" checked hidden>     <!-- always open: bookings stop by themselves when the places are full -->
       <input type="checkbox" id="bAuto" checked hidden>
+    </div>
+    <!-- the walk through the market: tap 📷 beside each exhibitor, in the order you walk; the photos go on the map of the day -->
+    <div id="walkBar" class="walkbar noprint">
+      <div class="wtop"><b>🚶 Giro del mercatino</b><button type="button" id="walkGo">Inizia il giro</button></div>
+      <div id="walkOn" class="hidden"><label class="wfila">Fila <select id="walkRow"></select></label>
+        <p class="step" style="margin:4px 0 0">Cammina lungo la fila e tocca <b>📷</b> accanto a ogni espositore: 1 foto larga (banco, auto, roba a terra) e 1 dall'alto per ogni tavolo. Cambia fila quando ne inizi un'altra.</p>
+        <p class="wstat" id="walkStat"></p><a id="walkSee" class="wsee" target="_blank" rel="noopener">Vedi la passeggiata →</a></div>
+      <input type="file" id="walkFile" accept="image/*" multiple hidden>
     </div>
     <h3 id="bHead"></h3>
     <table id="bTable"><thead><tr><th>#</th><th>Cognome e nome</th><th class="nc rc" title="Brandine">B</th><th class="nc rc" title="Relle">R</th><th class="nc rc" title="Ombrelloni">O</th><th class="nc" title="Stato"></th><th class="nc pres"></th></tr></thead><tbody></tbody><tfoot></tfoot></table>
@@ -312,8 +326,45 @@ const total = b => STAND + Object.entries(b.rentals || {}).reduce((s, [k, n]) =>
 function drawBadge(dt) {
   const b = $('bBadge').children; b[0].textContent = DAYS[dt.getDay()].slice(0, 3).toUpperCase(); b[1].textContent = dt.getDate(); b[2].textContent = MONTHS[dt.getMonth()].slice(0, 3) + ' ' + dt.getFullYear();
 }
+// --- the walk through the market (giro): rows from «I miei spazi», a 📷 beside each exhibitor, photos to the server in walking order ---
+var walkDone = {}, walkRows = [], walkPeople = null, walkFor = null;
+async function walkLoad() {
+  try { const r = await fetch(API + '/tour/' + MARKET + '/' + $('bDate').value); const d = r.ok ? await r.json() : { stalls: [] }; walkDone = {}; (d.stalls || []).forEach(x => { if (x.booking) walkDone[x.booking] = x.n; });
+    const n = (d.stalls || []).length; $('walkStat').textContent = n ? n + (n === 1 ? ' banco fotografato' : ' banchi fotografati') : 'Nessun banco ancora.'; } catch (e) {}
+  $('walkSee').href = 'giro.html?m=' + MARKET + '&d=' + $('bDate').value;
+}
+$('walkGo').addEventListener('click', async () => {
+  const on = !document.body.classList.contains('walking'); document.body.classList.toggle('walking', on);
+  $('walkOn').classList.toggle('hidden', !on); $('walkGo').textContent = on ? 'Fine giro' : 'Inizia il giro';
+  if (on) { const { status, d } = await api('/admin/rows/' + MARKET); walkRows = status === 200 ? d.rows || [] : [];
+    $('walkRow').innerHTML = walkRows.length ? walkRows.map(r => '<option value="' + r.id + '">' + clean(r.name) + '</option>').join('') : '<option value="">Nessuna fila (disegnala in «I miei spazi»)</option>';
+    try { const k = localStorage.getItem('ribello.walkRow'); if (k && walkRows.some(r => r.id === k)) $('walkRow').value = k; } catch (e) {}
+    if (!walkPeople) { const a = await api('/admin/accounts'); walkPeople = a.status === 200 ? a.d.accounts || [] : []; }
+    loadBookings(); }
+});
+$('walkRow').addEventListener('change', () => { try { localStorage.setItem('ribello.walkRow', $('walkRow').value); } catch (e) {} });
+// a photo made small enough for the server (under ~190 KB of text), the long side at most 1400 px
+const shrink = file => new Promise(ok => { const im = new Image(); im.onload = () => { let w = im.naturalWidth, h = im.naturalHeight, q = .72, side = 1400, out = '';
+  for (let t = 0; t < 8; t++) { const k = Math.min(1, side / Math.max(w, h)), c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 190000) break; q = Math.max(.45, q - .08); side = Math.round(side * .85); }
+  URL.revokeObjectURL(im.src); ok(out); }; im.onerror = () => ok(''); im.src = URL.createObjectURL(file); });
+const here = () => new Promise(ok => { if (!navigator.geolocation) return ok(null); navigator.geolocation.getCurrentPosition(p => ok(p.coords), () => ok(null), { enableHighAccuracy: true, timeout: 6000, maximumAge: 20000 }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; walkFor = b.dataset.cam; $('walkFile').value = ''; $('walkFile').click(); });
+$('walkFile').addEventListener('change', async () => {
+  const files = [...$('walkFile').files].slice(0, 6), id = walkFor; if (!files.length || !id) return;
+  const btn = document.querySelector('[data-cam="' + id + '"]'); if (btn) btn.classList.add('busy');
+  const [photos, pos] = await Promise.all([Promise.all(files.map(shrink)), here()]);
+  const tr = document.querySelector('tr[data-id="' + id + '"]'), name = tr ? tr.querySelector('strong').textContent.trim() : '';
+  const acc = (walkPeople || []).find(a => a.profile && (((a.profile.last || '') + ' ' + (a.profile.first || '')).trim().toLowerCase() === name.toLowerCase()));
+  const { status } = await api('/admin/tour/' + MARKET + '/' + $('bDate').value, 'POST', { booking: id, name, seller: acc ? acc.seller : '', row: $('walkRow').value, lat: pos ? pos.latitude : null, lng: pos ? pos.longitude : null, photos: photos.filter(Boolean) });
+  if (btn) btn.classList.remove('busy');
+  if (status !== 200) { alert('Le foto non sono partite (' + status + '). Riprova.'); return; }
+  loadBookings();
+});
+
 async function loadBookings() {
   const date = $('bDate').value;
+  if (document.body.classList.contains('walking')) await walkLoad();     // the 📷 counts of this day
   const { status, d } = await api('/admin/bookings/' + MARKET + '/' + date);
   if (status !== 200) { $('bHead').textContent = 'Non riesco a leggere le prenotazioni (' + status + ').'; return; }
   $('bOpen').checked = true; $('bAuto').checked = d.autoConfirm !== false; drawConfPick(); $('bRent').checked = d.rentals !== false; document.body.classList.toggle('norent', d.rentals === false);
@@ -341,7 +392,7 @@ async function loadBookings() {
   // one line each: number, name (left, close to the number), B R O, the light, and «Presente» to tick on the morning
   // (the WhatsApp, Presente/Assente/Cancella buttons are gone: only «Conferma» stays, under the name, while waiting)
   $('bTable').querySelector('tbody').innerHTML = list.length ? list.map((b, i) =>
-    '<tr class="' + b.status + '" data-id="' + b.id + '"><td class="nr">' + (i + 1) + '</td><td class="who"><strong>' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
+    '<tr class="' + b.status + '" data-id="' + b.id + '"><td class="nr">' + (i + 1) + '</td><td class="who">' + (b.status !== 'cancelled' ? '<button type="button" class="camb noprint" data-cam="' + b.id + '">📷' + (walkDone[b.id] ? '<i>✓' + walkDone[b.id] + '</i>' : '') + '</button>' : '') + '<strong>' + clean(b.surname) + ' ' + clean(b.name) + '</strong>' +
       (b.cancelledBy === 'exhibitor' ? ' <small>· disdetto</small>' : '') + (b.note ? '<br><em>' + clean(b.note) + '</em>' : '') +     // «disdetto» on the same line: all rows the same height
       (b.status === 'booked' ? '<br><button class="okbtn noprint" data-s="confirmed">Conferma</button>' : '') + '</td>' +
       '<td class="nc rc">' + num(b, 'brandina') + '</td><td class="nc rc">' + num(b, 'rella') + '</td><td class="nc rc">' + num(b, 'ombrellone') + '</td>' +

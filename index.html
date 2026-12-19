@@ -128,6 +128,10 @@
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]), textarea, select { border: 1.5px solid #d4a88a; background-color: #fffaf6; }
   input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]):not([type=submit]):not([type=button]):focus, textarea:focus, select:focus { outline: none; border-color: #c2410c; box-shadow: 0 0 0 3px #fed7aa; background-color: #fff; }
   .subtag { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: #6d28d9; color: #fff; font-size: 12.5px; font-weight: 700; vertical-align: middle; }
+  .walkhome { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 10px 14px; border-radius: 16px; border: 2px solid #c2410c; background: linear-gradient(90deg, #fff7ed, #ffedd5); color: #9a3412; text-decoration: none; }
+  .walkhome span { font-size: 26px; } .walkhome b { font-size: 17px; white-space: nowrap; } .walkhome small { margin-left: auto; font-size: 12px; color: #b45309; text-align: right; max-width: 40%; }
+  .fbtopics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .fbtopics button { width: auto; margin: 0; padding: 5px 10px; border-radius: 999px; border: 1.5px solid #fdba74; background: #fff; color: #9a3412; font-size: 13px; font-weight: 700; }
+  .fbtopics button.on { background: #c2410c; color: #fff; border-color: #c2410c; } .fbtopics button[data-fbt="Nuova categoria"] { border-color: #c2410c; }
 </style>
 </head>
 <body>
@@ -147,7 +151,7 @@
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v86)</p>
+<p class="step">Home (v88)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -195,6 +199,8 @@
   <a class="chip low" href="mappa.html#mappa"><b class="tall">Mercatini</b></a>
   <a class="chip low" id="clearChip" href="#sgomberi" style="display:none">Sgomberi</a>
 </nav>
+<!-- launch: the walk through the market, from home (photos of every stall, along the rows) -->
+<a class="walkhome" href="giro.html?m=bastia"><span>🚶</span><b>Passeggia a Bastia</b><small>i banchi di oggi, come se fossi lì</small></a>
 
 <p id="saldiMsg" class="step" style="display:none;margin:0 0 8px">Saldi: scatole e lotti da portare via entro una data. In arrivo.</p>
 <div id="orgNews"></div>     <!-- messages from the organisers (Organizzatore › Messaggio agli iscritti) -->
@@ -204,6 +210,9 @@
 <p style="text-align:center;margin:26px 0 8px"><button type="button" class="linkbtn" id="fbOpen">💡 Hai un suggerimento per Ribello?</button></p>
 <div class="fb" id="fbBox" style="display:none">
   <p class="step" style="margin:0 0 8px">Cosa aggiungere, cosa tenere, cosa migliorare? Leggiamo tutto.</p>
+  <div class="fbtopics" id="fbTopics">     <!-- a topic first: it helps to sort the suggestions -->
+    <button type="button" data-fbt="Nuova categoria">Suggerisci una categoria</button><button type="button" data-fbt="Inventario">Inventario</button><button type="button" data-fbt="Ricerca">Ricerca</button><button type="button" data-fbt="Mappa">Mappa</button><button type="button" data-fbt="Calendario">Calendario</button><button type="button" data-fbt="Ordini">Ordini</button><button type="button" data-fbt="Preferiti">Preferiti</button><button type="button" data-fbt="Messaggi">Messaggi</button><button type="button" data-fbt="Altro">Altro</button>
+  </div>
   <textarea id="fbText" rows="3" maxlength="2000" placeholder="Il tuo suggerimento"></textarea>
   <input id="fbBy" maxlength="120" placeholder="Nome o contatto, se vuoi una risposta (facoltativo)">
   <button type="button" id="fbSend">Invia</button>
@@ -261,7 +270,7 @@ function drawWhere() {
   // articles: «Dove e quando» and the Mercatini awning come after the specialty (or at once for a category without specialties)
   const cats = homeCat && homeCat !== 'tutto' ? homeCat.split(',') : [];
   const ready = homeCat === 'tutto' || homeSubs.length > 0 || (cats.length > 0 && cats.every(k => !(window.RIBELLO_SUBS || {})[k]));
-  const art = homeTipo === 'articoli', show = !art || ready;
+  const art = homeTipo === 'articoli', show = false;     // no «Dove» (Assisi, Perugia, Umbria, Altro…) anywhere: the results come nearest first
   $('whereLabel').classList.toggle('hidden', !art || !ready);
   $('zoneRow').classList.toggle('hidden', !show);
   $('whenRow').classList.add('hidden');     // no «quando» any more (Sempre, weekend, 30 giorni removed)
@@ -402,7 +411,7 @@ function drawTipo() {
   if (homeTipo === 'espositori' && homeCat === 'tutto') { homeCat = null; $('homeAll').classList.remove('on'); }
   $('expAll').classList.toggle('on', !homeCat);     // «Tutto» only for articles, next to Cerca
   $('catMsg').textContent = '';
-  $('q').placeholder = homeTipo === 'mercatini' ? 'Cerca mercatini' : homeTipo === 'espositori' ? 'Cerca nome o soprannome' : 'Cerca articoli'; $('q').classList.remove('red'); qLock();
+  $('q').placeholder = homeTipo === 'mercatini' ? 'Cerca mercatini o città' : homeTipo === 'espositori' ? 'Cerca nome o soprannome' : 'Cerca articoli'; $('q').classList.remove('red'); qLock();
 }
 // back to the start: no words, no category, no sub-category (also when you come back to the Home with the arrow)
 function resetHomeSearch() {
@@ -446,11 +455,11 @@ $('searchForm').addEventListener('submit', e => {
   try { sessionStorage.setItem('ribello.homeDone', '1'); } catch (err) {}
   $('searchMore').classList.remove('hidden');
   const q = encodeURIComponent($('q').value.trim());
-  if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '') + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
-  if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : ''); return; }
+  if (homeTipo === 'mercatini') { location.href = 'mappa.html#cerca=' + q + '&tipo=mercatini' + '&vicino=1' + (homeWhen ? '&quando=' + homeWhen : '') + (homeGenre ? '&genere=' + homeGenre : ''); return; }
+  if (homeTipo === 'espositori') { location.href = 'mappa.html#cerca=' + q + '&tipo=espositori' + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + '&vicino=1'; return; }
   if (homeCat === null) { $('catMsg').textContent = 'Scegli prima una categoria.'; return; }     // articles: first the category
   if ($('mkPick').value) { location.href = 'mappa.html#mercato=' + $('mkPick').value + (homeCat && homeCat !== 'tutto' ? '&cat=' + homeCat : '') + '&cerca=' + q; return; }     // one market chosen
-  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '') + (homeProv ? '&prov=' + homeProv : '') + (homeTown ? '&comune=' + encodeURIComponent(homeTown) : '');
+  location.href = 'mappa.html#cerca=' + q + '&cat=' + homeCat + (homeSubs.length ? '&sub=' + encodeURIComponent(homeSubs.map(x => x.split(':')[1]).join(',')) : '') + '&vicino=1';
 });
 // arrived from an invite (?da=shop code&n=Name): remember who, and follow them
 try { const sp = new URLSearchParams(location.search), da = (sp.get('da') || '').slice(0, 40), n = (sp.get('n') || '').slice(0, 60);
@@ -654,13 +663,17 @@ try { const n = (JSON.parse(localStorage.getItem('ribello.wish')) || []).filter(
 })();
 $('fbOpen').addEventListener('click', () => { const b = $('fbBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; if (b.style.display === 'block') $('fbText').focus(); });
 // suggestions about the app, they reach the organizer's page
+$('fbTopics').addEventListener('click', e => { const b = e.target.closest('[data-fbt]'); if (!b) return; const on = !b.classList.contains('on');
+  $('fbTopics').querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.toggle('on', on);
+  $('fbText').placeholder = on && b.dataset.fbt === 'Nuova categoria' ? 'Quale categoria o sottocategoria manca? (es. Pokémon dentro Collezionismo)' : 'Il tuo suggerimento'; $('fbText').focus(); });
 $('fbSend').addEventListener('click', async () => {
+  const topic = ($('fbTopics').querySelector('.on') || {}).dataset ? ($('fbTopics').querySelector('.on') || { dataset: {} }).dataset.fbt : '';
   const text = $('fbText').value.trim();
   if (text.length < 3) { $('fbMsg').textContent = 'Scrivi il tuo suggerimento.'; return; }
   $('fbSend').disabled = true; $('fbMsg').textContent = 'Invio…';
   try {
     const r = await fetch(API + '/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, by: $('fbBy').value.trim(), page: 'home' }) });
+      body: JSON.stringify({ text: (topic ? '[' + topic + '] ' : '') + text, by: $('fbBy').value.trim(), page: 'home' }) });
     if (!r.ok) throw new Error(r.status);
     $('fbText').value = ''; $('fbMsg').textContent = 'Grazie! L\'abbiamo ricevuto.';
   } catch (e) { $('fbMsg').textContent = 'Non riesco a inviarlo adesso: riprova tra poco.'; }
