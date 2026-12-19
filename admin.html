@@ -178,7 +178,7 @@
 </head>
 <body>
 <h1>Ribello</h1>
-<p class="step noprint">Gestione partecipazioni (v49) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
+<p class="step noprint">Gestione partecipazioni (v50) · solo per l'organizzatore<br><a href="./" style="color:#c2410c">Home</a> · <a href="venditore.html" style="color:#c2410c">Venditore</a> · <a href="spazi.html" style="color:#c2410c">I miei spazi</a> · <a href="mappa.html#mappa" style="color:#c2410c">Mercatini</a></p>
 
 <div id="login">
   <label for="key">Chiave di amministrazione</label>
@@ -228,8 +228,8 @@
     <!-- the walk through the market: tap 📷 beside each exhibitor, in the order you walk; the photos go on the map of the day -->
     <div id="walkBar" class="walkbar noprint">
       <div class="wtop"><b>🚶 Giro del mercatino</b><button type="button" id="walkGo">Inizia il giro</button></div>
-      <div id="walkOn" class="hidden"><label class="wfila">Fila <select id="walkRow"></select></label>
-        <p class="step" style="margin:4px 0 0">Cammina lungo la fila e tocca <b>📷</b> accanto a ogni espositore: 1 foto larga (banco, auto, roba a terra) e 1 dall'alto per ogni tavolo. Cambia fila quando ne inizi un'altra.</p>
+      <div id="walkOn" class="hidden"><label class="wfila">Percorso <select id="walkRow"></select></label>
+        <p class="step" style="margin:4px 0 0">Cammina lungo il percorso e tocca <b>📷</b> accanto a ogni espositore: 1 foto larga (banco, auto, roba a terra) e 1 dall'alto per ogni tavolo. Cambia percorso quando ne inizi un altro.</p>
         <p class="wstat" id="walkStat"></p><a id="walkSee" class="wsee" target="_blank" rel="noopener">Vedi la passeggiata →</a></div>
       <input type="file" id="walkFile" accept="image/*" multiple hidden>
     </div>
@@ -337,7 +337,7 @@ $('walkGo').addEventListener('click', async () => {
   const on = !document.body.classList.contains('walking'); document.body.classList.toggle('walking', on);
   $('walkOn').classList.toggle('hidden', !on); $('walkGo').textContent = on ? 'Fine giro' : 'Inizia il giro';
   if (on) { const { status, d } = await api('/admin/rows/' + MARKET); walkRows = status === 200 ? d.rows || [] : [];
-    $('walkRow').innerHTML = walkRows.length ? walkRows.map(r => '<option value="' + r.id + '">' + clean(r.name) + '</option>').join('') : '<option value="">Nessuna fila (disegnala in «I miei spazi»)</option>';
+    $('walkRow').innerHTML = walkRows.length ? walkRows.map(r => '<option value="' + r.id + '">' + clean(r.name) + '</option>').join('') : '<option value="">Nessun percorso (disegnalo in «I miei spazi»)</option>';
     try { const k = localStorage.getItem('ribello.walkRow'); if (k && walkRows.some(r => r.id === k)) $('walkRow').value = k; } catch (e) {}
     if (!walkPeople) { const a = await api('/admin/accounts'); walkPeople = a.status === 200 ? a.d.accounts || [] : []; }
     loadBookings(); }

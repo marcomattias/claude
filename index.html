@@ -131,7 +131,7 @@
   .walkhome { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 10px 14px; border-radius: 16px; border: 2px solid #c2410c; background: linear-gradient(90deg, #fff7ed, #ffedd5); color: #9a3412; text-decoration: none; }
   .walkhome span { font-size: 26px; } .walkhome b { font-size: 17px; white-space: nowrap; } .walkhome small { margin-left: auto; font-size: 12px; color: #b45309; text-align: right; max-width: 40%; }
   .fbtopics { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; } .fbtopics button { width: auto; margin: 0; padding: 5px 10px; border-radius: 999px; border: 1.5px solid #fdba74; background: #fff; color: #9a3412; font-size: 13px; font-weight: 700; }
-  .fbtopics button.on { background: #c2410c; color: #fff; border-color: #c2410c; } .fbtopics button[data-fbt="Nuova categoria"] { border-color: #c2410c; }
+  .fbtopics button.on { background: #c2410c; color: #fff; border-color: #c2410c; }
 </style>
 </head>
 <body>
@@ -151,7 +151,7 @@
     <a class="sharebtn" href="messaggi.html" style="text-decoration:none;margin-top:0;text-align:center">💬 Messaggi <span class="msgn hidden" id="msgN"></span></a>
   </div>
 </div>
-<p class="step">Home (v88)</p>
+<p class="step">Home (v89)</p>
 <p class="bellnote hidden" id="bellNote">Nessuna notifica per ora. Qui arriveranno le novità delle tue ricerche salvate, le risposte alle offerte e i mercatini nuovi vicini.</p>
 
 <!-- search: write what you want, choose the category (all visible), then «Cerca» at the bottom right -->
@@ -211,7 +211,7 @@
 <div class="fb" id="fbBox" style="display:none">
   <p class="step" style="margin:0 0 8px">Cosa aggiungere, cosa tenere, cosa migliorare? Leggiamo tutto.</p>
   <div class="fbtopics" id="fbTopics">     <!-- a topic first: it helps to sort the suggestions -->
-    <button type="button" data-fbt="Nuova categoria">Suggerisci una categoria</button><button type="button" data-fbt="Inventario">Inventario</button><button type="button" data-fbt="Ricerca">Ricerca</button><button type="button" data-fbt="Mappa">Mappa</button><button type="button" data-fbt="Calendario">Calendario</button><button type="button" data-fbt="Ordini">Ordini</button><button type="button" data-fbt="Preferiti">Preferiti</button><button type="button" data-fbt="Messaggi">Messaggi</button><button type="button" data-fbt="Altro">Altro</button>
+    <button type="button" data-fbt="Inventario">Inventario</button><button type="button" data-fbt="Ricerca">Ricerca</button><button type="button" data-fbt="Mappa">Mappa</button><button type="button" data-fbt="Calendario">Calendario</button><button type="button" data-fbt="Ordini">Ordini</button><button type="button" data-fbt="Preferiti">Preferiti</button><button type="button" data-fbt="Messaggi">Messaggi</button><button type="button" data-fbt="Altro">Altro</button>
   </div>
   <textarea id="fbText" rows="3" maxlength="2000" placeholder="Il tuo suggerimento"></textarea>
   <input id="fbBy" maxlength="120" placeholder="Nome o contatto, se vuoi una risposta (facoltativo)">
@@ -665,7 +665,7 @@ $('fbOpen').addEventListener('click', () => { const b = $('fbBox'); b.style.disp
 // suggestions about the app, they reach the organizer's page
 $('fbTopics').addEventListener('click', e => { const b = e.target.closest('[data-fbt]'); if (!b) return; const on = !b.classList.contains('on');
   $('fbTopics').querySelectorAll('.on').forEach(x => x.classList.remove('on')); b.classList.toggle('on', on);
-  $('fbText').placeholder = on && b.dataset.fbt === 'Nuova categoria' ? 'Quale categoria o sottocategoria manca? (es. Pokémon dentro Collezionismo)' : 'Il tuo suggerimento'; $('fbText').focus(); });
+  $('fbText').focus(); });
 $('fbSend').addEventListener('click', async () => {
   const topic = ($('fbTopics').querySelector('.on') || {}).dataset ? ($('fbTopics').querySelector('.on') || { dataset: {} }).dataset.fbt : '';
   const text = $('fbText').value.trim();

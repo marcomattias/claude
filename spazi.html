@@ -25,7 +25,7 @@
   .rowpick input { width: 52px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   #undo { font-size: 26px; font-weight: 900; line-height: 1; padding: 4px 14px; }     /* a round arrow: one move back */
   .sizepick { flex: 1 1 100%; margin-bottom: 4px; font-size: 15px !important; display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; }
-  .sizepick input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
+  .sizepick input, .anag input { width: 58px; padding: 8px 4px; font-size: 16px; font-weight: 800; text-align: center; border: 1.5px solid #d4a88a; border-radius: 12px; background: #fffaf5; }
   #limRow[hidden] { display: none !important; }
   #selMode.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
   #lock.on { background: #1f2937; border-color: #1f2937; color: #fff; }
@@ -78,18 +78,33 @@
   .legend { flex: 1 1 100%; font-size: 13px; margin: 0; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin: 0 3px 0 8px; }
   .hint { font-size: 13px; color: #7c5a43; flex: 1 1 100%; margin: 0; }
-  .walkbox .hidden { display: none !important; }
+  .walkbox .hidden, .walkbox.hidden { display: none !important; }
   .walkbox { flex: 1 1 100%; border: 2px solid #c2410c; border-radius: 12px; padding: 8px 10px; background: #fffaf5; display: flex; flex-direction: column; gap: 6px; }
   .walkbox .wrow { display: flex; align-items: center; gap: 8px; font-size: 14px; } .walkbox .wrow b { flex: 1; } .walkbox .wrow button { width: auto; margin: 0; padding: 4px 10px; }
   .walkbox input { margin: 0; font-size: 16px; } .walkbtns { display: flex; gap: 6px; margin-top: 6px; } .walkbtns button { flex: 1; margin: 0; }
   .walktip { background: #fff7ed; border: 1px solid #c2410c; color: #9a3412; font-weight: 800; font-size: 12px; box-shadow: none; }
   .walkA { background: #c2410c; color: #fff; border-radius: 50%; width: 22px; height: 22px; line-height: 22px; text-align: center; font-weight: 800; font-size: 13px; border: 2px solid #fff; }
+  .secth { flex: 1 1 100%; margin: 6px 0 0; font-weight: 800; color: #1f2937; font-size: 15px; border-bottom: 2px solid #fed7aa; padding-bottom: 3px; }
+  .anag { flex: 1 1 100%; display: grid; grid-template-columns: auto 64px 14px 64px 1fr; align-items: center; gap: 6px 6px; font-weight: 700; }
+  .anag input { width: 64px !important; margin: 0 !important; text-align: center; font-size: 16px; box-sizing: border-box; } .anag > span:nth-child(3) { text-align: center; }
+  .anag .anlim { grid-column: 1 / 4; font-size: 14px; } .anag .anlimin { grid-column: 4; } .anag .limhint { grid-column: 5; font-weight: 400; font-size: 12px; color: #6b7280; }
+  .anag .anlim[hidden] ~ .anlimin, .anag .anlim[hidden] ~ .limhint { display: none; }
+  .drawlock { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 12px; border: 2px solid #c2410c; background: #fff7ed; font-weight: 800; color: #9a3412; }
+  .drawlock input:not([type=checkbox]), .vers input { width: 60px; margin: 0; padding: 7px 4px; font-size: 16px; text-align: center; border: 1.5px solid #d4a88a; border-radius: 10px; }
+  .drawlock input[type=checkbox] { width: 24px; height: 24px; margin: 0 0 0 auto; accent-color: #c2410c; }
+  .vers .vlab { font-weight: 700; align-self: center; }
+  .vers { flex: 1 1 100%; display: flex; gap: 6px; } .vers select { flex: 1; margin: 0; font-size: 15px; } .vers button { width: auto; margin: 0; padding: 6px 10px; }
+  .anag .anlim { grid-column: 1 / 6 !important; font-size: 14px; } .anag .anlim2 { grid-column: 1 / 4; font-size: 14px; font-weight: 600; padding-left: 8px; } .anag .anlim2 small { display: block; font-weight: 400; font-size: 11px; color: #6b7280; }
+  .anag .anlim[hidden] ~ * { display: none !important; }
+  .drawhead { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; margin: 6px 0 0; padding: 8px 10px; border-radius: 12px; border: 2px solid #c2410c; background: #fff; color: #9a3412; font-weight: 800; font-size: 15px; }
+  .anag.drawwin { display: grid; } .anag.drawwin.hidden { display: none !important; }
+  .drawwin { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 4px 2px 6px; } .drawwin.hidden { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <h1 style="display:flex;align-items:center;gap:10px"><a href="admin.html" aria-label="Torna all'Organizzatore" class="backbox">&larr;</a>I miei spazi</h1>     <!-- like Acquisti: orange arrow, red title -->
-  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v45)</p>
+  <p class="sub">Car Boot Sale Umbria · Bastia Umbra (v50)</p>
   <p class="legend" style="margin:4px 0 0"><i style="background:#dc2626"></i>posto fisso <i style="background:#16a34a"></i>libero</p>
 </header>
 <div id="map"><button id="mapBig" class="mapbig" type="button" aria-label="Ingrandisci la mappa">⤢</button></div>
@@ -97,9 +112,22 @@
   <button id="buildBtn" class="buildbtn">Gestione spazi ▾</button>
   <span class="count" id="count">0 spazi</span>
   <div id="build" class="build hidden">     <!-- building the ground: done once, so it stays folded -->
-  <p class="hint" style="margin:0;font-weight:700;color:#1f2937">Stabilisci la grandezza del tuo spazio.</p>
-  <span class="sizepick">Spazio <input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"> × <input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"> m</span>
-  <span class="sizepick" id="limRow" hidden>Spazi, numero massimo <input id="bLimit" inputmode="numeric" placeholder="∞" aria-label="Numero massimo di spazi"> <b id="limHint" class="limhint"></b></span>     <!-- right after the size of the space -->
+  <!-- 1) the basic data of the spaces (anagrafica), then 2) the changes on the map -->
+  <button type="button" class="drawhead" id="dispHead">📏 Disponibilità <span id="dispArr">▾</span></button>
+  <div class="anag drawwin hidden" id="dispWin"><span>Spazio</span><input id="sizeW" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="5" aria-label="Fronte in metri"><span>×</span><input id="sizeD" type="number" inputmode="decimal" min="1" max="30" step="0.5" value="3" aria-label="Profondità in metri"><span>m</span>
+    <span class="anlim" id="limRow" hidden>Spazi a disposizione</span>
+    <span class="anlim2">numerati</span><input id="bNum" class="anlimin" inputmode="numeric" placeholder="0" aria-label="Spazi numerati"><b id="limHint" class="limhint"></b>
+    <span class="anlim2">liberi <small>(parcheggio, chi arriva si mette)</small></span><input id="bFree" class="anlimin" inputmode="numeric" placeholder="0" aria-label="Posti liberi non numerati"><b id="freeHint" class="limhint"></b>
+    <input id="bLimit" type="hidden"></div>     <!-- the maximum = numbered + free -->
+  <button type="button" class="drawhead" id="drawHead">✏️ Disegna i tuoi spazi <span id="drawArr">▾</span></button>
+  <div id="drawWin" class="drawwin hidden">     <!-- opens and closes inside Gestione spazi: lock, versions, add, change (Elimina and ↺ stay here) -->
+  <!-- the spaces from N to M, once well drawn, are locked («blindati»): they cannot be moved, chosen or deleted until you untick -->
+  <div class="drawlock" id="drawLock"><span>🔒 Blocca spazi da</span><input id="lkFrom" inputmode="numeric" placeholder="1"><span>a</span><input id="lkTo" inputmode="numeric" placeholder="300"><input type="checkbox" id="lkOn" aria-label="Blocca"></div>
+  <!-- every change keeps a copy: go back to one, all of it or only the spaces from N to M -->
+  <div class="vers" id="versRow"><select id="versSel" aria-label="Versioni salvate"></select></div>
+  <div class="vers"><span class="vlab">Spazi</span><input id="vFrom" inputmode="numeric" placeholder="da"><input id="vTo" inputmode="numeric" placeholder="a"><button type="button" id="versGo">↩ Ripristina</button></div>
+  <p class="hint" style="margin:0">Lascia vuoti «da» e «a» per ripristinare tutto il disegno.</p>
+  <p class="secth">Aggiungi</p>
   <p class="hint" id="saveMsg" style="margin:0"></p>
   <button id="lock" hidden>🔓 Blocca mappa</button>
   <button id="multi" hidden>☐ Più spazi</button>
@@ -107,9 +135,10 @@
   <button id="add">+ Spazio</button>
   <span class="rowpick"><button id="row">+ Fila di</button><input id="rowN" type="number" inputmode="numeric" min="1" max="60" value="" placeholder="es. 5" aria-label="Quanti spazi nella fila"></span>
   <p class="hint side">Aggiungi singolo o fila.</p>
-  <button id="selMode">Seleziona</button>
+  <p class="secth">Modifica</p>
+  <button id="selMode">Attiva selezione</button>
   <button id="takeAll">Prendi tutto</button>
-  <p class="hint side">Premi «Seleziona» e tocca gli spazi da spostare.</p>
+  <p class="hint side">Tocca uno spazio per sceglierlo, ritoccalo per toglierlo.</p>
   <span class="brk"></span>
   <button id="takeRow" disabled>Prendi la fila</button>
   <button id="copy" disabled>Copia</button>
@@ -120,12 +149,13 @@
   <button id="clearAll">Svuota</button>
   <label id="rotWrap">Rotazione <input type="range" id="rot" min="-90" max="90" step="1" value="0"> <span id="rotVal">0°</span></label>
   </div>
+  </div>
   <!-- the rows of the walk (giro del mercatino): drawn once, start (A) to end, also curved; the stalls go along them in the order of the photos -->
-  <div id="walkBox" class="walkbox"><b>🚶 File del giro</b> <span class="hint" style="margin:0">(per la passeggiata nel mercatino)</span>
+  <div id="walkBox" class="walkbox"><b>🚶 Percorso spazi non assegnati</b> <span class="hint" style="margin:0">(dove chi arriva si mette: il giro delle foto segue questa linea)</span>
     <div id="walkRows"></div>
-    <div id="walkDraw" class="hidden"><p class="hint" id="walkHint" style="margin:4px 0">Tocca sulla mappa il punto <b>A</b> (dove inizi il giro), poi altri punti lungo la fila, poi «Fine».</p>
-      <input id="walkName" placeholder="Nome della fila (es. Muro, Fila 1)" maxlength="40"><span class="walkbtns"><button type="button" id="walkUndo">↺ Punto</button><button type="button" id="walkCancel">Annulla</button><button type="button" id="walkDone">Fine</button></span></div>
-    <button type="button" id="walkNew">＋ Disegna una fila</button></div>
+    <div id="walkDraw" class="hidden"><p class="hint" id="walkHint" style="margin:4px 0">Tocca sulla mappa il punto <b>A</b> (dove inizi il giro), poi altri punti lungo il percorso, poi «Fine».</p>
+      <input id="walkName" placeholder="Nome del percorso (es. Muro, Parcheggio)" maxlength="40"><span class="walkbtns"><button type="button" id="walkUndo">↺ Punto</button><button type="button" id="walkCancel">Annulla</button><button type="button" id="walkDone">Fine</button></span></div>
+    <button type="button" id="walkNew">＋ Disegna un percorso</button></div>
   <div id="fixRow" class="fixrow" hidden><label for="fixed">Posto fisso di</label><input id="fixed" placeholder="Cognome e nome" autocomplete="off"></div>
   <div id="nameSug" class="namesug hidden"></div>
   <p class="hint hidden" id="nameWarn" style="flex:1 1 100%;margin:0;color:#b45309;font-weight:700">Non è tra gli iscritti né tra chi ha prenotato: sceglilo dai suggerimenti, così si collega al suo profilo. Oppure <a id="inviteWa" target="_blank" rel="noopener" style="color:#15803d">invitalo su WhatsApp</a>.</p>
@@ -151,11 +181,30 @@ let saveT = null;
 // saved at once on the phone, and on the server a moment after the last change
 const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(plain())); } catch (e) {}
+  if (typeof keepVersion === 'function') keepVersion();
   clearTimeout(saveT); if (!adminKey) return;
   saveT = setTimeout(() => fetch(API + '/admin/spaces/' + MARKET.id, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminKey }, body: JSON.stringify({ spaces: plain() }) })
     .then(r => { $('saveMsg').textContent = r.ok ? 'Salvato.' : 'Non riesco a salvare sul server (' + r.status + '): restano su questo telefono.'; })
     .catch(() => { $('saveMsg').textContent = 'Senza rete: gli spazi restano su questo telefono.'; }), 600);
 };
+
+// --- the drawing lock and the saved versions (kept on this phone: the last 25, one every 2 minutes of work at most) ---
+const VKEY = 'ribello.spVer.' + MARKET.id, LKEY = 'ribello.spLock.' + MARKET.id;
+const LK = (() => { try { return JSON.parse(localStorage.getItem(LKEY)) || {}; } catch (e) { return {}; } })();     // {from, to, on}
+const isLk = x => !!(LK.on && LK.from && LK.to && x.n >= LK.from && x.n <= LK.to);
+const vers = () => { try { return JSON.parse(localStorage.getItem(VKEY)) || []; } catch (e) { return []; } };
+function keepVersion(label, force) {
+  const v = vers(), now = Date.now(), snap = JSON.stringify(plain()), last = v[0];
+  if (!spaces.length) return;
+  if (last && last.s === snap) { if (label && !last.label) { last.label = label; try { localStorage.setItem(VKEY, JSON.stringify(v)); } catch (e) {} drawVers(); } return; }
+  if (!force && last && now - last.t < 120000 && !last.label && last.n === spaces.length) v.shift();     // small moves within 2 minutes: the newest replaces the one before (a change in how many: always kept)
+  v.unshift({ t: now, s: snap, n: spaces.length, label: label || '' }); try { localStorage.setItem(VKEY, JSON.stringify(v.slice(0, 25))); } catch (e) {}
+  drawVers();
+}
+function drawVers() { const v = vers(); if (!$('versSel')) return;
+  $('versSel').innerHTML = v.length ? v.map((x, i) => { const d = new Date(x.t); return '<option value="' + i + '">' + (x.label ? x.label + ' · ' : '') + d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }) + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' · ' + x.n + ' spazi</option>'; }).join('') : '<option>Nessuna versione salvata</option>';
+  $('versGo').disabled = !v.length; }
+function drawLockUI() { $('lkFrom').value = LK.from || ''; $('lkTo').value = LK.to || ''; $('lkOn').checked = !!LK.on; }
 
 const map = L.map('map', { zoomControl: true, maxZoom: 21 }).setView([MARKET.lat, MARKET.lng], 20);
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 21, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
@@ -170,7 +219,8 @@ function corners(s) {
 function draw(s) {
   const on = group.has(s);
   // red = fixed exhibitor, green = free for anyone; yellow edge = the chosen one
-  const style = { color: on ? '#facc15' : '#fff', weight: on ? 3 : 1.5, fillColor: s.fixed ? '#dc2626' : '#16a34a', fillOpacity: on ? .75 : .55 };
+  const lk = typeof isLk === 'function' && isLk(s);
+  const style = { color: on ? '#facc15' : lk ? '#1f2937' : '#fff', weight: on ? 3 : lk ? 2.5 : 1.5, dashArray: lk ? '4 3' : null, fillColor: s.fixed ? '#dc2626' : '#16a34a', fillOpacity: on ? .75 : .55 };
   if (!s.poly) {
     s.poly = L.polygon(corners(s), style).addTo(map);
     s.poly.bindTooltip('', { permanent: true, direction: 'center', className: 'num' });
@@ -267,7 +317,7 @@ $('row').addEventListener('click', () => {
   map.fitBounds(L.featureGroup(spaces.map(s => s.poly)).getBounds().pad(0.2), { maxZoom: 20 });     // all the spaces on screen
 });
 $('del').addEventListener('click', () => {
-  if (!sel) return; const list = [...group];
+  if (!sel) return; [...group].forEach(x => { if (isLk(x)) group.delete(x); }); const list = [...group]; if (!list.length) return;
   if (!confirm(list.length > 1 ? 'Eliminare i ' + list.length + ' spazi scelti?' : 'Eliminare lo spazio ' + sel.n + '?')) return;
   remember();
   list.forEach(x => map.removeLayer(x.poly)); spaces = spaces.filter(x => !group.has(x)); group = new Set(); pick(null); drawAll(); save();
@@ -284,7 +334,7 @@ $('undo').addEventListener('click', () => {
   $('undo').disabled = !past.length;
 });
 // choose several at once (a whole row, or everything): they move and turn together
-function takeAll(list) { if (!list.length) return; $('copy').disabled = false; group = new Set(list); sel = list[list.length - 1]; pick(sel, true); group = new Set(list); spaces.forEach(draw); $('del').textContent = list.length > 1 ? 'Elimina ' + list.length : 'Elimina'; freeze(); }
+function takeAll(list) { list = list.filter(x => !isLk(x)); if (!list.length) return; $('copy').disabled = false; group = new Set(list); sel = list[list.length - 1]; pick(sel, true); group = new Set(list); spaces.forEach(draw); $('del').textContent = list.length > 1 ? 'Elimina ' + list.length : 'Elimina'; freeze(); }
 // the whole row of the chosen space: the ones side by side with it (same angle, 5 m apart along the front), both ways
 function rowOf(s0) {
   const out = new Set([s0]); let grew = true;
@@ -301,11 +351,11 @@ $('delRow').addEventListener('click', () => {
 // «Seleziona»: the map stops, every space you tap joins the group (tap again to take it out), the finger moves them all.
 // «Rilascia»: the group is let go and the map moves again.
 function selOn(on) {
-  multi = on; $('selMode').classList.toggle('on', on); $('selMode').textContent = on ? 'Rilascia' : 'Seleziona';
-  if (!on) pick(null); else { group = new Set(sel ? [sel] : []); spaces.forEach(draw); }
+  multi = on; $('selMode').classList.toggle('on', on); $('selMode').textContent = on ? 'Disattiva selezione' : 'Attiva selezione';
+  if (!on) pick(null); else { group = new Set(); sel = null; spaces.forEach(draw); }     // the mode starts empty
   freeze();
 }
-$('selMode').addEventListener('click', () => selOn(!multi));
+$('selMode').addEventListener('click', () => selOn(!multi));     // «Attiva selezione»: tap a space to choose it, tap again to take it out; «Disattiva» lets go of all
 // the row box empties itself when you go into it (the old number stays as a hint), and comes back if you write nothing
 $('rowN').addEventListener('focus', () => { const v = $('rowN').value; if (v) { $('rowN').dataset.prev = v; $('rowN').placeholder = v; $('rowN').value = ''; } });
 $('rowN').addEventListener('blur', () => { if (!$('rowN').value && $('rowN').dataset.prev) $('rowN').value = $('rowN').dataset.prev; });
@@ -325,7 +375,7 @@ $('paste').addEventListener('click', () => {
 });
 $('takeRow').addEventListener('click', () => { if (sel) { const r = rowOf(sel); selOn(true); takeAll(r); } });
 $('takeAll').addEventListener('click', () => { if (spaces.length) { selOn(true); takeAll(spaces.slice()); } });
-$('clearAll').addEventListener('click', () => { if (spaces.length && confirm('Eliminare tutti i ' + spaces.length + ' spazi?')) removeSpaces(spaces.slice()); });
+$('clearAll').addEventListener('click', () => { const l = spaces.filter(x => !isLk(x)); if (l.length && confirm('Eliminare ' + (l.length === spaces.length ? 'tutti i ' : 'i ') + l.length + ' spazi' + (l.length < spaces.length ? ' non bloccati' : '') + '?')) removeSpaces(l); });
 // the size is set once for the market and stays (kept on this phone); it is used for every new space
 try { const z = JSON.parse(localStorage.getItem(KEY + '.size') || 'null'); if (z) { $('sizeW').value = z.w; $('sizeD').value = z.d; } } catch (e) {}
 ['sizeW', 'sizeD'].forEach(id => $(id).addEventListener('change', () => { try { localStorage.setItem(KEY + '.size', JSON.stringify({ w: sizeW(), d: sizeD() })); } catch (e) {} }));
@@ -357,6 +407,7 @@ let drag = null;
 function hitSpace(e) {
   const pt = map.mouseEventToContainerPoint(e); let best = null, bd = 1e9;
   for (const x of spaces) {
+    if (isLk(x)) continue;     // locked: cannot be caught
     const ring = corners(x).map(c => map.latLngToContainerPoint(c));
     let inside = false;
     for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
@@ -366,7 +417,7 @@ function hitSpace(e) {
     const c = map.latLngToContainerPoint([x.lat, x.lng]), d = inside ? 0 : Math.hypot(c.x - pt.x, c.y - pt.y);
     if (d < bd) { bd = d; best = x; }
   }
-  return bd <= (locked ? 60 : 26) ? best : null;     // map locked: easier to catch
+  return bd === 0 ? best : null;     // only a tap really inside a space takes it (no more «near enough»)
 }
 const box = $('map');
 // «Blocca mappa»: the map stops moving and zooming, so the finger only moves spaces
@@ -381,9 +432,9 @@ function freeze() {
   ['dragging', 'touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'].forEach(h => map[h] && (still ? map[h].disable() : map[h].enable()));
 }
 box.addEventListener('pointerdown', e => {
-  if (!e.isPrimary || e.target.closest('.leaflet-control')) return;
+  if (!e.isPrimary || e.target.closest('.leaflet-control') || (typeof walkPts !== 'undefined' && walkPts)) return;     // drawing a route: the taps only put points, nothing moves
   let s = hitSpace(e), free = false;
-  if (!s) { if (!group.size) return; s = sel || [...group][0]; free = true; }
+  if (!s) { if (!group.size || !multi) { if (group.size && !multi) pick(null); return; } s = sel || [...group][0]; free = true; }     // dragging from an empty spot: only in «Attiva selezione»; otherwise a tap outside lets go
   e.stopPropagation(); e.preventDefault();
   try { box.setPointerCapture(e.pointerId); } catch (x) {}
   const was = group.has(s);
@@ -400,7 +451,7 @@ box.addEventListener('pointermove', e => {
 const endDrag = e => {
   if (!drag || e.pointerId !== drag.id) return; e.stopPropagation();
   const s = drag.s, moved = drag.moved, was = drag.was, free = drag.free; drag = null;
-  if (moved) save(); else { past.pop(); if (free) { if (!multi) pick(null); } else if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } else if (!multi && was && group.size > 1) pick(s); }
+  if (moved) save(); else { past.pop(); if (free) { if (!multi) pick(null); } else if (multi && was && group.size > 1) { group.delete(s); pick([...group].pop(), true); } else if (multi && was) { group.delete(s); pick(null); } else if (!multi && was && group.size > 1) pick(s); }
   $('undo').disabled = !past.length;
 };
 // the phone also sends touch events: while a space is held they must not reach the map either
@@ -445,7 +496,16 @@ function buildOpen(on) { $('build').classList.toggle('hidden', !on); $('buildBtn
 $('buildBtn').addEventListener('click', () => buildOpen($('build').classList.contains('hidden')));
 // «Posti massimi» (moved here from the Organizzatore): saved on the server as soon as you leave the box
 let limLoaded = false;
-function limHint() { const n = spaces.length; $('limHint').textContent = n ? 'Sulla mappa: ' + n + ' spazi.' : ''; }
+function limHint() { const n = spaces.length; $('limHint').textContent = n ? 'sulla mappa ' + n : ''; }
+$('dispHead').addEventListener('click', () => { const h = $('dispWin').classList.toggle('hidden'); $('dispArr').textContent = h ? '▾' : '▴'; });
+const walkShow = () => $('walkBox').classList.toggle('hidden', !(parseInt($('bFree').value) > 0 || walkRows.length));     // all numbered and assigned: no route needed
+$('bFree').addEventListener('input', walkShow);
+$('drawHead').addEventListener('click', () => { const h = $('drawWin').classList.toggle('hidden'); $('drawArr').textContent = h ? '▾' : '▴'; });
+// spaces available: numbered (on the map) + free (car park); the maximum for bookings is the sum
+['bNum', 'bFree'].forEach(id => $(id).addEventListener('change', () => { const n = parseInt($('bNum').value) || 0, f = parseInt($('bFree').value) || 0;
+  $('bLimit').value = n + f || ''; if (!adminKey) return;
+  fetch(API + '/admin/bookingcfg/' + MARKET.id, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminKey }, body: JSON.stringify({ numbered: n, free: f, limit: n + f }) })
+    .then(r => { $('saveMsg').textContent = r.ok ? 'Salvato: ' + (n + f) + ' posti in tutto.' : 'Non riesco a salvare (' + r.status + ').'; }).catch(() => {}); }));
 $('bLimit').addEventListener('change', () => { if (!adminKey) return;
   fetch(API + '/admin/bookingcfg/' + MARKET.id, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + adminKey }, body: JSON.stringify({ limit: $('bLimit').value }) })
     .then(r => { $('limHint').textContent = r.ok ? 'Salvato ✓' : 'Non salvato, riprova.'; setTimeout(limHint, 2000); }).catch(() => {}); });
@@ -461,21 +521,36 @@ function walkDraw() {
   walkLayer.clearLayers();
   walkRows.forEach(r => { L.polyline(r.pts, { color: '#c2410c', weight: 5, opacity: .85, dashArray: '10 6' }).addTo(walkLayer).bindTooltip(r.name, { permanent: true, direction: 'center', className: 'walktip' });
     L.marker(r.pts[0], { icon: aIcon('A'), interactive: false }).addTo(walkLayer); });
-  $('walkRows').innerHTML = walkRows.map((r, i) => '<div class="wrow"><span>' + (i + 1) + '.</span><b>' + r.name.replace(/[<>&]/g, '') + '</b><button type="button" data-wdel="' + r.id + '">✕</button></div>').join('') || '<p class="hint" style="margin:0">Nessuna fila ancora.</p>';
+  $('walkRows').innerHTML = walkRows.map((r, i) => '<div class="wrow"><span>' + (i + 1) + '.</span><b>' + r.name.replace(/[<>&]/g, '') + '</b><button type="button" data-wdel="' + r.id + '">✕</button></div>').join('') || '<p class="hint" style="margin:0">Nessun percorso ancora.</p>';
 }
 function walkTmpDraw() { walkTmp.clearLayers(); if (!walkPts) return;
   if (walkPts.length > 1) L.polyline(walkPts, { color: '#c2410c', weight: 5 }).addTo(walkTmp);
   walkPts.forEach((p, i) => L.marker(p, { icon: aIcon(i ? '•' : 'A'), interactive: false }).addTo(walkTmp)); }
 map.on('click', e => { if (!walkPts) return; walkPts.push([+e.latlng.lat.toFixed(7), +e.latlng.lng.toFixed(7)]); walkTmpDraw(); });
-$('walkNew').addEventListener('click', () => { walkPts = []; $('map').scrollIntoView({ behavior: 'smooth' }); $('walkName').value = 'Fila ' + (walkRows.length + 1); $('walkDraw').classList.remove('hidden'); $('walkNew').classList.add('hidden'); walkTmpDraw(); });
+$('walkNew').addEventListener('click', () => { if (multi) selOn(false); pick(null); walkPts = []; $('map').scrollIntoView({ behavior: 'smooth' }); $('walkName').value = 'Percorso ' + (walkRows.length + 1); $('walkDraw').classList.remove('hidden'); $('walkNew').classList.add('hidden'); walkTmpDraw(); });
 $('walkUndo').addEventListener('click', () => { if (walkPts && walkPts.length) { walkPts.pop(); walkTmpDraw(); } });
 $('walkCancel').addEventListener('click', () => { walkPts = null; walkTmpDraw(); $('walkDraw').classList.add('hidden'); $('walkNew').classList.remove('hidden'); });
 $('walkDone').addEventListener('click', () => { if (!walkPts || walkPts.length < 2) { $('walkHint').innerHTML = '<b>Servono almeno due punti</b>: A e la fine.'; return; }
-  walkRows.push({ id: Date.now().toString(36), name: $('walkName').value.trim() || 'Fila ' + (walkRows.length + 1), pts: walkPts });
+  walkRows.push({ id: Date.now().toString(36), name: $('walkName').value.trim() || 'Percorso ' + (walkRows.length + 1), pts: walkPts });
   walkPts = null; walkTmpDraw(); $('walkDraw').classList.add('hidden'); $('walkNew').classList.remove('hidden'); walkDraw(); walkSave(); });
 $('walkRows').addEventListener('click', e => { const b = e.target.closest('[data-wdel]'); if (!b) return; const r = walkRows.find(x => x.id === b.dataset.wdel);
-  if (r && confirm('Elimino la fila «' + r.name + '»?')) { walkRows = walkRows.filter(x => x !== r); walkDraw(); walkSave(); } });
+  if (r && confirm('Elimino il percorso «' + r.name + '»?')) { walkRows = walkRows.filter(x => x !== r); walkDraw(); walkSave(); } });
 try { walkRows = JSON.parse(localStorage.getItem('ribello.rows.' + MARKET.id) || '[]'); } catch (e) {}
+
+const lkSet = () => { LK.from = parseInt($('lkFrom').value) || 0; LK.to = parseInt($('lkTo').value) || 0;
+  if (LK.on && LK.from && LK.to) keepVersion('Bloccati ' + LK.from + '–' + LK.to, true);
+  try { localStorage.setItem(LKEY, JSON.stringify(LK)); } catch (e) {} [...group].forEach(x => { if (isLk(x)) group.delete(x); }); spaces.forEach(draw); };
+$('lkOn').addEventListener('change', () => { if (!$('lkOn').checked && LK.on && !confirm('Sbloccare gli spazi da ' + LK.from + ' a ' + LK.to + '? Potrai spostarli e cancellarli.')) { $('lkOn').checked = true; return; } LK.on = $('lkOn').checked; lkSet(); });
+['lkFrom', 'lkTo'].forEach(id => $(id).addEventListener('change', () => { if (LK.on && !confirm('Cambio i numeri dei posti bloccati?')) { drawLockUI(); return; } lkSet(); }));
+$('versGo').addEventListener('click', () => { const v = vers()[+$('versSel').value]; if (!v) return;
+  const f = parseInt($('vFrom').value) || 0, t = parseInt($('vTo').value) || 0, part = f && t;
+  if (!confirm(part ? 'Rimetto gli spazi da ' + f + ' a ' + t + ' come in questa versione? Gli altri restano come sono.' : 'Torno a tutta questa versione (' + v.n + ' spazi)? Quella di adesso resta tra le versioni salvate.')) return;
+  keepVersion('Prima di ripristinare', true); remember();
+  const old = JSON.parse(v.s), inR = x => x.n >= f && x.n <= t;
+  spaces.forEach(x => map.removeLayer(x.poly));
+  spaces = part ? spaces.filter(x => !inR(x)).map(({ poly, ...x }) => x).concat(old.filter(inR)).sort((a, b) => a.n - b.n) : old;     // only those numbers come back from the copy
+  pick(null); drawAll(); save(); });
+drawVers(); drawLockUI();
 
 async function boot() {
   if (adminKey) {
@@ -492,10 +567,10 @@ async function boot() {
     const days = []; const t = new Date(); t.setDate(t.getDate() + ((6 - t.getDay() + 7) % 7));
     for (let i = -6; i <= 6; i++) { const x = new Date(t); x.setDate(t.getDate() + 7 * i); days.push(x.toISOString().slice(0, 10)); }
     await Promise.all(days.map(day => fetch(API + '/admin/bookings/' + MARKET.id + '/' + day, { headers: h }).then(r => r.ok ? r.json() : null)
-      .then(d => { if (d && !limLoaded) { limLoaded = true; $('bLimit').value = d.limit || ''; } (d && d.bookings || []).forEach(b => addName((b.surname || '') + ' ' + (b.name || ''))); }).catch(() => {})));
+      .then(d => { if (d && !limLoaded) { limLoaded = true; setTimeout(walkShow, 0); $('bLimit').value = d.limit || ''; $('bNum').value = d.numbered || (d.free ? '' : d.limit || ''); $('bFree').value = d.free || ''; } (d && d.bookings || []).forEach(b => addName((b.surname || '') + ' ' + (b.name || ''))); }).catch(() => {})));
   }
   if (adminKey) try { const r = await fetch(API + '/admin/rows/' + MARKET.id, { headers: { Authorization: 'Bearer ' + adminKey } }); if (r.ok) { const d = await r.json(); if (d.rows && d.rows.length) walkRows = d.rows; } } catch (e) {}
-  walkDraw();
+  walkDraw(); walkShow();
   $('limRow').hidden = !adminKey;
   if (adminKey) try { const r = await fetch(API + '/admin/fixreq/' + MARKET.id, { headers: { Authorization: 'Bearer ' + adminKey } }); if (r.ok) fixReqs = (await r.json()).requests || []; } catch (e) {}
   drawReqs();
